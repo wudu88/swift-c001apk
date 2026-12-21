@@ -351,7 +351,7 @@ public struct HomeView: View {
             .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
-            .scrollClipDisabled()
+            .clipped()
             .onScrollGeometryChange(for: HomePagerGeometry.self) { geo in
                 HomePagerGeometry(
                     containerWidth: geo.containerSize.width,
@@ -675,6 +675,7 @@ public struct HomeView: View {
                             }
                         }
                     }
+                    .padding(.horizontal, 8)
                     .padding(.bottom, 16)
                 }
                 .background {
@@ -749,6 +750,7 @@ public struct HomeView: View {
                         }
                     }
                 }
+                .padding(.horizontal, 8)
                 .padding(.bottom, 16)
             }
             .background {
