@@ -221,6 +221,8 @@ public struct PartitionHubView: View {
                     .padding(.top, 80)
                 } else {
                     widgetGrid(placed: visiblePlaced, catalogByID: map)
+                        .frame(maxWidth: 500)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.horizontal, 22)
                         .padding(.top, 16)
                         .padding(.bottom, 28)

@@ -153,7 +153,7 @@ public extension View {
     /// Single-column readable width for Duo inner screen and iPad.
     /// The outer screen (466pt, 382pt usable) is below the cap and unchanged;
     /// safe-area insets (including the Duo right rail) still apply inside it.
-    func c001ReadableWidth(_ maxWidth: CGFloat = 680) -> some View {
+    func c001ReadableWidth(_ maxWidth: CGFloat = 840) -> some View {
         frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity, alignment: .center)
     }

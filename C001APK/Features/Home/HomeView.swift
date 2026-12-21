@@ -98,6 +98,26 @@ public struct HomeView: View {
                 holdReleaseTask = nil
                 isWheelFocused = false
             }
+            .overlay {
+                if !wheelKey.isEmpty {
+                    CategoryWheelFocusScrim(isFocused: isWheelFocused)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Group {
+                    if !wheelKey.isEmpty {
+                        homeBottomWheel(for: activeDisplayTab, proxy: proxy)
+                            .transition(
+                                .opacity
+                                    .combined(with: .scale(scale: 0.84, anchor: .bottomTrailing))
+                                    .combined(with: .offset(y: 10))
+                            )
+                    }
+                }
+                .animation(.spring(response: 0.36, dampingFraction: 0.85), value: wheelKey)
+                .padding(.trailing, 16)
+                .padding(.bottom, 12 + missingTabInset)
+            }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -105,73 +125,32 @@ public struct HomeView: View {
                     homeAvatarMenuButton
                 }
 
-                ToolbarItem(placement: .principal) {
-                    Menu {
-                        Section("分类") {
-                            ForEach(displayTabs) { tab in
-                                Button {
-                                    withAnimation(.snappy(duration: 0.24)) {
-                                        pendingAlignmentTab = nil
-                                        selectedDisplayTab = tab
-                                    }
-                                } label: {
-                                    if tab == activeDisplayTab {
-                                        Label(tab.title, systemImage: "checkmark")
-                                    } else {
-                                        Text(tab.title)
-                                    }
-                                }
+                ToolbarSpacer(.fixed, placement: .topBarLeading)
+
+                ToolbarItem(placement: .topBarLeading) {
+                    ToolbarCategoryStrip(
+                        items: displayTabs,
+                        selection: activeDisplayTab,
+                        titleProvider: \.title,
+                        budget: ToolbarStripBudget(
+                            hasBackButton: false,
+                            extraLeadingWidth: 66,
+                            trailingIconCount: 2,
+                            iPadMaxCap: 560
+                        ),
+                        onSelect: { tab in
+                            withAnimation(.snappy(duration: 0.24)) {
+                                pendingAlignmentTab = nil
+                                selectedDisplayTab = tab
+                            }
+                        },
+                        onReselect: { tab in
+                            withAnimation(.snappy) {
+                                proxy.scrollTo("home-top-\(tab.id)", anchor: .top)
+                                fabState.expandForScrollToTop(pageID: tab.id)
                             }
                         }
-                        if case let .builtin(builtinTab) = activeDisplayTab {
-                            if builtinTab == .follow {
-                                Section("关注") {
-                                    ForEach(FollowSegment.allCases) { seg in
-                                        Button {
-                                            withAnimation(.snappy(duration: 0.24)) {
-                                                followViewModel.segment = seg
-                                            }
-                                        } label: {
-                                            if seg == followViewModel.segment {
-                                                Label(seg.rawValue, systemImage: "checkmark")
-                                            } else {
-                                                Text(seg.rawValue)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else if let subCategories = viewModel.subCategoriesByTab[builtinTab], subCategories.count > 1 {
-                                Section("子分类") {
-                                    ForEach(subCategories) { item in
-                                        Button {
-                                            Task { await viewModel.selectSubCategory(item, for: builtinTab, appState: appState) }
-                                        } label: {
-                                            if item == viewModel.selectedSubCategoryByTab[builtinTab] {
-                                                Label(item.title, systemImage: "checkmark")
-                                            } else {
-                                                Text(item.title)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Section {
-                            Button {
-                                showTabEditor = true
-                            } label: {
-                                Label("编辑主页分类", systemImage: "slider.horizontal.3")
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(activeDisplayTab.title)
-                                .font(.headline)
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.semibold))
-                        }
-                    }
-                    .accessibilityLabel("选择分类，当前\(activeDisplayTab.title)")
+                    )
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {

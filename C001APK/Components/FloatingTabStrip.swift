@@ -1433,7 +1433,7 @@ public struct FloatingPublishButton: View {
         } label: {
             Image(systemName: "square.and.pencil")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(.tint)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
                 .glassEffect(.regular.interactive(), in: .circle)
@@ -1495,7 +1495,7 @@ private struct ToolbarContainerWidthReaderModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGFloat.self) { geo in
-                geo.size.width
+                max(0, geo.size.width - geo.safeAreaInsets.leading - geo.safeAreaInsets.trailing)
             } action: { _, newWidth in
                 if newWidth > 0, abs((width ?? 0) - newWidth) > 0.5 {
                     width = newWidth

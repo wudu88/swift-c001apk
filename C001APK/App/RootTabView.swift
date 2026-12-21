@@ -26,7 +26,7 @@ public struct RootTabView: View {
                     }
                 }
             }
-            .tabViewStyle(.sidebarAdaptable)
+            .tabViewStyle(.tabBarOnly)
             .tabBarMinimizeBehavior(appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
@@ -120,6 +120,7 @@ public struct RootTabView: View {
             case .home:
                 NavigationStack(path: state.homeNavigationPath) {
                     HomeView()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .publish:
@@ -130,35 +131,39 @@ public struct RootTabView: View {
                 NavigationStack(path: state.partitionNavigationPath) {
                     PartitionHubView()
                         .c001NativeTopBar()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .follow:
                 NavigationStack(path: state.followNavigationPath) {
                     FollowView(showsBackButton: false)
                         .c001NativeTopBar()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .swipe:
                 NavigationStack(path: state.swipeNavigationPath) {
                     SwipeDeckView()
                         .c001NativeTopBar()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .profile:
                 NavigationStack(path: state.profileNavigationPath) {
                     ProfileTabView()
                         .c001NativeTopBar()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .search:
                 NavigationStack(path: state.searchNavigationPath) {
                     SearchView()
                         .c001NativeTopBar()
+                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             }
         }
-        .c001ReadableWidth()
         .measureToolbarContainerWidth()
         .background {
             RootTabBarVisibilityReconciler(
@@ -252,6 +257,7 @@ public struct AppRouteDestinationView: View {
     }
 
     public var body: some View {
+        Group {
         switch route {
         case let .feed(id, initial, transitionID, scrollToComments):
             FeedDetailView(feedID: id, initialFeed: initial, scrollToComments: scrollToComments)
@@ -381,6 +387,8 @@ public struct AppRouteDestinationView: View {
                 .modifier(TabBarHiddenRouteModifier())
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         }
+        }
+        .c001ReadableWidth()
     }
 }
 
