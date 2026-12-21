@@ -1130,6 +1130,7 @@ public final class AppState {
         switch selectedTab {
         case .home: homeNavigationPath.append(route)
         case .partition: partitionNavigationPath.append(route)
+        case .publish: homeNavigationPath.append(route)
         case .follow: followNavigationPath.append(route)
         case .swipe: swipeNavigationPath.append(route)
         case .profile: profileNavigationPath.append(route)
@@ -1148,6 +1149,7 @@ public final class AppState {
         switch selectedTab {
         case .home: if replaceLast(in: &homeNavigationPath) { return }
         case .partition: if replaceLast(in: &partitionNavigationPath) { return }
+        case .publish: if replaceLast(in: &homeNavigationPath) { return }
         case .follow: if replaceLast(in: &followNavigationPath) { return }
         case .swipe: if replaceLast(in: &swipeNavigationPath) { return }
         case .profile: if replaceLast(in: &profileNavigationPath) { return }
@@ -1161,8 +1163,8 @@ public final class AppState {
         guard !cleaned.isEmpty else { return }
         searchQuery = cleaned
         pendingSearchQuery = cleaned
-        searchNavigationPath = []
-        selectedTab = .search
+        if selectedTab == .publish { selectedTab = .home }
+        push(.search)
     }
 
     public func openRawLink(_ raw: String, title: String? = nil, transitionID: String? = nil) {
@@ -1247,6 +1249,7 @@ public final class AppState {
         switch selectedTab {
         case .home: return homeNavigationPath
         case .partition: return partitionNavigationPath
+        case .publish: return homeNavigationPath
         case .follow: return followNavigationPath
         case .swipe: return swipeNavigationPath
         case .profile: return profileNavigationPath

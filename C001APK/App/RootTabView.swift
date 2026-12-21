@@ -60,6 +60,9 @@ public struct RootTabView: View {
                     .environment(\.zoomNamespace, appZoomNamespace)
             }
 
+            .onChange(of: appState.mediaViewer != nil || appState.videoPlayer != nil) { _, allowsLandscape in
+                OrientationLock.allowsLandscapeOnOuterScreen = allowsLandscape
+            }
             .fullScreenCover(item: $state.videoPlayer) { presentation in
                 NativeVideoPlayerSheet(presentation: presentation)
                     .applyZoomTransition(sourceID: presentation.sourceID, in: appZoomNamespace)
@@ -119,6 +122,10 @@ public struct RootTabView: View {
                     HomeView()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
+            case .publish:
+                // Action tab: selection is intercepted in tabSelectionBinding and
+                // never actually switches here; this is only a safe placeholder.
+                Color.clear
             case .partition:
                 NavigationStack(path: state.partitionNavigationPath) {
                     PartitionHubView()
@@ -151,6 +158,7 @@ public struct RootTabView: View {
                 }
             }
         }
+        .c001ReadableWidth()
         .measureToolbarContainerWidth()
         .background {
             RootTabBarVisibilityReconciler(
@@ -171,6 +179,7 @@ public struct RootTabView: View {
         switch tab {
         case .home: appState.homeNavigationPath.count
         case .partition: appState.partitionNavigationPath.count
+        case .publish: 0
         case .follow: appState.followNavigationPath.count
         case .swipe: appState.swipeNavigationPath.count
         case .profile: appState.profileNavigationPath.count
@@ -182,6 +191,14 @@ public struct RootTabView: View {
         Binding(
             get: { appState.selectedTab },
             set: { newTab in
+                if newTab == .publish {
+                    if appState.accounts.isLoggedIn {
+                        appState.composeMode = .newFeed
+                    } else {
+                        appState.showLoginSheet = true
+                    }
+                    return
+                }
                 if newTab == appState.selectedTab {
                     appState.clearTabBarHiddenForTab(newTab)
                     switch newTab {
@@ -193,6 +210,8 @@ public struct RootTabView: View {
                         }
                     case .partition:
                         appState.partitionNavigationPath.removeAll()
+                    case .publish:
+                        break
                     case .follow:
                         if !appState.followNavigationPath.isEmpty {
                             appState.followNavigationPath.removeAll()
@@ -292,6 +311,9 @@ public struct AppRouteDestinationView: View {
             CoolPicView(initialTag: tag)
                 .c001NativeTopBar()
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
+        case .search:
+            SearchView()
+                .c001NativeTopBar()
         case .messages:
             MessagesView()
                 .c001NativeTopBar()

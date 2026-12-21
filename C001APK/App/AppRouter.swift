@@ -149,11 +149,20 @@ public extension View {
     func c001NativeTopBar() -> some View {
         self.scrollEdgeEffectStyle(.soft, for: .top)
     }
+
+    /// Single-column readable width for Duo inner screen and iPad.
+    /// The outer screen (466pt, 382pt usable) is below the cap and unchanged;
+    /// safe-area insets (including the Duo right rail) still apply inside it.
+    func c001ReadableWidth(_ maxWidth: CGFloat = 680) -> some View {
+        frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
 }
 
 public enum RootTab: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case home = "home"
     case partition = "partition"
+    case publish = "publish"
     case follow = "follow"
     case swipe = "swipe"
     case profile = "profile"
@@ -166,7 +175,8 @@ public enum RootTab: String, CaseIterable, Codable, Hashable, Identifiable, Send
         case .home: return "首页"
         case .partition: return "分区"
         case .follow: return "关注"
-        case .swipe: return "刷动态"
+        case .publish: return "发布"
+        case .swipe: return "发现"
         case .profile: return "我的"
         case .search: return "搜索"
         }
@@ -177,7 +187,8 @@ public enum RootTab: String, CaseIterable, Codable, Hashable, Identifiable, Send
         case .home: return "house"
         case .partition: return "square.grid.2x2"
         case .follow: return "person.2"
-        case .swipe: return "rectangle.stack"
+        case .publish: return "plus.circle.fill"
+        case .swipe: return "safari"
         case .profile: return "person.crop.circle"
         case .search: return "magnifyingglass"
         }
@@ -188,13 +199,14 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
     public static let defaultOrder: [RootTab] = [
         .home,
         .partition,
+        .publish,
         .swipe,
         .profile,
         .search,
         .follow
     ]
-    public static let defaultHidden: Set<RootTab> = [.follow]
-    public static let requiredTabs: Set<RootTab> = [.home, .profile, .search]
+    public static let defaultHidden: Set<RootTab> = [.search, .follow]
+    public static let requiredTabs: Set<RootTab> = [.home, .partition, .publish, .swipe, .profile]
     public static let maxVisibleCount: Int = 5
 
     public var order: [RootTab]
@@ -213,7 +225,7 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
         }
         self.order = resolved
 
-        // Required tabs (.home, .profile, .search) can never be hidden.
+        // The five primary tabs can never be hidden; search lives in Home.
         var cleanHidden = hidden.subtracting(Self.requiredTabs)
         // Enforce maximum 5 visible tabs so iOS never collapses the bottom bar into a broken "More" tab.
         var visibleCount = 0
@@ -235,7 +247,9 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
     }
 
     public var visibleTabs: [RootTab] {
-        Array(order.filter { !hidden.contains($0) }.prefix(Self.maxVisibleCount))
+        // Fixed iOS-style five-tab bar: 首页 / 分区 / 发布 / 发现 / 我的.
+        // 发布 is an action tab intercepted by RootTabView; 搜索 is pushed from Home.
+        [.home, .partition, .publish, .swipe, .profile]
     }
 }
 
@@ -344,6 +358,7 @@ public enum AppRoute: Hashable, Sendable {
     case followFeed(transitionID: String? = nil)
     case productCategoryBrowser(initialCategory: String? = nil, transitionID: String? = nil)
     case coolpic(tag: String, transitionID: String? = nil)
+    case search
     case messages
     case chat(ukey: String, uid: String, username: String, avatar: String, transitionID: String? = nil)
     case history(transitionID: String? = nil)
@@ -394,7 +409,7 @@ public enum AppRoute: Hashable, Sendable {
              let .about(id),
              let .web(_, id):
             return id
-        case .messages:
+        case .search, .messages:
             return nil
         }
     }
@@ -417,6 +432,7 @@ public enum AppRoute: Hashable, Sendable {
         case .followFeed: return .followFeed(transitionID: id)
         case let .productCategoryBrowser(initialCategory, _): return .productCategoryBrowser(initialCategory: initialCategory, transitionID: id)
         case let .coolpic(tag, _): return .coolpic(tag: tag, transitionID: id)
+        case .search: return .search
         case .messages: return .messages
         case let .chat(ukey, uid, username, avatar, _): return .chat(ukey: ukey, uid: uid, username: username, avatar: avatar, transitionID: id)
         case .history: return .history(transitionID: id)
