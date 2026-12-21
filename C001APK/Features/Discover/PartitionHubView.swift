@@ -79,6 +79,7 @@ private struct PartitionWidgetDefinition: Identifiable, Sendable {
 public struct PartitionHubView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001LayoutForm) private var layoutForm
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
     @State private var isEditing = false
@@ -228,6 +229,11 @@ public struct PartitionHubView: View {
                         .padding(.bottom, 28)
                 }
             }
+        }
+        .onChange(of: layoutForm) { _, _ in
+            gridWidth = 0
+            isGridReady = false
+            resetInteractionState()
         }
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollEdgeEffectStyle(.soft, for: .top)

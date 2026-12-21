@@ -159,6 +159,34 @@ public extension View {
     }
 }
 
+/// Single layout-form criterion for the whole app, derived only from the
+/// safe-area usable width (Duo outer 382 / inner portrait 669 / inner
+/// landscape 867 / iPad). Form switches relayout from this one truth.
+public enum C001LayoutForm: String, Sendable {
+    case compact
+    case regular
+    case wide
+
+    public init(usableWidth: CGFloat) {
+        switch usableWidth {
+        case ..<500: self = .compact
+        case ..<760: self = .regular
+        default: self = .wide
+        }
+    }
+}
+
+private struct C001LayoutFormKey: EnvironmentKey {
+    static let defaultValue: C001LayoutForm = .compact
+}
+
+public extension EnvironmentValues {
+    var c001LayoutForm: C001LayoutForm {
+        get { self[C001LayoutFormKey.self] }
+        set { self[C001LayoutFormKey.self] = newValue }
+    }
+}
+
 public enum RootTab: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case home = "home"
     case partition = "partition"

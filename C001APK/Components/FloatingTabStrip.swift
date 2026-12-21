@@ -1773,6 +1773,9 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
             }
         )
         .frame(width: resolvedWidth, height: 38)
+        .onChange(of: toolbarContainerWidth) { _, _ in
+            measuredContentWidth = 0
+        }
     }
 }
 

@@ -7,6 +7,7 @@ public struct RootTabView: View {
     @State private var startupRelease: AppReleaseInfo?
     @State private var showStartupUpdateAlert = false
     @State private var didRunStartupUpdateCheck = false
+    @State private var layoutForm: C001LayoutForm = .compact
 
     public init() {}
 
@@ -69,6 +70,15 @@ public struct RootTabView: View {
             }
 
             ComposeFloatingOverlayHost(composeMode: $state.composeMode)
+        }
+        .environment(\.c001LayoutForm, layoutForm)
+        .onGeometryChange(for: CGFloat.self) { geo in
+            max(0, geo.size.width - geo.safeAreaInsets.leading - geo.safeAreaInsets.trailing)
+        } action: { _, usableWidth in
+            let form = C001LayoutForm(usableWidth: usableWidth)
+            if form != layoutForm {
+                layoutForm = form
+            }
         }
         .overlay(alignment: .bottom) {
             if let toast = appState.toastMessage {

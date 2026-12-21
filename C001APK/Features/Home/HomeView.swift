@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct HomeView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001LayoutForm) private var layoutForm
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
     @State private var selectedDisplayTab: HomeDisplayTab?
@@ -330,6 +331,7 @@ public struct HomeView: View {
         activeDisplayIndex: Int
     ) -> some View {
         ScrollViewReader { horizontalProxy in
+            GeometryReader { pagerGeo in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
                     ForEach(Array(displayTabs.enumerated()), id: \.element) { tabIdx, dTab in
@@ -339,13 +341,14 @@ public struct HomeView: View {
                             activeDisplayTab: activeDisplayTab,
                             activeDisplayIndex: activeDisplayIndex
                         )
-                        .containerRelativeFrame(.horizontal)
+                        .frame(width: pagerGeo.size.width)
                         .frame(maxHeight: .infinity)
                         .id(dTab)
                     }
                 }
                 .scrollTargetLayout()
             }
+            .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
             .scrollClipDisabled()
@@ -357,6 +360,7 @@ public struct HomeView: View {
                 )
             } action: { _, pagerGeo in
                 syncInitialHorizontalPage(pagerGeo: pagerGeo, displayTabs: displayTabs, proxy: horizontalProxy)
+            }
             }
         }
     }
