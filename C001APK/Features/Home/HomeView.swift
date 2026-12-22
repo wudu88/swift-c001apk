@@ -90,8 +90,15 @@ public struct HomeView: View {
                     .padding(.leading, 20 + columnExtra)
                     .padding(.trailing, 12 + contentTrailingPad)
                     .padding(.vertical, 6)
-                    // No capsule background: category text floats; the
-                    // selected pill inside the strip stays identifiable.
+                    .background {
+                        // Whole-strip capsule background (build15口径);
+                        // title text floats on it, no selected pill block.
+                        Capsule()
+                            .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
+                            .padding(.leading, 20 + columnExtra)
+                            .padding(.trailing, 12 + contentTrailingPad)
+                            .padding(.vertical, 6)
+                    }
                 }
             }
             .c001PageBackground()
