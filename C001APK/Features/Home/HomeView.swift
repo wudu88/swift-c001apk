@@ -72,7 +72,11 @@ public struct HomeView: View {
                 activeDisplayTab: activeDisplayTab,
                 activeDisplayIndex: activeDisplayIndex
             )
-            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            // Bottom too: feed extends under the floating tab bar to the
+            // screen edge (outer probe feed 570 of win 644 left an empty
+            // black band below the content). Overlays (capsule/wheel) stay
+            // inside the safe area.
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.trailing, .bottom] : [.bottom])
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Clear reservation only: keeps the opening layout identical
                 // (content starts below the capsule) with NO title-bar
