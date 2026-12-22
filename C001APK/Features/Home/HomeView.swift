@@ -95,8 +95,10 @@ public struct HomeView: View {
                     proxy: proxy,
                     maxWidth: max(120, usableWidth - 32 - columnExtra * 2)
                 )
-                .padding(.horizontal, 12)
-                .frame(height: 38)
+                // Glass base exactly card width (usable-32), left/right
+                // edges aligned with the cards below; no horizontal inset,
+                // first capsule flush with the glass left edge.
+                .frame(width: max(120, usableWidth - 32 - columnExtra * 2), height: 38, alignment: .leading)
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
