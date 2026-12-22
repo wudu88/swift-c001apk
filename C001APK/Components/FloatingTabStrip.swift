@@ -1458,7 +1458,8 @@ public struct CategoryWheelDock<Item: Identifiable & Hashable>: View where Item.
 /// a separate component and unchanged.
 public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.ID: Hashable {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    @Environment(\.c001UsableWidth) private var usableWidth
+    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
     public let items: [Item]
     public let selection: Item?
     public let titleProvider: (Item) -> String
@@ -1477,6 +1478,10 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
         self.titleProvider = titleProvider
         self.onSelect = onSelect
         self.onReselect = onReselect
+    }
+
+    private func stripWidth(_ geo: GeometryProxy) -> CGFloat {
+        usableWidth > 0 ? usableWidth : max(0, geo.size.width - trailingSafeInset)
     }
 
     public var body: some View {
@@ -1512,12 +1517,15 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                                 .id(item.id)
                             }
                         }
-                        .padding(.leading, 16)
-                        // Right end stops before the Duo rail (79 avoidance),
-                        // never drills under the rail buttons.
-                        .padding(.trailing, 16 + railInset)
-                        .frame(minWidth: geo.size.width, alignment: .leading)
+                        .padding(.leading, 16 + columnExtra)
+                        .padding(.trailing, 16)
+                        .frame(minWidth: stripWidth(geo), alignment: .leading)
                     }
+                    // Strip frame itself is the usable width, clipped:
+                    // capsules never scroll under the Duo rail (padding
+                    // at the content end alone let 问答/视频 hide under it).
+                    .frame(width: stripWidth(geo), height: 44, alignment: .leading)
+                    .clipped()
                     .onChange(of: selection?.id) { _, newID in
                         if let newID {
                             withAnimation(.snappy(duration: 0.24)) {
