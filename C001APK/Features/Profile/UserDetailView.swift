@@ -11,6 +11,7 @@ public struct UserDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
     @State private var profile: UserProfile?
@@ -522,7 +523,10 @@ public struct UserDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .c001CardStyle(cornerRadius: 22)
-        .padding(.horizontal, 12)
+        // Align with post cards below: left 20, same width (outer 355:
+        // trailing 7 inside the 382 safe area; inner 637: trailing 12).
+        .padding(.leading, 20)
+        .padding(.trailing, usableWidth > 0 && usableWidth < 500 ? 7 : 12)
         .animation(.easeInOut(duration: 0.2), value: profile?.id)
     }
 

@@ -7,7 +7,6 @@ public struct HomeView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.colorScheme) private var colorScheme
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 669 column centered in usable area via symmetric extra padding.
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
@@ -220,16 +219,11 @@ public struct HomeView: View {
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            // Nav-bar background explicitly the page background color:
-            // hiding it left the nav stack's default black showing as a
-            // pure-black band above the floating capsule.
-            .toolbarBackground(
-                (colorScheme == .dark && appState.settings.useOledPureBlackDarkMode)
-                    ? Color.black
-                    : Color(.systemGroupedBackground),
-                for: .navigationBar
-            )
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            // Glass capsule floats over transparent space: no nav-bar
+            // background band at all, page background/content shows
+            // through under the glass (user定版). The earlier black band
+            // was the pager scroll-edge darkening, now hidden above.
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     homeAvatarMenuButton
