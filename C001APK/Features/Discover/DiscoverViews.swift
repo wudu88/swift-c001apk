@@ -241,7 +241,7 @@ public struct TopicDetailView: View {
             }
             .c001PageBackground()
             .navigationTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let cleanTag = TopicItem.cleanTitle(topic?.title.isEmpty == false ? topic!.title : tag)
@@ -994,7 +994,7 @@ public struct ProductDetailView: View {
             }
             .c001PageBackground()
             .navigationTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let scopedTitle = product?.title.isEmpty == false ? product!.title : (initialTitle ?? "数码设备")
@@ -2844,7 +2844,7 @@ public struct CollectionDetailView: View {
             }
             .c001PageBackground()
             .navigationTitle(effectiveTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 if !isLocalOnlyRoute, collection == nil, let cached = appState.cachedCollectionDetail(id: collectionID) {
                     collection = cached
