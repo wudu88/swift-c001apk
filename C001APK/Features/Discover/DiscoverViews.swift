@@ -165,7 +165,7 @@ public struct TopicDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
-                            .scrollClipDisabled()
+                            .clipped() // adjacent pager page must not leak outside the centered column
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -926,7 +926,7 @@ public struct ProductDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
-                            .scrollClipDisabled()
+                            .clipped() // adjacent pager page must not leak outside the centered column
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -2777,7 +2777,7 @@ public struct CollectionDetailView: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledTabID)
-                .scrollClipDisabled()
+                .clipped() // adjacent pager page must not leak outside the centered column
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -4354,7 +4354,7 @@ public struct CoolPicView: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledSort)
-            .scrollClipDisabled()
+            .clipped() // adjacent pager page must not leak outside the centered column
             .c001PageBackground()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -4999,7 +4999,7 @@ public struct ProductCategoryBrowserView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrolledGroupID)
-                    .scrollClipDisabled()
+                    .clipped() // adjacent pager page must not leak outside the centered column
                 }
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
