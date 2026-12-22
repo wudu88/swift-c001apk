@@ -1517,6 +1517,8 @@ public struct UserRepliesListView: View {
     }
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var activeTab: ReplyBoxTab = .sent
     @State private var scrolledTab: ReplyBoxTab? = .sent
 
@@ -1532,6 +1534,7 @@ public struct UserRepliesListView: View {
                     ) { uid, page in
                         try await API.userReplies(uid: uid, received: tab == .received, page: page)
                     }
+                    .padding(.trailing, railInset)
                     .containerRelativeFrame(.horizontal)
                     .frame(maxHeight: .infinity)
                     .id(tab)
@@ -1541,7 +1544,8 @@ public struct UserRepliesListView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledTab)
-        .scrollClipDisabled()
+        .clipped()
+        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .c001PageBackground()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

@@ -594,7 +594,8 @@ public struct IconLinksScrollView: View {
                             .frame(width: cellWidth)
                             .padding(.top, 5)
                             .padding(.bottom, 2)
-                            .padding(.horizontal, 4)
+                            // No horizontal padding: cellWidth already
+                            // includes it; extra 8pt broke integer fit.
                             .applyZoomSource(id: sourceID, in: zoomNamespace, cornerRadius: 12)
                         }
                         .buttonStyle(.plain)

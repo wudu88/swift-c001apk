@@ -5,6 +5,8 @@ import UIKit
 public struct MessagesView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
     @State private var transitionSeed = UUID().uuidString
@@ -19,6 +21,7 @@ public struct MessagesView: View {
             LazyHStack(spacing: 0) {
                 ForEach(MessagesSegment.allCases) { seg in
                     segmentContent(for: seg)
+                        .padding(.trailing, railInset)
                         .containerRelativeFrame(.horizontal)
                         .frame(maxHeight: .infinity)
                         .id(seg)
@@ -28,7 +31,8 @@ public struct MessagesView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledSegment)
-        .scrollClipDisabled()
+        .clipped()
+        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .c001PageBackground()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

@@ -170,6 +170,14 @@ public enum C001LayoutForm: String, Sendable {
     /// Inner-portrait usable width; the one column-width truth for all forms.
     public static let readableColumnWidth: CGFloat = 669
 
+    /// Content trailing avoidance for the Duo right rail: full rail inset
+    /// minus 5pt (user: default right safe-area gap a touch too wide,
+    /// shrink 4-6pt). Scroll frames still extend to the screen edge, so
+    /// indicators stay at the edge; only content moves 5pt right.
+    public static func railAvoidance(trailingInset: CGFloat) -> CGFloat {
+        trailingInset >= 60 ? trailingInset - 5 : 0
+    }
+
     public init(usableWidth: CGFloat) {
         switch usableWidth {
         case ..<500: self = .compact
@@ -199,7 +207,8 @@ public struct C001RailListExpansion: ViewModifier {
         if railInset > 0 {
             content
                 .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.trailing, railInset + 20, for: .scrollContent)
+                .contentMargins(.leading, 12, for: .scrollContent)
+                .contentMargins(.trailing, railInset + 12, for: .scrollContent)
         } else {
             content
         }

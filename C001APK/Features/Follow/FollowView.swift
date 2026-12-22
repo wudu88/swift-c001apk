@@ -5,6 +5,8 @@ public struct FollowView: View {
     public let showsBackButton: Bool
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var viewModel = FollowViewModel()
     @State private var scrolledSegment: FollowSegment? = .all
 
@@ -21,7 +23,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: railInset)
                             } else {
                                 Color.clear
                             }
@@ -35,7 +37,8 @@ public struct FollowView: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledSegment)
-            .scrollClipDisabled()
+            .clipped()
+            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .c001PageBackground()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)

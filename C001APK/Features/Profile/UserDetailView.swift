@@ -10,6 +10,8 @@ public struct UserDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
     @State private var profile: UserProfile?
     @State private var feedRowsByTab: [UserTab: [HomeFeedRow]] = [:]
@@ -141,6 +143,7 @@ public struct UserDetailView: View {
                                         Color.clear
                                     }
                                 }
+                                .padding(.trailing, railInset)
                                 .containerRelativeFrame(.horizontal)
                                 .frame(maxHeight: .infinity)
                                 .id(item)
@@ -150,7 +153,8 @@ public struct UserDetailView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrolledTab)
-                    .scrollClipDisabled()
+                    .clipped()
+                    .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
                     .onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in
                         HorizontalPagerGeometry(
                             containerWidth: geo.containerSize.width,
@@ -168,6 +172,7 @@ public struct UserDetailView: View {
                 ) {
                     headerCard
                         .padding(.top, 8)
+                        .padding(.trailing, railInset)
                 } tabStrip: {
                     EmptyView()
                 }

@@ -81,7 +81,8 @@ public struct PartitionHubView: View {
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
+    @Environment(\.c001UsableWidth) private var usableWidth
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
     @State private var isEditing = false
@@ -224,9 +225,7 @@ public struct PartitionHubView: View {
                     .padding(.top, 80)
                 } else {
                     widgetGrid(placed: visiblePlaced, catalogByID: map)
-                        .frame(maxWidth: 500)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.horizontal, 22)
                         .padding(.trailing, railInset)
                         .padding(.top, 16)
                         .padding(.bottom, 28)
@@ -320,7 +319,11 @@ public struct PartitionHubView: View {
         // widgets fit (or nearly fit) a single screen; portrait forms unchanged.
         let spacing: CGFloat = layoutForm == .wide ? 12 : 18
         let widthCap: CGFloat = layoutForm == .wide ? 380 : 500
-        let effectiveWidth = min(widthCap, max(260, gridWidth))
+        // Single truth: derive from root usable width (outer 382 -> grid
+        // 358, aligned with feed cards). Cached gridWidth measurement went
+        // stale at 421 (> usable) after fold/background and oversized cards.
+        let derivedWidth = usableWidth > 0 ? usableWidth - 24 : gridWidth
+        let effectiveWidth = min(widthCap, max(260, derivedWidth))
         let layout = Self.computeGridLayout(
             items: placed,
             totalWidth: effectiveWidth,
@@ -435,7 +438,7 @@ public struct PartitionHubView: View {
         }
         .preference(
             key: C001PartitionWidthPreferenceKey.self,
-            value: C001BannerProbeWidths(available: gridWidth, effective: effectiveWidth)
+            value: C001BannerProbeWidths(available: usableWidth, effective: effectiveWidth)
         )
         .coordinateSpace(name: Self.gridSpaceName)
         .frame(maxWidth: .infinity, minHeight: layout.totalHeight, maxHeight: layout.totalHeight, alignment: .topLeading)

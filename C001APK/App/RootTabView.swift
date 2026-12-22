@@ -13,7 +13,7 @@ public struct RootTabView: View {
     @State private var probeBannerWidths = C001BannerProbeWidths()
     @State private var probePartitionWidths = C001BannerProbeWidths()
     @State private var probeFeedSize: CGSize = .zero
-    /// Debug probe (build15-probe). Set false for formal builds; code retained.
+    /// Debug probe (build16-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -82,8 +82,12 @@ public struct RootTabView: View {
         .environment(\.c001TrailingSafeInset, trailingSafeInset)
         .environment(\.c001UsableWidth, usableWidth)
         .onGeometryChange(for: RootGeometry.self) { geo in
+            // Root frame is already laid out inside the safe area (probe:
+            // win 382 on outer screen = 466 window - 84 rail). geo.size is
+            // the usable width; subtracting safeAreaInsets again double-
+            // deducted the rail (usable 298). Single truth: size = usable.
             RootGeometry(
-                usableWidth: max(0, geo.size.width - geo.safeAreaInsets.leading - geo.safeAreaInsets.trailing),
+                usableWidth: max(0, geo.size.width),
                 trailingInset: geo.safeAreaInsets.trailing
             )
         } action: { _, rootGeo in
@@ -111,7 +115,7 @@ public struct RootTabView: View {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
-                        Text("build15-probe")
+                        Text("build16-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")

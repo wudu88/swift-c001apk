@@ -5,11 +5,12 @@ public struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Duo right-rail form: pager extends full window width so the vertical
     /// scroll indicator sits at the screen's right edge; content pads back
     /// by the rail width. Ordinary iPhone / inner portrait (inset 0) untouched.
-    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
@@ -82,13 +83,8 @@ public struct HomeView: View {
                     .padding(.leading, 16)
                     .padding(.trailing, 16 + railInset)
                     .padding(.vertical, 6)
-                    .background {
-                        Capsule()
-                            .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
-                            .padding(.leading, 16)
-                            .padding(.trailing, 16 + railInset)
-                            .padding(.vertical, 6)
-                    }
+                    // No capsule background: category text floats; the
+                    // selected pill inside the strip stays identifiable.
                 }
             }
             .c001PageBackground()
@@ -122,6 +118,19 @@ public struct HomeView: View {
             } action: { _, newHeight in
                 if newHeight > 1 {
                     homeContainerHeight = newHeight
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                // Background return can leave the pager offset between pages
+                // (cards look enlarged/cropped). Re-align to the active
+                // category page; width itself derives from root usable.
+                if phase == .active {
+                    pendingAlignmentTab = activeDisplayTab
+                    var tx = Transaction(animation: nil)
+                    tx.disablesAnimations = true
+                    withTransaction(tx) {
+                        proxy.scrollTo(activeDisplayTab, anchor: .leading)
+                    }
                 }
             }
             .onChange(of: wheelKey) { _, _ in

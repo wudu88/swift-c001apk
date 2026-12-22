@@ -5,7 +5,7 @@ public struct ProfileTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
 
     public init() {}
