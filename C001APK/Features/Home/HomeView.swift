@@ -35,6 +35,7 @@ public struct HomeView: View {
     @State private var isWheelFocused = false
     @State private var homeContainerHeight: CGFloat = 680
     @State private var pagerOffsetX: CGFloat = 0
+    @State private var pagerContainerWidth: CGFloat = 0
 
     public init() {}
 
@@ -134,14 +135,20 @@ public struct HomeView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 // Background return can leave the pager offset between pages
-                // (cards look enlarged/cropped). Re-align to the active
-                // category page; width itself derives from root usable.
-                if phase == .active {
-                    pendingAlignmentTab = activeDisplayTab
-                    var tx = Transaction(animation: nil)
-                    tx.disablesAnimations = true
-                    withTransaction(tx) {
-                        proxy.scrollTo(activeDisplayTab, anchor: .leading)
+                // (cards look enlarged/cropped). Re-align ONLY when the
+                // horizontal offset is actually misaligned: an unconditional
+                // scrollTo also reached the vertical feed and reset its
+                // scroll position to the top on every foreground return.
+                if phase == .active, pagerContainerWidth > 0 {
+                    let expectedX = CGFloat(activeDisplayIndex) * pagerContainerWidth
+                    if abs(pagerOffsetX - expectedX) > 2 {
+                        pendingAlignmentTab = activeDisplayTab
+                        didAttemptInitialTabResync = false
+                        var tx = Transaction(animation: nil)
+                        tx.disablesAnimations = true
+                        withTransaction(tx) {
+                            proxy.scrollTo(activeDisplayTab, anchor: .leading)
+                        }
                     }
                 }
             }
@@ -421,6 +428,9 @@ public struct HomeView: View {
             } action: { _, pagerGeo in
                 if abs(pagerGeo.offsetX - pagerOffsetX) > 0.5 {
                     pagerOffsetX = pagerGeo.offsetX
+                }
+                if abs(pagerGeo.containerWidth - pagerContainerWidth) > 0.5 {
+                    pagerContainerWidth = pagerGeo.containerWidth
                 }
                 syncInitialHorizontalPage(pagerGeo: pagerGeo, displayTabs: displayTabs, proxy: horizontalProxy)
             }
