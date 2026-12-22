@@ -83,10 +83,17 @@ public struct PartitionHubView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    private var partitionLeadingPad: CGFloat {
+    /// Grid width single truth: usable minus home margins (left 20 + right
+    /// 12), capped for wide/portrait wall size. Outer: 382-32=350.
+    private var partitionGridWidth: CGFloat {
         let cap: CGFloat = layoutForm == .wide ? 380 : 500
-        let eff = usableWidth > 0 ? min(cap, max(260, usableWidth - 32)) : cap
-        return max(20, (usableWidth - eff) / 2)
+        return usableWidth > 0 ? min(cap, max(260, usableWidth - 32)) : cap
+    }
+    /// Left margin 20 (home口径); when the cap leaves slack (inner/wide),
+    /// center the wall in the usable area instead of hugging the left.
+    private var partitionLeadingPad: CGFloat {
+        let slack = usableWidth > 0 ? max(0, usableWidth - 32 - partitionGridWidth) : 0
+        return 20 + slack / 2
     }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
@@ -230,9 +237,9 @@ public struct PartitionHubView: View {
                     .padding(.top, 80)
                 } else {
                     widgetGrid(placed: visiblePlaced, catalogByID: map)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: partitionGridWidth, alignment: .leading)
                         .padding(.leading, partitionLeadingPad)
-                        .padding(.trailing, railInset)
+                        .padding(.trailing, railInset + 12)
                         .padding(.top, 16)
                         .padding(.bottom, 28)
                 }
@@ -324,12 +331,10 @@ public struct PartitionHubView: View {
         // and the wall overflowed one screen. Shrink cap/spacing so the main
         // widgets fit (or nearly fit) a single screen; portrait forms unchanged.
         let spacing: CGFloat = layoutForm == .wide ? 12 : 18
-        let widthCap: CGFloat = layoutForm == .wide ? 380 : 500
         // Single truth: derive from root usable width (outer 382 -> grid
         // 358, aligned with feed cards). Cached gridWidth measurement went
         // stale at 421 (> usable) after fold/background and oversized cards.
-        let derivedWidth = usableWidth > 0 ? usableWidth - 32 : gridWidth
-        let effectiveWidth = min(widthCap, max(260, derivedWidth))
+        let effectiveWidth = partitionGridWidth
         let layout = Self.computeGridLayout(
             items: placed,
             totalWidth: effectiveWidth,

@@ -270,6 +270,32 @@ public struct C001PartitionWidthPreferenceKey: PreferenceKey {
     }
 }
 
+/// Feed image-deck width reported up for the debug probe.
+public struct C001DeckWidthPreferenceKey: PreferenceKey {
+    public static let defaultValue = C001BannerProbeWidths()
+    public static func reduce(value: inout C001BannerProbeWidths, nextValue: () -> C001BannerProbeWidths) {
+        let next = nextValue()
+        if next.available > 0 { value = next }
+    }
+}
+
+public struct C001PagerProbe: Equatable, Sendable {
+    public var offsetX: CGFloat = 0
+    public var pageWidth: CGFloat = 0
+    public var index: Int = 0
+    public init(offsetX: CGFloat = 0, pageWidth: CGFloat = 0, index: Int = 0) {
+        self.offsetX = offsetX; self.pageWidth = pageWidth; self.index = index
+    }
+}
+
+public struct C001PagerPreferenceKey: PreferenceKey {
+    public static let defaultValue = C001PagerProbe()
+    public static func reduce(value: inout C001PagerProbe, nextValue: () -> C001PagerProbe) {
+        let next = nextValue()
+        if next.pageWidth > 0 { value = next }
+    }
+}
+
 /// Feed pager width reported up for the debug probe.
 public struct C001FeedWidthPreferenceKey: PreferenceKey {
     public static let defaultValue: CGSize = .zero

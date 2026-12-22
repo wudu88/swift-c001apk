@@ -13,7 +13,9 @@ public struct RootTabView: View {
     @State private var probeBannerWidths = C001BannerProbeWidths()
     @State private var probePartitionWidths = C001BannerProbeWidths()
     @State private var probeFeedSize: CGSize = .zero
-    /// Debug probe (build16-probe). Set false for formal builds; code retained.
+    @State private var probeDeckWidths = C001BannerProbeWidths()
+    @State private var probePager = C001PagerProbe()
+    /// Debug probe (build17-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -111,6 +113,12 @@ public struct RootTabView: View {
         .onPreferenceChange(C001PartitionWidthPreferenceKey.self) { widths in
             probePartitionWidths = widths
         }
+        .onPreferenceChange(C001DeckWidthPreferenceKey.self) { widths in
+            probeDeckWidths = widths
+        }
+        .onPreferenceChange(C001PagerPreferenceKey.self) { pager in
+            probePager = pager
+        }
         .overlay {
             if Self.probeEnabled {
                 GeometryReader { geo in
@@ -120,6 +128,7 @@ public struct RootTabView: View {
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
+                        Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white)

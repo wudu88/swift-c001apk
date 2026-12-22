@@ -34,6 +34,7 @@ public struct HomeView: View {
     @State private var menuAvatarsByUID: [String: UIImage] = [:]
     @State private var isWheelFocused = false
     @State private var homeContainerHeight: CGFloat = 680
+    @State private var pagerOffsetX: CGFloat = 0
 
     public init() {}
 
@@ -398,6 +399,14 @@ public struct HomeView: View {
             .scrollPosition(id: $scrolledDisplayTab)
             .clipped()
             .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size)
+            .preference(
+                key: C001PagerPreferenceKey.self,
+                value: C001PagerProbe(
+                    offsetX: pagerOffsetX,
+                    pageWidth: pagerGeo.size.width,
+                    index: activeDisplayIndex
+                )
+            )
             .onScrollGeometryChange(for: HomePagerGeometry.self) { geo in
                 HomePagerGeometry(
                     containerWidth: geo.containerSize.width,
@@ -405,6 +414,9 @@ public struct HomeView: View {
                     offsetX: geo.contentOffset.x + geo.contentInsets.leading
                 )
             } action: { _, pagerGeo in
+                if abs(pagerGeo.offsetX - pagerOffsetX) > 0.5 {
+                    pagerOffsetX = pagerGeo.offsetX
+                }
                 syncInitialHorizontalPage(pagerGeo: pagerGeo, displayTabs: displayTabs, proxy: horizontalProxy)
             }
             }

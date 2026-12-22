@@ -687,6 +687,9 @@ public struct PhotoStackCardView<MenuContent: View>: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.replySwipeLock) private var replySwipeLock
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.replyCardCoordinateSpace) private var replyCardCoordinateSpace
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
@@ -766,7 +769,19 @@ public struct PhotoStackCardView<MenuContent: View>: View {
         let leftInset: CGFloat = visibleLayers > 2 ? 16 : 0
         let rightInset: CGFloat = visibleLayers > 1 ? 20 : 0
         let bottomInset: CGFloat = visibleLayers > 1 ? 16 : 0
-        let innerStageWidth = max(160, availableWidth - leftInset - rightInset)
+        // Single truth clamp (same as banner/sections decks): availableWidth
+        // is a self-referential cache -- the pan overlay below is framed at
+        // availableWidth and onGeometryChange measures that same width back,
+        // so once a background/fold layout pass measures a wider value it
+        // can never shrink, and the whole post card is stretched wider than
+        // the column (left edge cropped) while neighbouring cards stay
+        // normal. Clamp effective width to the root usable width minus the
+        // feed card margins (outer 382-60=322 = card 350 - card padding 28).
+        let widthCap = usableWidth > 0
+            ? max(180, min(usableWidth, C001LayoutForm.readableColumnWidth) - 60)
+            : CGFloat.greatestFiniteMagnitude
+        let effectiveWidth = min(availableWidth, widthCap)
+        let innerStageWidth = max(160, effectiveWidth - leftInset - rightInset)
         let activeCardSize = cardFrame(at: activeIdx, maxStageWidth: innerStageWidth)
         let maxCardHeight: CGFloat = adaptivePerItemAspect
             ? ((0..<count).map { cardFrame(at: $0, maxStageWidth: innerStageWidth).height }.max() ?? activeCardSize.height)
@@ -894,7 +909,7 @@ public struct PhotoStackCardView<MenuContent: View>: View {
                 )
                 // Whole row (including empty space beside a narrower image)
                 // belongs to the deck gesture, not the category pager.
-                .frame(width: availableWidth, height: maxCardHeight + bottomInset)
+                .frame(width: effectiveWidth, height: maxCardHeight + bottomInset)
             }
 
             // Stationary floating controls anchored cleanly to the active front card size.
@@ -976,10 +991,25 @@ public struct PhotoStackCardView<MenuContent: View>: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { _, newWidth in
-            if newWidth > 80, abs(newWidth - availableWidth) > 2 {
-                availableWidth = newWidth
+            // Never accept a width above the cap: that is the stale
+            // self-forced width, not the container's proposal.
+            let clamped = min(newWidth, widthCap)
+            if clamped > 80, abs(clamped - availableWidth) > 2 {
+                availableWidth = clamped
             }
         }
+        .onChange(of: layoutForm) { _, _ in
+            if availableWidth > widthCap { availableWidth = widthCap }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, availableWidth > widthCap {
+                availableWidth = widthCap
+            }
+        }
+        .preference(
+            key: C001DeckWidthPreferenceKey.self,
+            value: C001BannerProbeWidths(available: availableWidth, effective: effectiveWidth)
+        )
         .task(id: "\(transitionSeed)-\(activeIdx)-\(appState.settings.alwaysLoadOriginalImages)") {
             // Keep adjacent cards in both directions pre-decoded in memory cache so swiping left or right
             // immediately after a context menu preview never misses cache or flashes a blank background.
