@@ -99,7 +99,9 @@ public struct HomeView: View {
             // The 50pt opening offset now lives as a spacer inside each
             // feed's scroll content: opening layout identical, scrolled
             // content passes under the glass.
-            // Top gradient frost: central c001NativeTopBar口径 (build27).
+            // Top gradient frost BELOW the capsule overlay (build28):
+            // central口径 applied outside HomeView blurred the capsule.
+            .c001TopGradientFrost(height: capsuleBottom + (showsSecondRow ? 46 : 0) + 44) // strip bottom + tail, per form (build28)
             .overlay(alignment: .top) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay

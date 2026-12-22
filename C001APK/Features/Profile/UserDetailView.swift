@@ -165,6 +165,9 @@ public struct UserDetailView: View {
                     }
                 }
 
+                // Frost below the pinned strip (build28).
+                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
                     hasHeader: false

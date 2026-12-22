@@ -171,19 +171,30 @@ public extension View {
         }
     }
 
-    func c001NativeTopBar() -> some View {
-        // Gradient frosted glass at the top (system soft scroll edge),
-        // content showing through; no nav-bar background band (build23).
-        self.scrollEdgeEffectStyle(.soft, for: .top)
+    /// frost=false for pages whose floating top strip lives inside the
+    /// page (home capsule, PageFeed strip, pinned entity strip): the
+    /// frost overlay applied out here sits ABOVE the whole page, so it
+    /// blurred the capsule itself (build28 report). Those pages apply
+    /// c001TopGradientFrost inside, below their strip overlay.
+    @ViewBuilder
+    func c001NativeTopBar(frost: Bool = true) -> some View {
+        let base = self.scrollEdgeEffectStyle(.soft, for: .top)
             // No bottom edge darkening under the floating tab bar:
             // content extends to the screen bottom and the system
             // bottom scroll edge read as a black bar on inner
             // portrait (build24 regression report).
             .scrollEdgeEffectHidden(true, for: .bottom)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        if frost {
             // All scroll pages get the top gradient frost (user定版
             // build27), one central口径 instead of per-page layers.
-            .c001TopGradientFrost(height: 170)
+            // Height per form (build28): top safe inset + nav row 44
+            // + gradient tail 44. Fixed 170 was right only for inner
+            // portrait; outer/landscape (top safe 0) get 88.
+            base.modifier(C001CentralTopFrostModifier())
+        } else {
+            base
+        }
     }
 
     /// Secondary-page title, one口径 for topic/product/collection/user:
@@ -352,6 +363,20 @@ public extension EnvironmentValues {
     var c001TrailingSafeInset: CGFloat {
         get { self[C001TrailingSafeInsetKey.self] }
         set { self[C001TrailingSafeInsetKey.self] = newValue }
+    }
+}
+
+private struct C001TopSafeInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+public extension EnvironmentValues {
+    /// Real top safe-area inset measured at the root (outer/landscape 0,
+    /// inner portrait 82, ordinary iPhone 59). Top frost height derives
+    /// from it per form instead of one fixed 170 (build28).
+    var c001TopSafeInset: CGFloat {
+        get { self[C001TopSafeInsetKey.self] }
+        set { self[C001TopSafeInsetKey.self] = newValue }
     }
 }
 
@@ -1378,6 +1403,14 @@ public enum ComposeMode: Identifiable, Sendable {
 }
 
 
+/// Central frost height口径: topSafe + 44 nav + 44 tail (build28).
+private struct C001CentralTopFrostModifier: ViewModifier {
+    @Environment(\.c001TopSafeInset) private var topSafeInset
+    func body(content: Content) -> some View {
+        content.c001TopGradientFrost(height: topSafeInset + 88)
+    }
+}
+
 public struct C001TopGradientFrost: View {
     public let height: CGFloat
     @Environment(\.colorScheme) private var colorScheme
@@ -1385,7 +1418,11 @@ public struct C001TopGradientFrost: View {
     public var body: some View {
         Rectangle()
             .fill(.ultraThinMaterial)
-            .overlay(colorScheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.35))
+            // Dark: heavier black cover kills the material's whitish
+            // cast (build28: visible micro-white layer at rest);
+            // opening top nearly invisible, scrolled content still
+            // frosts through. Light: lighter white cover.
+            .overlay(colorScheme == .dark ? Color.black.opacity(0.62) : Color.white.opacity(0.18))
             .mask(
                 LinearGradient(
                     colors: [.black, .black.opacity(0)],

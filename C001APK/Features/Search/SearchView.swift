@@ -5,6 +5,7 @@ public struct SearchView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     @FocusState private var searchFieldFocused: Bool
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
@@ -59,6 +60,8 @@ public struct SearchView: View {
         .c001PageBackground()
         .navigationTitle(isShowingResults ? "" : "搜索")
         .navigationBarTitleDisplayMode(.inline)
+        // Frost below the glass search field (build28).
+        .c001TopGradientFrost(height: topSafeInset + 96) // field bottom + tail (build28)
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")

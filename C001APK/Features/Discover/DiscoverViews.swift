@@ -193,6 +193,9 @@ public struct TopicDetailView: View {
 
                         // Strip floats; header card lives in the feed
                         // content flow, same column width (build25).
+                        // Frost below the pinned strip (build28).
+                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
                             hasHeader: false
@@ -932,6 +935,9 @@ public struct ProductDetailView: View {
                                 ) { scrolledTabID = $0 }
                             }
                         }
+
+                        // Frost below the pinned strip (build28).
+                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
 
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
@@ -2755,6 +2761,9 @@ public struct CollectionDetailView: View {
                 .clipped() // adjacent pager page must not leak outside the centered column
                 .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
 
+                // Frost below the pinned strip (build28).
+                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
                     hasHeader: false
@@ -3526,6 +3535,7 @@ public struct PageFeedView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var subTabs: [HomeSection] = []
     @State private var selectedTabID: String = ""
@@ -3546,6 +3556,10 @@ public struct PageFeedView: View {
     @State private var configProductID: String = ""
     @State private var showConfigCompareSheet = false
     @State private var pageMetadataByTab: [String: PagePublishMetadata] = [:]
+    /// Floating strip bottom (global y), home capsule口径 (build28):
+    /// opening spacer derives from it, no fixed 52/104 margins that
+    /// drifted per form.
+    @State private var stripBottom: CGFloat = 88
 
     private struct CachedSubTabRecord: Codable {
         let id: String
@@ -3692,6 +3706,11 @@ public struct PageFeedView: View {
             // original): content extends to screen top under gradient
             // frost, sub-tab strip floats as glass capsule like home.
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
+            // Frost below the floating strip (build28), not over it;
+            // height = strip bottom + tail per form, central口径
+            // when there is no strip.
+            .c001TopGradientFrost(height: subTabs.isEmpty ? topSafeInset + 88 : stripBottom + 44)
+            .c001NativeTopBar(frost: false)
             .overlay(alignment: .top) {
                 if !subTabs.isEmpty {
                     ToolbarCategoryStrip(
@@ -3713,13 +3732,22 @@ public struct PageFeedView: View {
                     )
                     .frame(height: 38, alignment: .leading)
                     .glassEffect(.regular, in: .capsule)
-                    .padding(.top, 52)
+                    .onGeometryChange(for: CGRect.self) { geo in
+                        geo.frame(in: .global)
+                    } action: { _, frame in
+                        if frame.height > 1, abs(frame.maxY - stripBottom) > 0.5 {
+                            stripBottom = frame.maxY
+                        }
+                    }
+                    // Same top margin as home capsule (build28):
+                    // overlay already sits below the nav bar, the old
+                    // fixed 52 double-counted it per form.
+                    .padding(.top, 6)
                 }
             }
             .c001PageBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .c001NativeTopBar()
             .c001MinimalBackButton(isActive: !subTabs.isEmpty)
             .animation(.snappy(duration: 0.24), value: subTabs.isEmpty)
             .toolbar {
@@ -3866,7 +3894,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: subTabs.isEmpty ? 10 : 104).id("page-top-\(tabID)")
+                        Color.clear.frame(height: subTabs.isEmpty ? 10 : stripBottom + 16).id("page-top-\(tabID)")
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)

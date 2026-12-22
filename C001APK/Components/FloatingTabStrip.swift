@@ -2024,9 +2024,12 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
             }
         )
         .frame(width: resolvedWidth, height: 38)
-        .onChange(of: toolbarContainerWidth) { _, _ in
-            measuredContentWidth = 0
-        }
+        // Never reset measuredContentWidth on container changes
+        // (build28): background return / form switch changed the
+        // container width, reset to 0 fell back to full cap width,
+        // and the content HStack size did not change so geometry
+        // never re-fired -- glass stayed longer than the capsule
+        // total. Content width is form-independent; keep it.
     }
 }
 
@@ -2563,11 +2566,17 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     /// Latch only grows within a form: title collapse moves the overlay
     /// up, and shrinking the spacer mid-scroll would jump the feed.
     public private(set) var overlayBottomLatch: CGFloat = 0
+    /// Current overlay bottom (global Y), moves with title collapse;
+    /// frost height derives from it (build28).
+    public private(set) var overlayBottomCurrent: CGFloat = 0
     @ObservationIgnored
     private var overlayLatchByUsableWidth: [Int: CGFloat] = [:]
 
     public func recordOverlayBottom(_ bottom: CGFloat, usableWidth: CGFloat) {
         guard bottom > 1, usableWidth > 1 else { return }
+        if abs(bottom - overlayBottomCurrent) > 0.5 {
+            overlayBottomCurrent = bottom
+        }
         // Fixed gap, not nav-state dependent (build24): the latch used
         // to only grow, so returning with a large title left a bigger
         // spacer than first entry. Record the CURRENT overlay bottom

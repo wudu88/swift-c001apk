@@ -11,6 +11,7 @@ public struct RootTabView: View {
     @State private var didRunStartupUpdateCheck = false
     @State private var layoutForm: C001LayoutForm = .compact
     @State private var trailingSafeInset: CGFloat = 0
+    @State private var topSafeInset: CGFloat = 0
     @State private var usableWidth: CGFloat = 0
     @State private var probeBannerWidths = C001BannerProbeWidths()
     @State private var probePartition = C001PartitionProbe()
@@ -20,7 +21,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     @State private var showBackToTop = false
-    /// Debug probe (build27-probe). Set false for formal builds; code retained.
+    /// Debug probe (build28-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -101,6 +102,7 @@ public struct RootTabView: View {
         }
         .environment(\.c001LayoutForm, layoutForm)
         .environment(\.c001TrailingSafeInset, trailingSafeInset)
+        .environment(\.c001TopSafeInset, topSafeInset)
         .environment(\.c001UsableWidth, usableWidth)
         .onGeometryChange(for: RootGeometry.self) { geo in
             // Root frame is already laid out inside the safe area (probe:
@@ -109,7 +111,8 @@ public struct RootTabView: View {
             // deducted the rail (usable 298). Single truth: size = usable.
             RootGeometry(
                 usableWidth: max(0, geo.size.width),
-                trailingInset: geo.safeAreaInsets.trailing
+                trailingInset: geo.safeAreaInsets.trailing,
+                topInset: geo.safeAreaInsets.top
             )
         } action: { _, rootGeo in
             let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
@@ -118,6 +121,9 @@ public struct RootTabView: View {
             }
             if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5 {
                 trailingSafeInset = rootGeo.trailingInset
+            }
+            if abs(rootGeo.topInset - topSafeInset) > 0.5 {
+                topSafeInset = rootGeo.topInset
             }
             if abs(rootGeo.usableWidth - usableWidth) > 0.5 {
                 usableWidth = rootGeo.usableWidth
@@ -149,7 +155,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build27-probe")
+                        Text("build28-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
@@ -280,7 +286,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build27-probe 胶囊探针",
+            "都安 build28-probe 胶囊探针",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
@@ -296,7 +302,7 @@ public struct RootTabView: View {
             "note: 在首页信息流页（非关注页）静止时导出；胶囊全宽避右栏（不与卡列同宽），diff 仅供参考；首胶囊左-玻璃左应为 0。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build27-capsule-probe.txt")
+            .appendingPathComponent("duan-build28-capsule-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -312,7 +318,7 @@ public struct RootTabView: View {
             case .home:
                 NavigationStack(path: state.homeNavigationPath) {
                     HomeView()
-                        .c001NativeTopBar()
+                        .c001NativeTopBar(frost: false) // frost inside, below capsule (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .publish:
@@ -347,7 +353,7 @@ public struct RootTabView: View {
             case .search:
                 NavigationStack(path: state.searchNavigationPath) {
                     SearchView()
-                        .c001NativeTopBar()
+                        .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             }
@@ -454,15 +460,15 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .user(uid, initialUsername, initialAvatar, transitionID, initialTab):
             UserDetailView(uid: uid, initialUsername: initialUsername, initialAvatar: initialAvatar, initialTab: initialTab)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below strip (build28)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .topic(tag, transitionID):
             TopicDetailView(tag: tag)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below strip (build28)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .product(id, initialTitle, transitionID):
             ProductDetailView(productID: id, initialTitle: initialTitle)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below strip (build28)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .app(id, initialTitle, transitionID):
             AppDetailView(appID: id, initialTitle: initialTitle)
@@ -470,7 +476,7 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .collection(id, initialTitle, transitionID):
             CollectionDetailView(collectionID: id, initialTitle: initialTitle)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below strip (build28)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .album(id, initialTitle, transitionID):
             AlbumDetailView(albumID: id, initialTitle: initialTitle)
@@ -486,7 +492,7 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .page(link, title, transitionID):
             PageFeedView(link: link, title: title)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below strip (build28)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .scopedSearch(context, _):
             ScopedSearchView(context: context)
@@ -508,7 +514,7 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case .search:
             SearchView()
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
         case .messages:
             MessagesView()
                 .c001NativeTopBar()
@@ -1025,6 +1031,7 @@ private struct RootTabBarVisibilityReconciler: UIViewControllerRepresentable {
 private struct RootGeometry: Equatable {
     let usableWidth: CGFloat
     let trailingInset: CGFloat
+    let topInset: CGFloat
 }
 
 /// Watches the currently visible tall vertical scroll view (feed, detail,
