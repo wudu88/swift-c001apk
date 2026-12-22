@@ -6,7 +6,10 @@ public struct FollowView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
+    private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
     @State private var viewModel = FollowViewModel()
     @State private var scrolledSegment: FollowSegment? = .all
 
@@ -23,7 +26,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: railInset)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: columnExtra)
                             } else {
                                 Color.clear
                             }
@@ -109,6 +112,7 @@ public struct FollowSegmentPageView: View {
     let viewModel: FollowViewModel
     let seg: FollowSegment
     var trailingRailInset: CGFloat = 0
+    var leadingExtra: CGFloat = 0
     var isActivePage: Bool = true
     var onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil
     var onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
@@ -117,6 +121,7 @@ public struct FollowSegmentPageView: View {
         viewModel: FollowViewModel,
         seg: FollowSegment,
         trailingRailInset: CGFloat = 0,
+        leadingExtra: CGFloat = 0,
         isActivePage: Bool = true,
         onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil,
         onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
@@ -124,6 +129,7 @@ public struct FollowSegmentPageView: View {
         self.viewModel = viewModel
         self.seg = seg
         self.trailingRailInset = trailingRailInset
+        self.leadingExtra = leadingExtra
         self.isActivePage = isActivePage
         self.onScrollMetrics = onScrollMetrics
         self.onScrollDelta = onScrollDelta
@@ -201,7 +207,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, 4)
+                .padding(.leading, 8 + leadingExtra)
                 .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)

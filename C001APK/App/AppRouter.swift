@@ -202,13 +202,17 @@ public extension EnvironmentValues {
 /// edge) while rows keep their grouped margin plus the rail width.
 public struct C001RailListExpansion: ViewModifier {
     public let railInset: CGFloat
-    public init(railInset: CGFloat) { self.railInset = railInset }
+    public let columnExtra: CGFloat
+    public init(railInset: CGFloat, columnExtra: CGFloat = 0) {
+        self.railInset = railInset
+        self.columnExtra = columnExtra
+    }
     public func body(content: Content) -> some View {
-        if railInset > 0 {
+        if railInset > 0 || columnExtra > 0 {
             content
                 .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.leading, 16, for: .scrollContent)
-                .contentMargins(.trailing, railInset + 12, for: .scrollContent)
+                .contentMargins(.leading, 20 + columnExtra, for: .scrollContent)
+                .contentMargins(.trailing, railInset + 12 + columnExtra, for: .scrollContent)
         } else {
             content
         }

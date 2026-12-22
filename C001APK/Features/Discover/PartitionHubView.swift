@@ -83,6 +83,11 @@ public struct PartitionHubView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    private var partitionLeadingPad: CGFloat {
+        let cap: CGFloat = layoutForm == .wide ? 380 : 500
+        let eff = usableWidth > 0 ? min(cap, max(260, usableWidth - 32)) : cap
+        return max(20, (usableWidth - eff) / 2)
+    }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
     @State private var isEditing = false
@@ -226,7 +231,7 @@ public struct PartitionHubView: View {
                 } else {
                     widgetGrid(placed: visiblePlaced, catalogByID: map)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 16)
+                        .padding(.leading, partitionLeadingPad)
                         .padding(.trailing, railInset)
                         .padding(.top, 16)
                         .padding(.bottom, 28)
@@ -323,7 +328,7 @@ public struct PartitionHubView: View {
         // Single truth: derive from root usable width (outer 382 -> grid
         // 358, aligned with feed cards). Cached gridWidth measurement went
         // stale at 421 (> usable) after fold/background and oversized cards.
-        let derivedWidth = usableWidth > 0 ? usableWidth - 28 : gridWidth
+        let derivedWidth = usableWidth > 0 ? usableWidth - 32 : gridWidth
         let effectiveWidth = min(widthCap, max(260, derivedWidth))
         let layout = Self.computeGridLayout(
             items: placed,

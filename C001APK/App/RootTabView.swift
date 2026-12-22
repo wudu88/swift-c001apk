@@ -119,7 +119,7 @@ public struct RootTabView: View {
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
-                        Text("partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
+                        Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white)
@@ -181,7 +181,6 @@ public struct RootTabView: View {
             case .home:
                 NavigationStack(path: state.homeNavigationPath) {
                     HomeView()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .publish:
@@ -192,14 +191,12 @@ public struct RootTabView: View {
                 NavigationStack(path: state.partitionNavigationPath) {
                     PartitionHubView()
                         .c001NativeTopBar()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .follow:
                 NavigationStack(path: state.followNavigationPath) {
                     FollowView(showsBackButton: false)
                         .c001NativeTopBar()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .swipe:
@@ -213,7 +210,6 @@ public struct RootTabView: View {
                 NavigationStack(path: state.profileNavigationPath) {
                     ProfileTabView()
                         .c001NativeTopBar()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .search:
@@ -449,11 +445,18 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         }
         }
-        .c001ReadableWidth()
+        // Messages handles its own full-width pager + 669 column centering;
+        // capping here shrank the feed frame and pulled the scrollbar in.
+        .c001ReadableWidth(route.isMessagesRoute ? .infinity : C001LayoutForm.readableColumnWidth)
     }
 }
 
 private extension AppRoute {
+    var isMessagesRoute: Bool {
+        if case .messages = self { return true }
+        return false
+    }
+
     var requiresHiddenTabBar: Bool {
         switch self {
         case .messages, .chat, .web:

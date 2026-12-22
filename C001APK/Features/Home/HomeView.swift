@@ -6,6 +6,12 @@ public struct HomeView: View {
     @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.c001UsableWidth) private var usableWidth
+    /// Landscape: feed frame is full window (scrollbar/gesture at edge),
+    /// 669 column centered in usable area via symmetric extra padding.
+    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
+    private var contentLeadingPad: CGFloat { 8 + columnExtra }
+    private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
 
     /// Duo right-rail form: pager extends full window width so the vertical
     /// scroll indicator sits at the screen's right edge; content pads back
@@ -80,8 +86,8 @@ public struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(height: 38)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 12 + railInset)
+                    .padding(.leading, 20 + columnExtra)
+                    .padding(.trailing, 12 + contentTrailingPad)
                     .padding(.vertical, 6)
                     // No capsule background: category text floats; the
                     // selected pill inside the strip stays identifiable.
@@ -723,7 +729,8 @@ public struct HomeView: View {
             FollowSegmentPageView(
                 viewModel: followViewModel,
                 seg: activeSeg,
-                trailingRailInset: railInset,
+                trailingRailInset: contentTrailingPad,
+                leadingExtra: columnExtra,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -784,8 +791,8 @@ public struct HomeView: View {
                     }
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, 4)
-                .padding(.trailing, railInset)
+                .padding(.leading, contentLeadingPad)
+                .padding(.trailing, contentTrailingPad)
                 .background {
                     ActiveContentScrollViewBinder(
                         isActive: HomeDisplayTab.builtin(tab) == activeDisplayTab
@@ -860,8 +867,8 @@ public struct HomeView: View {
                 }
                 .padding(.bottom, 16)
             }
-            .padding(.leading, 4)
-            .padding(.trailing, railInset)
+            .padding(.leading, contentLeadingPad)
+            .padding(.trailing, contentTrailingPad)
             .background {
                 ActiveContentScrollViewBinder(
                     isActive: HomeDisplayTab.server(tab) == activeDisplayTab
