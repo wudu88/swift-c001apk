@@ -36,9 +36,6 @@ public struct UserDetailView: View {
     @State private var tabTasks: [UserTab: Task<Void, Never>] = [:]
     @State private var recentUserTabOrder: [UserTab] = []
 
-    private var showCollapsedNavToolbar: Bool {
-        headerScroll.isNavCollapsed
-    }
 
     private var resolvedNumericUID: String {
         if let id = profile?.id, !id.isEmpty {
@@ -195,32 +192,6 @@ public struct UserDetailView: View {
             .navigationTitle(displayTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if showCollapsedNavToolbar, (profile != nil || initialAvatar != nil) {
-                    let loginPrimary = profile?.loginTime.map { "活跃 · \(Formatting.relativeTime($0))" }
-                        ?? (profile?.location.isEmpty == false ? profile!.location : "")
-                    let deviceSecondary = profile?.deviceTitle.isEmpty == false
-                        ? profile!.deviceTitle
-                        : (profile.map { "\(Formatting.count($0.fansNum)) 粉丝" } ?? "")
-                    CollapsedNavEntityToolbar(
-                        avatarURL: profile?.avatar ?? initialAvatar ?? "",
-                        primaryLine: loginPrimary,
-                        secondaryLine: deviceSecondary,
-                        isFollowed: profile.map(isFollowingUser) ?? appState.localFollow.contains(uid: resolvedNumericUID),
-                        showFollowButton: profile != nil && resolvedNumericUID != appState.accounts.activeUID,
-                        isDisabled: isTogglingFollow,
-                        onTapAvatar: {
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("user-top-\(tab.rawValue)", anchor: .top)
-                            }
-                        },
-                        onTapFollow: {
-                            if let profile {
-                                Task { await handleFollowTap(profile: profile) }
-                            }
-                        }
-                    )
-                }
-
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let targetUID = (profile?.id.isEmpty == false ? profile!.id : resolvedNumericUID)
                     Button {

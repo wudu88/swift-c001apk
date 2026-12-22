@@ -64,9 +64,6 @@ public struct TopicDetailView: View {
     @State private var hasInitialized = false
     @State private var didResolveTopicMetadata = false
 
-    private var showCollapsedNavToolbar: Bool {
-        topic != nil && headerScroll.isNavCollapsed
-    }
 
     private let fallbackSortOptions: [HomeSection] = [
         HomeSection(id: "lastupdate_desc", title: "最新回复", subtitle: "lastupdate_desc", url: "", style: ""),
@@ -243,27 +240,6 @@ public struct TopicDetailView: View {
             .navigationTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let topic, showCollapsedNavToolbar {
-                    let navLines = topicNavLines(topic)
-                    CollapsedNavEntityToolbar(
-                        avatarURL: topic.logo,
-                        primaryLine: navLines.primary,
-                        secondaryLine: navLines.secondary,
-                        isFollowed: topic.isFollowed,
-                        showFollowButton: true,
-                        isDisabled: isTogglingFollow,
-                        fallbackSystemImage: "number",
-                        onTapAvatar: {
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("topic-top-\(selectedTabItem.id)", anchor: .top)
-                            }
-                        },
-                        onTapFollow: {
-                            Task { await toggleFollow(topic) }
-                        }
-                    )
-                }
-
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let cleanTag = TopicItem.cleanTitle(topic?.title.isEmpty == false ? topic!.title : tag)
                     Button {
@@ -791,9 +767,6 @@ public struct ProductDetailView: View {
     @State private var hasInitialized = false
     @State private var didResolveProductTabs = false
 
-    private var showCollapsedNavToolbar: Bool {
-        product != nil && headerScroll.isNavCollapsed
-    }
     @State private var productVariants: [ProductConfigVariant] = []
     @State private var productSpecs: [ProductSpecEntry] = []
     @State private var variantSpecSectionsByID: [String: [ProductSpecSection]] = [:]
@@ -1016,32 +989,6 @@ public struct ProductDetailView: View {
             .navigationTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let product, showCollapsedNavToolbar {
-                    let line1 = [
-                        product.score.isEmpty ? nil : "评分 \(product.score)",
-                        product.priceText.isEmpty ? nil : product.priceText
-                    ].compactMap { $0 }.joined(separator: " · ")
-                    let line2 = "\(Formatting.count(product.followNum)) 关注"
-                        + (product.feedNum > 0 ? " · \(Formatting.count(product.feedNum)) 讨论" : "")
-                    CollapsedNavEntityToolbar(
-                        avatarURL: product.logo,
-                        primaryLine: line1.isEmpty ? product.subtitle : line1,
-                        secondaryLine: line2,
-                        isFollowed: product.isFollowed,
-                        showFollowButton: true,
-                        isDisabled: isTogglingFollow,
-                        fallbackSystemImage: "iphone",
-                        onTapAvatar: {
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("product-top-\(activeTabID)", anchor: .top)
-                            }
-                        },
-                        onTapFollow: {
-                            Task { await toggleFollow(product) }
-                        }
-                    )
-                }
-
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let scopedTitle = product?.title.isEmpty == false ? product!.title : (initialTitle ?? "数码设备")
                     let scopedID = (product?.id.isEmpty == false ? product!.id : productID)
@@ -2518,9 +2465,6 @@ public struct CollectionDetailView: View {
         rowsByTab[allTabID] ?? rowsByTab[CollectionFilterTab.all.rawValue] ?? []
     }
 
-    private var showCollapsedNavToolbar: Bool {
-        headerScroll.isNavCollapsed
-    }
 
     public init(collectionID: String, initialTitle: String? = nil) {
         self.collectionID = collectionID
@@ -2883,58 +2827,6 @@ public struct CollectionDetailView: View {
             .c001PageBackground()
             .navigationTitle(effectiveTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if showCollapsedNavToolbar {
-                    if let collection {
-                        CollapsedNavEntityToolbar(
-                            avatarURL: coverURL,
-                            primaryLine: "\(max(collection.itemNum, cloudFeedIDSet.count) + localOnly.count) 项内容",
-                            secondaryLine: "\(Formatting.count(collection.followNum)) 关注",
-                            isFollowed: collection.isFollowed,
-                            showFollowButton: true,
-                            isDisabled: isTogglingFollow,
-                            fallbackSystemImage: fallbackIcon,
-                            fallbackTint: fallbackColor,
-                            onTapAvatar: {
-                                withAnimation(.snappy) { proxy.scrollTo("col-top-\(selectedTabID)", anchor: .top) }
-                            },
-                            onTapFollow: {
-                                Task { await toggleFollow(collection) }
-                            }
-                        )
-                    } else if hasLocalFolder {
-                        CollapsedNavEntityToolbar(
-                            avatarURL: coverURL,
-                            primaryLine: "\(localEntries.count) 条本机收藏",
-                            secondaryLine: effectiveTitle,
-                            isFollowed: false,
-                            showFollowButton: false,
-                            isDisabled: false,
-                            fallbackSystemImage: fallbackIcon,
-                            fallbackTint: fallbackColor,
-                            onTapAvatar: {
-                                withAnimation(.snappy) { proxy.scrollTo("col-top-\(selectedTabID)", anchor: .top) }
-                            },
-                            onTapFollow: {}
-                        )
-                    } else if !isLocalOnlyRoute {
-                        CollapsedNavEntityToolbar(
-                            avatarURL: coverURL,
-                            primaryLine: effectiveTitle,
-                            secondaryLine: "云端收藏夹",
-                            isFollowed: false,
-                            showFollowButton: false,
-                            isDisabled: false,
-                            fallbackSystemImage: fallbackIcon,
-                            fallbackTint: fallbackColor,
-                            onTapAvatar: {
-                                withAnimation(.snappy) { proxy.scrollTo("col-top-\(selectedTabID)", anchor: .top) }
-                            },
-                            onTapFollow: {}
-                        )
-                    }
-                }
-            }
             .onAppear {
                 if !isLocalOnlyRoute, collection == nil, let cached = appState.cachedCollectionDetail(id: collectionID) {
                     collection = cached
