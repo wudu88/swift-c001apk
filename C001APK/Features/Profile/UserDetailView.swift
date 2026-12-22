@@ -525,8 +525,8 @@ public struct UserDetailView: View {
         .c001CardStyle(cornerRadius: 22)
         // Align with post cards below, left margin = right margin
         // (outer 7/7, inner 12/12).
-        .padding(.leading, usableWidth > 0 && usableWidth < 500 ? 7 : 12)
-        .padding(.trailing, usableWidth > 0 && usableWidth < 500 ? 7 : 12)
+        .padding(.leading, usableWidth > 0 && usableWidth < 500 ? 7 : 16)
+        .padding(.trailing, usableWidth > 0 && usableWidth < 500 ? 7 : 16)
         .animation(.easeInOut(duration: 0.2), value: profile?.id)
     }
 

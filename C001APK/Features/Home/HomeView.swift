@@ -11,7 +11,7 @@ public struct HomeView: View {
     /// 669 column centered in usable area via symmetric extra padding.
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
-    private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
+    private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
 
     /// Duo right-rail form: pager extends full window width so the vertical
     /// scroll indicator sits at the screen's right edge; content pads back

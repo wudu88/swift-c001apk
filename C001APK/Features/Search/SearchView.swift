@@ -11,7 +11,7 @@ public struct SearchView: View {
     /// Search field width = content card width (same derivation as the
     /// home capsule), so field and content column align in all forms.
     private var searchFieldWidth: CGFloat {
-        let trailingPad = columnExtra > 0 ? columnExtra + trailingSafeInset : railInset
+        let trailingPad = C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
         return max(120, usableWidth + trailingSafeInset - C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) - trailingPad - 24)
     }
     @State private var viewModel = SearchViewModel()
@@ -580,7 +580,7 @@ public struct SearchView: View {
                 .padding(.bottom, 16)
         }
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
-        .contentMargins(.trailing, columnExtra > 0 ? columnExtra + trailingSafeInset : railInset, for: .scrollContent)
+        .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .refreshable {
             await viewModel.submitSearch(viewModel.submittedKeyword, category: cat, appState: appState, force: true)
         }

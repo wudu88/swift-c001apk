@@ -1484,9 +1484,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
     /// floating capsule (card layout pads; rail form card is 355).
     private var glassWidth: CGFloat {
         let leadingPad = C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-        let trailingPad = columnExtra > 0
-            ? columnExtra + trailingSafeInset
-            : C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset)
+        let trailingPad = C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
         return max(120, usableWidth + trailingSafeInset - leadingPad - trailingPad - 24)
     }
 

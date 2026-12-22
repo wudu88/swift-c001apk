@@ -9,7 +9,7 @@ public struct FollowView: View {
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
-    private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
+    private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = FollowViewModel()
     @State private var scrolledSegment: FollowSegment? = .all
 
@@ -207,7 +207,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, leadingExtra - (leadingExtra == 0 && trailingRailInset > 0 ? 5 : 0))
+                .padding(.leading, leadingExtra + 4 - (leadingExtra == 0 && trailingRailInset > 10 ? 9 : 0))
                 .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)

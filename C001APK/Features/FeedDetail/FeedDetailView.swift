@@ -531,7 +531,7 @@ public struct FeedDetailView: View {
             .listStyle(.plain)
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
-            .contentMargins(.trailing, columnExtra + (railInset > 0 ? trailingSafeInset : 0), for: .scrollContent)
+            .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .scrollContentBackground(.hidden)
             .listSectionSeparator(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) { geo in

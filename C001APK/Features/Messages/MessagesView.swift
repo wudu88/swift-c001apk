@@ -9,7 +9,7 @@ public struct MessagesView: View {
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
-    private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
+    private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
     @State private var transitionSeed = UUID().uuidString
