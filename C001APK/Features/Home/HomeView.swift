@@ -88,7 +88,10 @@ public struct HomeView: View {
                     }
                     .frame(height: 38)
                     .padding(.leading, 20 + columnExtra)
-                    .padding(.trailing, 12 + contentTrailingPad)
+                    // Right edge aligns with the card column right edge
+                    // (outer: 466-96=370 = card 20+350); rail avoidance -5
+                    // applies to content, not the capsule strip frame.
+                    .padding(.trailing, 12 + columnExtra + trailingSafeInset)
                     .padding(.vertical, 6)
                     .background {
                         // Whole-strip capsule background (build15口径);
@@ -96,7 +99,7 @@ public struct HomeView: View {
                         Capsule()
                             .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
                             .padding(.leading, 20 + columnExtra)
-                            .padding(.trailing, 12 + contentTrailingPad)
+                            .padding(.trailing, 12 + columnExtra + trailingSafeInset)
                             .padding(.vertical, 6)
                     }
                 }
