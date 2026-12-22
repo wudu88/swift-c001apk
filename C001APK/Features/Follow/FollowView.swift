@@ -113,6 +113,9 @@ public struct FollowSegmentPageView: View {
     let seg: FollowSegment
     var trailingRailInset: CGFloat = 0
     var leadingExtra: CGFloat = 0
+    /// Opening offset inside scroll content (home passes 58 so content
+    /// scrolls under the floating capsule; standalone follow tab keeps 8).
+    var topSpacerHeight: CGFloat = 8
     var isActivePage: Bool = true
     var onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil
     var onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
@@ -122,6 +125,7 @@ public struct FollowSegmentPageView: View {
         seg: FollowSegment,
         trailingRailInset: CGFloat = 0,
         leadingExtra: CGFloat = 0,
+        topSpacerHeight: CGFloat = 8,
         isActivePage: Bool = true,
         onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil,
         onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
@@ -130,6 +134,7 @@ public struct FollowSegmentPageView: View {
         self.seg = seg
         self.trailingRailInset = trailingRailInset
         self.leadingExtra = leadingExtra
+        self.topSpacerHeight = topSpacerHeight
         self.isActivePage = isActivePage
         self.onScrollMetrics = onScrollMetrics
         self.onScrollDelta = onScrollDelta
@@ -187,7 +192,7 @@ public struct FollowSegmentPageView: View {
         } else {
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 8).id("follow-top-\(seg.rawValue)")
+                    Color.clear.frame(height: topSpacerHeight).id("follow-top-\(seg.rawValue)")
                     LazyVStack(spacing: 10) {
                         ForEach(Array(segRows.enumerated()), id: \.element.id) { index, row in
                             HomeRowRenderer(row: row)

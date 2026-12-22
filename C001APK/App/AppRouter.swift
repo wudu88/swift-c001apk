@@ -358,6 +358,19 @@ public struct C001CapsuleProbe: Equatable, Sendable {
     }
 }
 
+/// Non-observed probe storage (build21): capsule frames are written here
+/// from geometry callbacks and read only when exporting / when the root
+/// overlay happens to re-render. Writing probe values into root @State
+/// invalidated the whole TabView on every scroll frame (the card column's
+/// global y changes continuously while scrolling) and made scrolling lag
+/// in all three forms.
+@MainActor
+public final class C001ProbeStore {
+    public static let shared = C001ProbeStore()
+    public var capsule = C001CapsuleProbe()
+    private init() {}
+}
+
 public struct C001CapsuleProbePreferenceKey: PreferenceKey {
     public static let defaultValue = C001CapsuleProbe()
     public static func reduce(value: inout C001CapsuleProbe, nextValue: () -> C001CapsuleProbe) {

@@ -17,11 +17,10 @@ public struct RootTabView: View {
     @State private var probeFeedSize: CGSize = .zero
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
-    @State private var probeCapsule = C001CapsuleProbe()
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     @State private var showBackToTop = false
-    /// Debug probe (build20-probe). Set false for formal builds; code retained.
+    /// Debug probe (build21-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -124,36 +123,39 @@ public struct RootTabView: View {
                 usableWidth = rootGeo.usableWidth
             }
         }
+        // Probe state guards (build21): assigning @State on every
+        // preference delivery re-rendered the whole TabView per scroll
+        // frame. Only real changes may touch root state.
         .onPreferenceChange(C001FeedWidthPreferenceKey.self) { size in
-            if size.width > 0 { probeFeedSize = size }
+            if size.width > 0, size != probeFeedSize { probeFeedSize = size }
         }
         .onPreferenceChange(C001BannerWidthPreferenceKey.self) { widths in
-            probeBannerWidths = widths
+            if widths != probeBannerWidths { probeBannerWidths = widths }
         }
         .onPreferenceChange(C001PartitionProbePreferenceKey.self) { probe in
-            probePartition = probe
+            if probe != probePartition { probePartition = probe }
         }
         .onPreferenceChange(C001DeckWidthPreferenceKey.self) { widths in
-            probeDeckWidths = widths
+            if widths != probeDeckWidths { probeDeckWidths = widths }
         }
         .onPreferenceChange(C001PagerPreferenceKey.self) { pager in
-            probePager = pager
-        }
-        .onPreferenceChange(C001CapsuleProbePreferenceKey.self) { capsule in
-            probeCapsule = capsule
+            // offsetX moves every paging frame; probe only needs page/index.
+            if pager.index != probePager.index || pager.pageWidth != probePager.pageWidth {
+                probePager = pager
+            }
         }
         .overlay {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build20-probe")
+                        Text("build21-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
                         Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
-                        Text("capsule glass L\(fmt(probeCapsule.glass.minX)) R\(fmt(probeCapsule.glass.maxX)) card L\(fmt(probeCapsule.card.minX)) R\(fmt(probeCapsule.card.maxX)) dL\(fmt(probeCapsule.glass.minX - probeCapsule.card.minX)) dR\(fmt(probeCapsule.glass.maxX - probeCapsule.card.maxX))")
+                        Text("capsule glass L\(fmt(C001ProbeStore.shared.capsule.glass.minX)) R\(fmt(C001ProbeStore.shared.capsule.glass.maxX)) card L\(fmt(C001ProbeStore.shared.capsule.card.minX)) R\(fmt(C001ProbeStore.shared.capsule.card.maxX)) dL\(fmt(C001ProbeStore.shared.capsule.glass.minX - C001ProbeStore.shared.capsule.card.minX)) dR\(fmt(C001ProbeStore.shared.capsule.glass.maxX - C001ProbeStore.shared.capsule.card.maxX))")
                         }
                         .allowsHitTesting(false)
                         Button("导出胶囊探针") {
@@ -266,28 +268,29 @@ public struct RootTabView: View {
     /// Entry: probe overlay center-screen "导出胶囊探针" button (probe
     /// builds only; formal builds probeEnabled=false, code retained).
     private func writeCapsuleProbeFile(geo: GeometryProxy) -> URL? {
-        let g = probeCapsule.glass
-        let f = probeCapsule.firstCapsule
-        let c = probeCapsule.card
+        let g = C001ProbeStore.shared.capsule.glass
+        let f = C001ProbeStore.shared.capsule.firstCapsule
+        let c = C001ProbeStore.shared.capsule.card
         func frame(_ r: CGRect) -> String {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build20-probe 胶囊探针",
+            "都安 build21-probe 胶囊探针",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
             "glass（玻璃底）: \(frame(g))",
             "firstCapsule（首胶囊，条横滚时随滚动移位）: \(frame(f))",
-            "card（帖子卡列，y/h 为整列）: \(frame(c))",
+            "card（帖子卡列，只记 x/宽）: \(frame(c))",
             "diff glass.left-card.left: \(fmt(g.minX - c.minX))",
             "diff glass.right-card.right: \(fmt(g.maxX - c.maxX))",
             "diff firstCapsule.left-glass.left: \(fmt(f.minX - g.minX))",
             "diff glass.width-card.width: \(fmt(g.width - c.width))",
+            "glassUnder: safeAreaInset=none contentScrollsUnderGlass=true pageBg=\(colorScheme == .dark ? (appState.settings.useOledPureBlackDarkMode ? "oledBlack" : "systemGroupedBackground-dark") : "systemGroupedBackground-light") navBarBg=hidden scrollEdgeTop=hidden",
             "note: 在首页信息流页（非关注页）静止时导出；左右差 0 即严格对齐。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build20-capsule-probe.txt")
+            .appendingPathComponent("duan-build21-capsule-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -1042,6 +1045,7 @@ private struct BackToTopScrollWatcher: UIViewRepresentable {
     final class Coordinator: NSObject {
         private var isVisible: Binding<Bool>
         private var timer: Timer?
+        private weak var cachedScrollView: UIScrollView?
 
         init(isVisible: Binding<Bool>) { self.isVisible = isVisible }
 
@@ -1058,7 +1062,14 @@ private struct BackToTopScrollWatcher: UIViewRepresentable {
         }
 
         private func tick() {
-            guard let scrollView = Self.visibleScrollView() else {
+            // Cache the visible scroll view: walking the whole window
+            // tree every 0.25s is a periodic hitch on dense feed pages.
+            let cached = cachedScrollView.flatMap { sv -> UIScrollView? in
+                (sv.window != nil && !sv.isHidden && sv.alpha > 0.1) ? sv : nil
+            }
+            let scrollView = cached ?? Self.visibleScrollView()
+            cachedScrollView = scrollView
+            guard let scrollView else {
                 if isVisible.wrappedValue { isVisible.wrappedValue = false }
                 return
             }

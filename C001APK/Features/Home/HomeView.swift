@@ -40,9 +40,9 @@ public struct HomeView: View {
     @State private var menuAvatarsByUID: [String: UIImage] = [:]
     @State private var isWheelFocused = false
     @State private var homeContainerHeight: CGFloat = 680
-    @State private var pagerOffsetX: CGFloat = 0
-    @State private var pagerContainerWidth: CGFloat = 0
-    @State private var probeFirstCapsuleFrame: CGRect = .zero
+    // Pager geometry in a non-observed box: @State here re-rendered the
+    // whole home pager/feed on every horizontal scroll frame (build21).
+    @State private var pagerBox = HomePagerBox()
 
     public init() {}
 
@@ -84,12 +84,12 @@ public struct HomeView: View {
             // black band below the content). Overlays (capsule/wheel) stay
             // inside the safe area.
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.trailing, .bottom] : [.bottom])
-            .safeAreaInset(edge: .top, spacing: 0) {
-                // Clear reservation only: keeps the opening layout identical
-                // (content starts below the capsule) with NO title-bar
-                // background band. The capsule itself floats in the overlay.
-                Color.clear.frame(height: 50)
-            }
+            // No safeAreaInset reservation (build21): it held feed content
+            // below the floating capsule, so the glass sat over an empty
+            // page-background band (black in dark/OLED) instead of content.
+            // The 50pt opening offset now lives as a spacer inside each
+            // feed's scroll content: opening layout identical, scrolled
+            // content passes under the glass.
             .overlay(alignment: .topLeading) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay
@@ -111,24 +111,22 @@ public struct HomeView: View {
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
-                .background {
-                    GeometryReader { geo in
-                        Color.clear.preference(
-                            key: C001CapsuleProbePreferenceKey.self,
-                            value: C001CapsuleProbe(glass: geo.frame(in: .global))
-                        )
-                    }
+                .onGeometryChange(for: CGRect.self) { geo in
+                    geo.frame(in: .global)
+                } action: { _, frame in
+                    C001ProbeStore.shared.capsule.glass = frame
                 }
                 .padding(.leading, contentLeadingPad + 12)
                 .padding(.top, 6)
             }
-            .modifier(CapsuleFirstProbeModifier(frame: probeFirstCapsuleFrame))
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .onGeometryChange(for: CGFloat.self) { geo in
                 geo.safeAreaInsets.bottom
             } action: { _, newBottom in
-                currentSafeAreaBottom = newBottom
+                if abs(newBottom - currentSafeAreaBottom) > 0.5 {
+                    currentSafeAreaBottom = newBottom
+                }
                 if appState.homeNavigationPath.isEmpty && !appState.isTabBarHidden(for: .home) && !isHoldingTabInsetForReturn {
                     lastRootBottomInset = newBottom
                 }
@@ -152,7 +150,7 @@ public struct HomeView: View {
             .onGeometryChange(for: CGFloat.self) { geo in
                 geo.size.height
             } action: { _, newHeight in
-                if newHeight > 1 {
+                if newHeight > 1, abs(newHeight - homeContainerHeight) > 0.5 {
                     homeContainerHeight = newHeight
                 }
             }
@@ -162,9 +160,9 @@ public struct HomeView: View {
                 // horizontal offset is actually misaligned: an unconditional
                 // scrollTo also reached the vertical feed and reset its
                 // scroll position to the top on every foreground return.
-                if phase == .active, pagerContainerWidth > 0 {
-                    let expectedX = CGFloat(activeDisplayIndex) * pagerContainerWidth
-                    if abs(pagerOffsetX - expectedX) > 2 {
+                if phase == .active, pagerBox.containerWidth > 0 {
+                    let expectedX = CGFloat(activeDisplayIndex) * pagerBox.containerWidth
+                    if abs(pagerBox.offsetX - expectedX) > 2 {
                         pendingAlignmentTab = activeDisplayTab
                         didAttemptInitialTabResync = false
                         var tx = Transaction(animation: nil)
@@ -453,7 +451,7 @@ public struct HomeView: View {
             .preference(
                 key: C001PagerPreferenceKey.self,
                 value: C001PagerProbe(
-                    offsetX: pagerOffsetX,
+                    offsetX: pagerBox.offsetX,
                     pageWidth: pagerGeo.size.width,
                     index: activeDisplayIndex
                 )
@@ -465,12 +463,8 @@ public struct HomeView: View {
                     offsetX: geo.contentOffset.x + geo.contentInsets.leading
                 )
             } action: { _, pagerGeo in
-                if abs(pagerGeo.offsetX - pagerOffsetX) > 0.5 {
-                    pagerOffsetX = pagerGeo.offsetX
-                }
-                if abs(pagerGeo.containerWidth - pagerContainerWidth) > 0.5 {
-                    pagerContainerWidth = pagerGeo.containerWidth
-                }
+                pagerBox.offsetX = pagerGeo.offsetX
+                pagerBox.containerWidth = pagerGeo.containerWidth
                 syncInitialHorizontalPage(pagerGeo: pagerGeo, displayTabs: displayTabs, proxy: horizontalProxy)
             }
             }
@@ -647,11 +641,7 @@ public struct HomeView: View {
                 }
             },
             onFirstItemFrame: { frame in
-                if abs(frame.minX - probeFirstCapsuleFrame.minX) > 0.5
-                    || abs(frame.width - probeFirstCapsuleFrame.width) > 0.5
-                    || abs(frame.minY - probeFirstCapsuleFrame.minY) > 0.5 {
-                    probeFirstCapsuleFrame = frame
-                }
+                C001ProbeStore.shared.capsule.firstCapsule = frame
             }
         )
     }
@@ -804,6 +794,7 @@ public struct HomeView: View {
                 seg: activeSeg,
                 trailingRailInset: contentTrailingPad,
                 leadingExtra: columnExtra,
+                topSpacerHeight: 58,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -822,7 +813,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 10).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: 60).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
@@ -868,11 +859,13 @@ public struct HomeView: View {
                     // Capsule probe: actual card column frame (cards inset
                     // 12pt inside it), active page only.
                     if HomeDisplayTab.builtin(tab) == activeDisplayTab {
-                        GeometryReader { geo in
-                            Color.clear.preference(
-                                key: C001CapsuleProbePreferenceKey.self,
-                                value: C001CapsuleProbe(card: geo.frame(in: .global).insetBy(dx: 12, dy: 0))
-                            )
+                        Color.clear.onGeometryChange(for: HomeProbeColumnGeometry.self) { geo in
+                            // x/width only: global y changes every scroll
+                            // frame and must never reach root state.
+                            let frame = geo.frame(in: .global).insetBy(dx: 12, dy: 0)
+                            return HomeProbeColumnGeometry(x: frame.minX, width: frame.width)
+                        } action: { _, column in
+                            C001ProbeStore.shared.capsule.card = CGRect(x: column.x, y: 0, width: column.width, height: 0)
                         }
                     }
                 }
@@ -911,7 +904,7 @@ public struct HomeView: View {
 
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: 10).id("home-top-\(HomeDisplayTab.server(tab).id)")
+                Color.clear.frame(height: 60).id("home-top-\(HomeDisplayTab.server(tab).id)")
                 LazyVStack(spacing: 10) {
                     if isLoading && rows.isEmpty {
                         ProgressView()
@@ -954,11 +947,11 @@ public struct HomeView: View {
             }
             .background {
                 if HomeDisplayTab.server(tab) == activeDisplayTab {
-                    GeometryReader { geo in
-                        Color.clear.preference(
-                            key: C001CapsuleProbePreferenceKey.self,
-                            value: C001CapsuleProbe(card: geo.frame(in: .global).insetBy(dx: 12, dy: 0))
-                        )
+                    Color.clear.onGeometryChange(for: HomeProbeColumnGeometry.self) { geo in
+                        let frame = geo.frame(in: .global).insetBy(dx: 12, dy: 0)
+                        return HomeProbeColumnGeometry(x: frame.minX, width: frame.width)
+                    } action: { _, column in
+                        C001ProbeStore.shared.capsule.card = CGRect(x: column.x, y: 0, width: column.width, height: 0)
                     }
                 }
             }
@@ -1313,6 +1306,7 @@ struct RootTabsEditorSheet: View {
 private final class HomeFabState {
     var isCollapsed = false
     var isWheelEdgeMinimized = !SettingsStore.isAutoExpandCategoryWheelEnabled
+    @ObservationIgnored
     var offsetsByPageID: [String: CGFloat] = [:]
     @ObservationIgnored
     private var isAtBottomByPageID: [String: Bool] = [:]
@@ -1450,16 +1444,15 @@ extension HomeView {
 
 
 
-/// Capsule probe: reports first-capsule frame up to the root overlay.
-/// Separate modifier so HomeView.body stays type-checkable.
-private struct CapsuleFirstProbeModifier: ViewModifier {
-    let frame: CGRect
-    func body(content: Content) -> some View {
-        content.background {
-            Color.clear.preference(
-                key: C001CapsuleProbePreferenceKey.self,
-                value: C001CapsuleProbe(firstCapsule: frame)
-            )
-        }
-    }
+/// Non-observed pager geometry box (build21 scroll-lag fix).
+@MainActor
+private final class HomePagerBox {
+    var offsetX: CGFloat = 0
+    var containerWidth: CGFloat = 0
+}
+
+/// Card-column probe geometry: x/width only, stable while scrolling.
+private struct HomeProbeColumnGeometry: Equatable {
+    let x: CGFloat
+    let width: CGFloat
 }
