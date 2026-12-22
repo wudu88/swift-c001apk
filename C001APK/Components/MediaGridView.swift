@@ -892,10 +892,9 @@ public struct PhotoStackCardView<MenuContent: View>: View {
                         }
                     }
                 )
-                .frame(width: activeCardSize.width, height: activeCardSize.height)
-                .padding(.leading, leftInset)
-                .padding(.trailing, rightInset)
-                .padding(.bottom, bottomInset)
+                // Whole row (including empty space beside a narrower image)
+                // belongs to the deck gesture, not the category pager.
+                .frame(width: availableWidth, height: maxCardHeight + bottomInset)
             }
 
             // Stationary floating controls anchored cleanly to the active front card size.
@@ -1806,7 +1805,10 @@ struct HorizontalDeckPanOverlay: UIViewRepresentable {
         }
 
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-            guard isUserInteractionEnabled, bounds.contains(point) else { return nil }
+            // Claim the full row width: empty space beside a narrower image
+            // still belongs to the deck, not the category pager behind it.
+            let expanded = bounds.insetBy(dx: -280, dy: 0)
+            guard isUserInteractionEnabled, expanded.contains(point) else { return nil }
             let cardMaxX = min(bounds.maxX, (bounds.width + activeCardSize.width) * 0.5)
             let cardMaxY = min(bounds.maxY, (bounds.height + activeCardSize.height) * 0.5)
             let buttonExclusion = CGRect(

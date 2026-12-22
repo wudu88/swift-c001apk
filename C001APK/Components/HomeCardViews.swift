@@ -314,10 +314,9 @@ struct BannerCarouselView: View {
                             }
                         }
                     )
-                    .frame(width: activeCardSize.width, height: activeCardSize.height)
-                    .padding(.leading, leftInset)
-                    .padding(.trailing, rightInset)
-                    .padding(.bottom, bottomInset)
+                    // Whole row (including empty space beside a narrower image)
+                    // belongs to the deck gesture, not the category pager.
+                    .frame(width: effectiveAvailableWidth, height: maxCardHeight + bottomInset)
 
                     VStack {
                         HStack {
@@ -818,10 +817,9 @@ struct ImageTextSectionsView: View {
                             }
                         }
                     )
-                    .frame(width: activeCardSize.width, height: activeCardSize.height)
-                    .padding(.leading, leftInset)
-                    .padding(.trailing, rightInset)
-                    .padding(.bottom, bottomInset)
+                    // Whole row (including empty space beside a narrower image)
+                    // belongs to the deck gesture, not the category pager.
+                    .frame(width: effectiveAvailableWidth, height: maxCardHeight + bottomInset)
 
                     VStack {
                         HStack {
