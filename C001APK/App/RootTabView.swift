@@ -11,7 +11,7 @@ public struct RootTabView: View {
     @State private var trailingSafeInset: CGFloat = 0
     @State private var usableWidth: CGFloat = 0
     @State private var probeBannerWidths = C001BannerProbeWidths()
-    @State private var probeFeedWidth: CGFloat = 0
+    @State private var probeFeedSize: CGSize = .zero
     /// Debug probe (build15-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
@@ -97,8 +97,8 @@ public struct RootTabView: View {
                 usableWidth = rootGeo.usableWidth
             }
         }
-        .onPreferenceChange(C001FeedWidthPreferenceKey.self) { width in
-            if width > 0 { probeFeedWidth = width }
+        .onPreferenceChange(C001FeedWidthPreferenceKey.self) { size in
+            if size.width > 0 { probeFeedSize = size }
         }
         .onPreferenceChange(C001BannerWidthPreferenceKey.self) { widths in
             probeBannerWidths = widths
@@ -109,7 +109,7 @@ public struct RootTabView: View {
                     VStack(spacing: 2) {
                         Text("build15-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue)")
-                        Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feedW \(Int(probeFeedWidth))")
+                        Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))

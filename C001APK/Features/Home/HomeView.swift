@@ -395,7 +395,7 @@ public struct HomeView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
             .clipped()
-            .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size.width)
+            .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size)
             .onScrollGeometryChange(for: HomePagerGeometry.self) { geo in
                 HomePagerGeometry(
                     containerWidth: geo.containerSize.width,

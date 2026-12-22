@@ -154,8 +154,8 @@ public extension View {
     /// The outer screen (466pt, 382pt usable) is below the cap and unchanged;
     /// safe-area insets (including the Duo right rail) still apply inside it.
     func c001ReadableWidth(_ maxWidth: CGFloat = 840) -> some View {
-        frame(maxWidth: maxWidth)
-            .frame(maxWidth: .infinity, alignment: .center)
+        frame(maxWidth: maxWidth, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 }
 
@@ -232,9 +232,10 @@ public struct C001BannerWidthPreferenceKey: PreferenceKey {
 
 /// Feed pager width reported up for the debug probe.
 public struct C001FeedWidthPreferenceKey: PreferenceKey {
-    public static let defaultValue: CGFloat = 0
-    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
+    public static let defaultValue: CGSize = .zero
+    public static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        let next = nextValue()
+        if next.width > 0 { value = next }
     }
 }
 
