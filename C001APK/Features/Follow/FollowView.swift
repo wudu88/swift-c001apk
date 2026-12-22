@@ -8,7 +8,7 @@ public struct FollowView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
+    private var columnLeadingExtra: CGFloat { C001LayoutForm.columnLeadingExtra(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = FollowViewModel()
     @State private var scrolledSegment: FollowSegment? = .all
@@ -26,7 +26,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: columnExtra)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: columnLeadingExtra)
                             } else {
                                 Color.clear
                             }
@@ -212,7 +212,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, leadingExtra + 4 - (leadingExtra == 0 && trailingRailInset > 10 ? 6 : 0)) // outer card left margin 10 (build34)
+                .padding(.leading, leadingExtra + 4 - (leadingExtra == 0 && trailingRailInset > 10 ? 2 : 0)) // outer card left margin 14 (build35)
                 .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)

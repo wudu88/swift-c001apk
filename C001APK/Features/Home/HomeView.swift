@@ -1,5 +1,6 @@
 import CoolapkKit
 import SwiftUI
+import UIKit
 
 public struct HomeView: View {
     @Environment(AppState.self) private var appState
@@ -8,8 +9,8 @@ public struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.c001UsableWidth) private var usableWidth
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
-    /// 669 column centered in usable area via symmetric extra padding.
-    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
+    /// 750 card shifted right (97/20, build35) via leading extra.
+    private var columnLeadingExtra: CGFloat { C001LayoutForm.columnLeadingExtra(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
 
@@ -23,7 +24,7 @@ public struct HomeView: View {
     private var capsuleGlassWidth: CGFloat {
         // Centered between the strip margins (user定版 build24/34):
         // glass hugs the capsule total length, capped at usable minus
-        // strip margins (16/16 inner/landscape, 10/4 outer).
+        // strip margins = card margins (97/20 landscape, 14/0 outer).
         max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
     @State private var viewModel = HomeFeedViewModel()
@@ -154,8 +155,8 @@ public struct HomeView: View {
                     }
                 }
                 .animation(.snappy(duration: 0.24), value: showsSecondRow)
-                // Centered between the strip margins (outer 10/4
-                // shifts 3pt right, build34); first capsule flush
+                // Centered between the strip margins (= card column,
+                // build35); first capsule flush
                 // with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
@@ -197,12 +198,22 @@ public struct HomeView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background || phase == .inactive {
+                    // Snapshot the active feed's vertical offset before
+                    // leaving (build35: background return reset home to
+                    // the top; the pager re-align scrollTo below is
+                    // known to also reach the vertical feed).
+                    pagerBox.preservedVerticalOffset = fabState.offsetsByPageID[pageID(for: activeDisplayTab)] ?? 0
+                    pagerBox.preservedPageID = pageID(for: activeDisplayTab)
+                    return
+                }
+                guard phase == .active else { return }
                 // Background return can leave the pager offset between pages
                 // (cards look enlarged/cropped). Re-align ONLY when the
                 // horizontal offset is actually misaligned: an unconditional
                 // scrollTo also reached the vertical feed and reset its
                 // scroll position to the top on every foreground return.
-                if phase == .active, pagerBox.containerWidth > 0 {
+                if pagerBox.containerWidth > 0 {
                     let expectedX = CGFloat(activeDisplayIndex) * pagerBox.containerWidth
                     if abs(pagerBox.offsetX - expectedX) > 2 {
                         pendingAlignmentTab = activeDisplayTab
@@ -212,6 +223,18 @@ public struct HomeView: View {
                         withTransaction(tx) {
                             proxy.scrollTo(activeDisplayTab, anchor: .leading)
                         }
+                    }
+                }
+                // Restore the preserved vertical position if the return
+                // reset the feed to the top (only while still near the
+                // top, so a user scroll right after return is never
+                // fought). Retries cover the re-align/layout settling.
+                let preserved = pagerBox.preservedVerticalOffset
+                guard preserved > 12, pagerBox.preservedPageID == pageID(for: activeDisplayTab) else { return }
+                Task { @MainActor in
+                    for delay in [50, 150, 400, 900] {
+                        try? await Task.sleep(for: .milliseconds(delay))
+                        Self.restoreFeedOffsetIfResetToTop(preserved)
                     }
                 }
             }
@@ -740,7 +763,7 @@ public struct HomeView: View {
                 viewModel: followViewModel,
                 seg: activeSeg,
                 trailingRailInset: contentTrailingPad,
-                leadingExtra: columnExtra,
+                leadingExtra: columnLeadingExtra,
                 topSpacerHeight: capsuleBottom + 14 + 46,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
@@ -843,11 +866,14 @@ public struct HomeView: View {
             .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
             .overlay(alignment: .topLeading) {
                 if tab == .topic {
-                    // Tab text 20pt from the screen edge (build34):
-                    // 7 leading + 4 row padding + 3 accent bar + 6
-                    // spacing = text at x20 in every form.
+                    // Topic total width = other pages (build35): tab
+                    // column left edge on the card left margin
+                    // (landscape 97, outer 14, portrait 16), content
+                    // card right edge on the usual right margin, so
+                    // tab column + gap + content span exactly the
+                    // 750/368/637 card column.
                     topicVerticalTabs
-                        .padding(.leading, 7)
+                        .padding(.leading, C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 }
             }
         }
@@ -1458,6 +1484,44 @@ extension HomeView {
 private final class HomePagerBox {
     var offsetX: CGFloat = 0
     var containerWidth: CGFloat = 0
+    /// Vertical feed offset snapshot taken on backgrounding (build35).
+    var preservedVerticalOffset: CGFloat = 0
+    var preservedPageID: String?
+}
+
+extension HomeView {
+    /// If the visible vertical feed sits at the top but a preserved
+    /// offset exists, put it back (background-return reset, build35).
+    @MainActor
+    fileprivate static func restoreFeedOffsetIfResetToTop(_ preserved: CGFloat) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let window = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow else { return }
+        var best: UIScrollView?
+        var bestDistance = CGFloat.greatestFiniteMagnitude
+        func walk(_ view: UIView) {
+            if let sv = view as? UIScrollView,
+               !sv.isHidden, sv.alpha > 0.1,
+               sv.bounds.height > 300,
+               sv.contentSize.height > sv.bounds.height + 100,
+               sv.contentSize.width <= sv.bounds.width + 2 {
+                let frame = sv.convert(sv.bounds, to: window)
+                let distance = abs(frame.midX - window.bounds.midX)
+                if frame.intersects(window.bounds), distance < bestDistance {
+                    bestDistance = distance
+                    best = sv
+                }
+            }
+            for subview in view.subviews where !subview.isHidden { walk(subview) }
+        }
+        walk(window)
+        guard let scrollView = best else { return }
+        let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+        guard scrolled < 12 else { return }
+        let maxY = max(-scrollView.adjustedContentInset.top,
+                       scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
+        let targetY = min(maxY, preserved - scrollView.adjustedContentInset.top)
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: targetY), animated: false)
+    }
 }
 
 /// Card-column probe geometry: x/width only, stable while scrolling.

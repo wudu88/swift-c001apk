@@ -20,7 +20,6 @@ public struct RootTabView: View {
     @State private var probePager = C001PagerProbe()
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
-    @State private var showBackToTop = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
     private static let probeEnabled = false // formal build34: probe off, code retained
 
@@ -115,17 +114,26 @@ public struct RootTabView: View {
                 topInset: geo.safeAreaInsets.top
             )
         } action: { _, rootGeo in
+            // Transient geometry on background/foreground return can
+            // report zero width or a dropped trailing inset while the
+            // usable width is unchanged; accepting it flipped the
+            // layout form and rebuilt the home pager (scroll position
+            // lost, build35). Real form switches change usable width.
+            guard rootGeo.usableWidth > 0 else { return }
+            let widthChanged = abs(rootGeo.usableWidth - usableWidth) > 0.5
             let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
             if form != layoutForm {
                 layoutForm = form
             }
-            if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5 {
+            if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5,
+               widthChanged || rootGeo.trailingInset > 0 || trailingSafeInset < 60 {
                 trailingSafeInset = rootGeo.trailingInset
             }
-            if abs(rootGeo.topInset - topSafeInset) > 0.5 {
+            if abs(rootGeo.topInset - topSafeInset) > 0.5,
+               widthChanged || rootGeo.topInset > 0 || topSafeInset < 60 {
                 topSafeInset = rootGeo.topInset
             }
-            if abs(rootGeo.usableWidth - usableWidth) > 0.5 {
+            if widthChanged {
                 usableWidth = rootGeo.usableWidth
             }
         }
@@ -194,45 +202,9 @@ public struct RootTabView: View {
             .padding(24)
             .presentationDetents([.height(220)])
         }
-        .background {
-            // Universal back-to-top: watches the visible vertical scroll
-            // view (any page) and shows the floating button past 600pt.
-            BackToTopScrollWatcher(isVisible: $showBackToTop)
-                .frame(width: 0, height: 0)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            // Vertical-list pages only: partition wall and discover deck
-            // roots excluded (pushed detail/list pages from them included).
-            if showBackToTop,
-               !(appState.selectedTab == .partition && appState.partitionNavigationPath.isEmpty),
-               !(appState.selectedTab == .swipe && appState.swipeNavigationPath.isEmpty) {
-                Button {
-                    BackToTopScrollWatcher.scrollVisibleToTop()
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 48, height: 48)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel("返回顶部")
-                // Same column center as the detail action column's
-                // lowest button (build33): rail form center on the
-                // rail icons (window width - 48) via negative trailing
-                // padding out of the usable-width overlay, exactly the
-                // detail bar口径; ordinary forms keep trailing 16,
-                // which already matches the detail column there.
-                .padding(.trailing, C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) > 0 ? -(trailingSafeInset - 24) : 16)
-                // Above the detail vertical action column with the
-                // same 10pt spacing as between its buttons (build33):
-                // column = bottom 12 + 4*48 + 3*10 = 234 top, +10 gap.
-                // Outer screen (build34): down just above the tab bar.
-                .padding(.bottom, layoutForm == .compact && trailingSafeInset >= 60 ? 76 : 244)
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy(duration: 0.24), value: showBackToTop)
+        // No floating back-to-top button (build35定版): tapping the
+        // top (system status bar) returns to top via scrollsToTop on
+        // the active feed (ActiveContentScrollViewBinder).
         .overlay(alignment: .bottom) {
             if let toast = appState.toastMessage {
                 Text(toast)
@@ -1038,99 +1010,4 @@ private struct RootGeometry: Equatable {
     let usableWidth: CGFloat
     let trailingInset: CGFloat
     let topInset: CGFloat
-}
-
-/// Watches the currently visible tall vertical scroll view (feed, detail,
-/// lists on any page) and reports when it is scrolled past the threshold.
-/// UIKit-level so every main scroll page gets the button uniformly without
-/// per-page anchor plumbing; horizontal pagers and the category wheel are
-/// excluded by the height/content-size criteria.
-private struct BackToTopScrollWatcher: UIViewRepresentable {
-    @Binding var isVisible: Bool
-
-    func makeCoordinator() -> Coordinator { Coordinator(isVisible: $isVisible) }
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        context.coordinator.start()
-        return view
-    }
-    func updateUIView(_ uiView: UIView, context: Context) {}
-    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
-        coordinator.stop()
-    }
-
-    @MainActor
-    static func scrollVisibleToTop() {
-        guard let scrollView = Coordinator.visibleScrollView() else { return }
-        let top = -scrollView.adjustedContentInset.top
-        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: top), animated: true)
-    }
-
-    @MainActor
-    final class Coordinator: NSObject {
-        private var isVisible: Binding<Bool>
-        private var timer: Timer?
-        private weak var cachedScrollView: UIScrollView?
-
-        init(isVisible: Binding<Bool>) { self.isVisible = isVisible }
-
-        func start() {
-            timer?.invalidate()
-            timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-                Task { @MainActor in self?.tick() }
-            }
-        }
-
-        func stop() {
-            timer?.invalidate()
-            timer = nil
-        }
-
-        private func tick() {
-            // Cache the visible scroll view: walking the whole window
-            // tree every 0.25s is a periodic hitch on dense feed pages.
-            let cached = cachedScrollView.flatMap { sv -> UIScrollView? in
-                (sv.window != nil && !sv.isHidden && sv.alpha > 0.1) ? sv : nil
-            }
-            let scrollView = cached ?? Self.visibleScrollView()
-            cachedScrollView = scrollView
-            guard let scrollView else {
-                if isVisible.wrappedValue { isVisible.wrappedValue = false }
-                return
-            }
-            let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
-            let shouldShow = scrolled > 600
-            if shouldShow != isVisible.wrappedValue {
-                isVisible.wrappedValue = shouldShow
-            }
-        }
-
-        static func visibleScrollView() -> UIScrollView? {
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            guard let window = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow else {
-                return nil
-            }
-            var best: UIScrollView?
-            var bestScrolled: CGFloat = 0
-            func walk(_ view: UIView) {
-                if let scrollView = view as? UIScrollView,
-                   !scrollView.isHidden,
-                   scrollView.alpha > 0.1,
-                   scrollView.bounds.height > 300,
-                   scrollView.contentSize.height > scrollView.bounds.height + 100 {
-                    let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
-                    if scrolled > bestScrolled {
-                        bestScrolled = scrolled
-                        best = scrollView
-                    }
-                }
-                for subview in view.subviews where !subview.isHidden {
-                    walk(subview)
-                }
-            }
-            walk(window)
-            return best
-        }
-    }
 }

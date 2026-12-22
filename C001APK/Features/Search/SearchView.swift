@@ -8,22 +8,14 @@ public struct SearchView: View {
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @FocusState private var searchFieldFocused: Bool
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
     /// Search field = post-card column (same edges as the landing List
-    /// section after the build22 C001RailListExpansion alignment).
+    /// section): landscape 97/20, outer 14/0, portrait 16/16 (build35).
     private var searchFieldLeading: CGFloat {
-        if columnExtra > 0 { return 16 + columnExtra }
-        return railInset > 0 ? 10 : 16 // outer left margin 10 (build34)
+        C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
     }
     private var searchFieldWidth: CGFloat {
-        let trailingMargin: CGFloat
-        if columnExtra > 0 {
-            trailingMargin = railInset + 21 + columnExtra
-        } else if railInset > 0 {
-            trailingMargin = railInset + 9 // outer right margin 4 (build34)
-        } else {
-            trailingMargin = 16
-        }
+        let trailingMargin = trailingSafeInset
+            + C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
         return max(120, usableWidth + trailingSafeInset - searchFieldLeading - trailingMargin)
     }
     @State private var viewModel = SearchViewModel()
@@ -389,7 +381,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(C001RailListExpansion(railInset: railInset, columnExtra: columnExtra))
+        .modifier(C001RailListExpansion(railInset: railInset))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -1031,8 +1023,7 @@ private struct SearchSuggestionsListView: View {
         }
         .listStyle(.insetGrouped)
         .modifier(C001RailListExpansion(
-            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset),
-            columnExtra: C001LayoutForm.columnExtra(usableWidth: usableWidth)
+            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset)
         ))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)

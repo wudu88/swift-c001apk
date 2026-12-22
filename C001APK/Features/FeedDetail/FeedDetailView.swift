@@ -13,7 +13,6 @@ public struct FeedDetailView: View {
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     /// Extra side margin centering the 669 column in landscape usable width.
-    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
     @State private var viewModel: FeedDetailViewModel
     @State private var detailSeed = UUID().uuidString
     @State private var selectedReplyForThread: ReplyItem?

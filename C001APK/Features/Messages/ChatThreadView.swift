@@ -596,8 +596,8 @@ public struct ChatThreadView: View {
                         .frame(height: 12)
                         .id(bottomAnchorID)
                 }
-                .padding(.leading, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 10 : 16)
-                .padding(.trailing, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 4 : 16) // inside column cap: outer 10/4, else 16/16 (build34)
+                .padding(.leading, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 14 : 16)
+                .padding(.trailing, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 0 : 16) // inside column cap: outer 14/0, else 16/16 (build35)
                 .padding(.top, 10)
                 .frame(maxWidth: .infinity, alignment: .top)
             }

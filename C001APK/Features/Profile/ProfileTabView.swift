@@ -7,7 +7,6 @@ public struct ProfileTabView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
-    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
     @State private var transitionSeed = UUID().uuidString
 
     public init() {}
@@ -226,7 +225,7 @@ public struct ProfileTabView: View {
         // Same rail rule as Home: list extends to the screen's right edge so
         // the scroll indicator sits at the edge; rows keep the build13 inset
         // grouped margin (20) plus the rail width. No rail -> untouched.
-        .modifier(C001RailListExpansion(railInset: railInset, columnExtra: columnExtra))
+        .modifier(C001RailListExpansion(railInset: railInset))
         .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
         .navigationTitle("我的")
         .navigationBarTitleDisplayMode(.inline)
