@@ -173,8 +173,8 @@ struct BannerCarouselView: View {
             // return (geometry events may not re-fire), and the old form cap
             // (compact 500) was above the outer usable width (382), so a stale
             // inner width passed the clamp and cropped the banner. Single truth:
-            // clamp to the root-measured current usable width (readable cap 840).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, 840) : 840
+            // clamp to the root-measured current usable width (readable column cap).
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.readableColumnWidth) : C001LayoutForm.readableColumnWidth
             let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
@@ -387,7 +387,7 @@ struct BannerCarouselView: View {
                 // Returning from background after a fold: force re-measure from
                 // the current usable width instead of trusting the cached value.
                 if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, 840)
+                    availableWidth = min(usableWidth, C001LayoutForm.readableColumnWidth)
                 }
             }
             .preference(
@@ -661,8 +661,8 @@ struct ImageTextSectionsView: View {
             // return (geometry events may not re-fire), and the old form cap
             // (compact 500) was above the outer usable width (382), so a stale
             // inner width passed the clamp and cropped the banner. Single truth:
-            // clamp to the root-measured current usable width (readable cap 840).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, 840) : 840
+            // clamp to the root-measured current usable width (readable column cap).
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.readableColumnWidth) : C001LayoutForm.readableColumnWidth
             let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
@@ -875,7 +875,7 @@ struct ImageTextSectionsView: View {
                 // Returning from background after a fold: force re-measure from
                 // the current usable width instead of trusting the cached value.
                 if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, 840)
+                    availableWidth = min(usableWidth, C001LayoutForm.readableColumnWidth)
                 }
             }
             .preference(

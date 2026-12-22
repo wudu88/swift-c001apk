@@ -150,10 +150,10 @@ public extension View {
         self.scrollEdgeEffectStyle(.soft, for: .top)
     }
 
-    /// Single-column readable width for Duo inner screen and iPad.
-    /// The outer screen (466pt, 382pt usable) is below the cap and unchanged;
-    /// safe-area insets (including the Duo right rail) still apply inside it.
-    func c001ReadableWidth(_ maxWidth: CGFloat = 840) -> some View {
+    /// Single-column readable width: the Duo inner-portrait usable width.
+    /// Landscape uses the same column width as inner portrait (user定版),
+    /// centered; outer screen (382 usable) is below the cap and unchanged.
+    func c001ReadableWidth(_ maxWidth: CGFloat = C001LayoutForm.readableColumnWidth) -> some View {
         frame(maxWidth: maxWidth, maxHeight: .infinity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
@@ -166,6 +166,9 @@ public enum C001LayoutForm: String, Sendable {
     case compact
     case regular
     case wide
+
+    /// Inner-portrait usable width; the one column-width truth for all forms.
+    public static let readableColumnWidth: CGFloat = 669
 
     public init(usableWidth: CGFloat) {
         switch usableWidth {
@@ -184,6 +187,22 @@ public extension EnvironmentValues {
     var c001LayoutForm: C001LayoutForm {
         get { self[C001LayoutFormKey.self] }
         set { self[C001LayoutFormKey.self] = newValue }
+    }
+}
+
+/// Rail form only: extend a List to the screen edge (scroll indicator at the
+/// edge) while rows keep their grouped margin plus the rail width.
+public struct C001RailListExpansion: ViewModifier {
+    public let railInset: CGFloat
+    public init(railInset: CGFloat) { self.railInset = railInset }
+    public func body(content: Content) -> some View {
+        if railInset > 0 {
+            content
+                .ignoresSafeArea(.container, edges: .trailing)
+                .contentMargins(.trailing, railInset + 20, for: .scrollContent)
+        } else {
+            content
+        }
     }
 }
 

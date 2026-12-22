@@ -4,6 +4,8 @@ import SwiftUI
 public struct ProfileTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
     @State private var transitionSeed = UUID().uuidString
 
     public init() {}
@@ -207,6 +209,10 @@ public struct ProfileTabView: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Same rail rule as Home: list extends to the screen's right edge so
+        // the scroll indicator sits at the edge; rows keep the build13 inset
+        // grouped margin (20) plus the rail width. No rail -> untouched.
+        .modifier(C001RailListExpansion(railInset: railInset))
         .navigationTitle("我的")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
