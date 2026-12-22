@@ -777,9 +777,9 @@ public struct PhotoStackCardView<MenuContent: View>: View {
         // the column (left edge cropped) while neighbouring cards stay
         // normal. Clamp effective width to the root usable width minus the
         // feed card margins (outer 382-60=322 = card 350 - card padding 28).
-        let widthCap = usableWidth > 0
-            ? max(180, min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) - 60)
-            : CGFloat.greatestFiniteMagnitude
+        // usableWidth 0 (cold launch before root geometry lands)
+        // must not open the cap (build38 card enlargement).
+        let widthCap = max(180, min(usableWidth > 0 ? usableWidth : 382, C001LayoutForm.columnWidth(usableWidth: usableWidth)) - 60)
         let effectiveWidth = min(availableWidth, widthCap)
         let innerStageWidth = max(160, effectiveWidth - leftInset - rightInset)
         let activeCardSize = cardFrame(at: activeIdx, maxStageWidth: innerStageWidth)

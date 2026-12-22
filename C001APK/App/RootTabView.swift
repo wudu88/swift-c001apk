@@ -14,6 +14,8 @@ public struct RootTabView: View {
     @State private var trailingSafeInset: CGFloat = 0
     @State private var topSafeInset: CGFloat = 0
     @State private var usableWidth: CGFloat = 0
+    /// Last root geometry seen, incl. while inactive (build38).
+    @State private var lastRootGeometry: RootGeometry?
     @State private var probeBannerWidths = C001BannerProbeWidths()
     @State private var probePartition = C001PartitionProbe()
     @State private var probeFeedSize: CGSize = .zero
@@ -74,6 +76,13 @@ public struct RootTabView: View {
                     }
                 }
             }
+            // Rebuild the tab bar when the independent button
+            // changes (build38): moving the system .search role
+            // from publish to search in-place crashed UIKit's
+            // tab diffing (user: independent publish -> search
+            // crashed immediately). Navigation paths live in
+            // AppState, so stacks restore after the rebuild.
+            .id(appState.settings.rootTabIndependentButton.rawValue)
             .tabViewStyle(.tabBarOnly)
             .tabBarMinimizeBehavior(appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
@@ -143,10 +152,18 @@ public struct RootTabView: View {
             // layout form and rebuilt the home pager (scroll position
             // lost, build35). Real form switches change usable width.
             guard rootGeo.usableWidth > 0 else { return }
+            lastRootGeometry = rootGeo
             // Ignore geometry while backgrounded/inactive (build37):
             // transient sizes there flipped the form and rebuilt
-            // pagers, flashing on foreground return.
-            guard scenePhase == .active else { return }
+            // pagers, flashing on foreground return. But never
+            // ignore the first geometry (build38): at cold launch
+            // scenePhase is still inactive when it fires and the
+            // size does not change again on becoming active, so
+            // usableWidth stayed 0 -- home capsule collapsed to
+            // its 120 floor, margins wrong, deck width caps open
+            // (card enlargement regression); folding back fired a
+            // geometry change and everything looked normal again.
+            guard scenePhase == .active || usableWidth == 0 else { return }
             let widthChanged = abs(rootGeo.usableWidth - usableWidth) > 0.5
             let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
             let applyGeometry = {
@@ -173,6 +190,18 @@ public struct RootTabView: View {
             } else {
                 applyGeometry()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Re-apply the last geometry on becoming active
+            // (build38): geometry ignored while inactive may
+            // never re-fire at the same size.
+            guard phase == .active, let rootGeo = lastRootGeometry,
+                  abs(rootGeo.usableWidth - usableWidth) > 0.5 else { return }
+            let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
+            if form != layoutForm { layoutForm = form }
+            trailingSafeInset = rootGeo.trailingInset
+            topSafeInset = rootGeo.topInset
+            usableWidth = rootGeo.usableWidth
         }
         // Probe state guards (build21): assigning @State on every
         // preference delivery re-rendered the whole TabView per scroll

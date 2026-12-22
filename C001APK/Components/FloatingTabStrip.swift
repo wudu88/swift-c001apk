@@ -2002,10 +2002,34 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         return 390
     }
 
+    /// Deterministic content width from the titles themselves
+    /// (build38). The measured-width cache alone broke the home
+    /// capsule: during the build37 morph form-switch animation the
+    /// strip frame animated through intermediate widths and the
+    /// geometry callback captured a clipped HStack width (~half),
+    /// after which the glass stayed that narrow with titles cut
+    /// off. Title measurement cannot be polluted by animation or
+    /// container transients, so it floors the resolved width.
+    private var estimatedContentWidth: CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: .callout)
+        let boldFont = UIFont.systemFont(ofSize: font.pointSize, weight: .semibold)
+        let itemPadding: CGFloat = style == .plainText ? 4 : 24
+        let spacing: CGFloat = style == .plainText ? 18 : 2
+        var total: CGFloat = 0
+        for (index, item) in items.enumerated() {
+            if index > 0 { total += spacing }
+            total += ceil((titleProvider(item) as NSString).size(withAttributes: [.font: boldFont]).width)
+            total += itemPadding
+            if (badgeProvider?(item) ?? 0) > 0 { total += 30 }
+        }
+        return total
+    }
+
     public var body: some View {
         let _ = badgeRevision
         let maxAllowedWidth = effectiveMaxWidth
-        let resolvedWidth = measuredContentWidth > 0 ? min(max(measuredContentWidth, 64), maxAllowedWidth) : maxAllowedWidth
+        let contentWidth = max(measuredContentWidth, estimatedContentWidth)
+        let resolvedWidth = contentWidth > 0 ? min(max(contentWidth, 64), maxAllowedWidth) : maxAllowedWidth
 
         ToolbarCategoryStripMenuHost(
             style: style,

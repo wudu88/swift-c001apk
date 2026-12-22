@@ -20,7 +20,6 @@ public struct MessagesView: View {
 
     public var body: some View {
         let totalUnread = viewModel.totalUnreadCount(appState: appState)
-        let currentSegmentUnread = viewModel.unreadCount(for: viewModel.segment, appState: appState)
 
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 0) {
@@ -48,23 +47,51 @@ public struct MessagesView: View {
             // Segment capsule floating like home/secondary pages
             // (build37): was squeezed into the leading toolbar
             // with a hand budget, unadapted on Duo outer/landscape.
-            ToolbarCategoryStrip(
-                items: MessagesSegment.allCases,
-                selection: viewModel.segment,
-                titleProvider: { $0.rawValue },
-                badgeProvider: { seg in
-                    viewModel.unreadCount(for: seg, appState: appState)
-                },
-                badgeRevision: appState.readStateRevision,
-                maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4),
-                onSelect: { seg in
-                    withAnimation(.snappy(duration: 0.24)) {
-                        viewModel.segment = seg
+            // 全部已读 sits on the same row at the right end of the
+            // strip margins (build38), a glass button the same
+            // height as the capsule glass, instead of the top
+            // toolbar button.
+            HStack(spacing: 8) {
+                ToolbarCategoryStrip(
+                    items: MessagesSegment.allCases,
+                    selection: viewModel.segment,
+                    titleProvider: { $0.rawValue },
+                    badgeProvider: { seg in
+                        viewModel.unreadCount(for: seg, appState: appState)
+                    },
+                    badgeRevision: appState.readStateRevision,
+                    maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4 - (appState.accounts.isLoggedIn ? 104 : 0)),
+                    onSelect: { seg in
+                        withAnimation(.snappy(duration: 0.24)) {
+                            viewModel.segment = seg
+                        }
                     }
+                )
+                .frame(height: 38, alignment: .leading)
+                .c001CapsuleGlass()
+
+                Spacer(minLength: 0)
+
+                if appState.accounts.isLoggedIn {
+                    Button {
+                        withAnimation(.snappy(duration: 0.22)) {
+                            viewModel.markAllSegmentsRead(appState: appState)
+                        }
+                    } label: {
+                        Text("全部已读")
+                            .font(.callout.weight(.medium))
+                            .foregroundStyle(totalUnread > 0 || appState.hasUnreadMessages ? Color.primary : Color.secondary)
+                            .padding(.horizontal, 12)
+                            .frame(height: 36)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(height: 38)
+                    .c001CapsuleGlass()
+                    .accessibilityLabel("全部标为已读")
                 }
-            )
-            .frame(height: 38, alignment: .leading)
-            .c001CapsuleGlass()
+            }
+            .frame(width: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)))
             .onGeometryChange(for: CGRect.self) { geo in
                 geo.frame(in: .global)
             } action: { _, frame in
@@ -80,42 +107,6 @@ public struct MessagesView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .c001MinimalBackButton(isActive: true)
-        .toolbar {
-            if appState.accounts.isLoggedIn {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            withAnimation(.snappy(duration: 0.22)) {
-                                viewModel.markCurrentSegmentAllRead(appState: appState)
-                            }
-                        } label: {
-                            Label("将「\(viewModel.segment.rawValue)」全部标为已读", systemImage: "checkmark.circle")
-                        }
-                        .disabled(currentSegmentUnread == 0 && (viewModel.segment == .chat ? viewModel.threads.isEmpty : (viewModel.notificationsBySegment[viewModel.segment]?.isEmpty ?? true)))
-
-                        Button {
-                            withAnimation(.snappy(duration: 0.22)) {
-                                viewModel.markAllSegmentsRead(appState: appState)
-                            }
-                        } label: {
-                            Label("全部消息标为已读", systemImage: "checkmark.circle.fill")
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: totalUnread > 0 || appState.hasUnreadMessages ? "checkmark.circle" : "checkmark.circle.fill")
-                            Text("已读")
-                                .font(.subheadline.weight(.medium))
-                        }
-                        .foregroundStyle(totalUnread > 0 || appState.hasUnreadMessages ? Color.primary : Color.secondary)
-                    } primaryAction: {
-                        withAnimation(.snappy(duration: 0.22)) {
-                            viewModel.markAllSegmentsRead(appState: appState)
-                        }
-                    }
-                    .accessibilityLabel("全部标为已读")
-                }
-            }
-        }
         .onChange(of: scrolledSegment) { _, newSeg in
             if let newSeg, newSeg != viewModel.segment {
                 viewModel.segment = newSeg
