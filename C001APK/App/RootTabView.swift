@@ -18,7 +18,7 @@ public struct RootTabView: View {
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
     @State private var showBackToTop = false
-    /// Debug probe (build18-probe). Set false for formal builds; code retained.
+    /// Debug probe (build19-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -140,7 +140,7 @@ public struct RootTabView: View {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
-                        Text("build18-probe")
+                        Text("build19-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")

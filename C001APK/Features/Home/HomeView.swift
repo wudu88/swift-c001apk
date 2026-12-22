@@ -209,6 +209,10 @@ public struct HomeView: View {
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            // No nav-bar background band: the system bar material read as a
+            // pure-black strip above the floating capsule vs the grouped
+            // page background. Page background shows through instead.
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     homeAvatarMenuButton
@@ -845,7 +849,7 @@ public struct HomeView: View {
             .refreshable {
                 await viewModel.loadInitial(tab: tab, appState: appState, force: true)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top)
         }
     }
     @ViewBuilder
@@ -921,7 +925,7 @@ public struct HomeView: View {
         .refreshable {
             await viewModel.loadInitialServerTab(tab, appState: appState, force: true)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top)
     }
 
     private struct HomePagerGeometry: Equatable {

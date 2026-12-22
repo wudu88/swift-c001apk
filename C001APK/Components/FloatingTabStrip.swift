@@ -1457,6 +1457,8 @@ public struct CategoryWheelDock<Item: Identifiable & Hashable>: View where Item.
 /// overlaid a third of the outer-screen content width. Home bottom wheel is
 /// a separate component and unchanged.
 public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.ID: Hashable {
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     public let items: [Item]
     public let selection: Item?
     public let titleProvider: (Item) -> String
@@ -1510,8 +1512,11 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                                 .id(item.id)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .frame(minWidth: geo.size.width, alignment: .trailing)
+                        .padding(.leading, 16)
+                        // Right end stops before the Duo rail (79 avoidance),
+                        // never drills under the rail buttons.
+                        .padding(.trailing, 16 + railInset)
+                        .frame(minWidth: geo.size.width, alignment: .leading)
                     }
                     .onChange(of: selection?.id) { _, newID in
                         if let newID {
@@ -1523,7 +1528,8 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 }
             }
             .frame(height: 44)
-            .background(.ultraThinMaterial)
+            // No strip background band (user定版): capsules float on the
+            // page background, capsule fills themselves stay.
         }
     }
 }
@@ -2730,10 +2736,8 @@ private struct EntityHeaderCollapseOffsetModifier<TabKey: Hashable>: ViewModifie
         let collapseOffset = coordinator.scrollOffset < 0
             ? coordinator.scrollOffset
             : min(maxCollapse, coordinator.scrollOffset)
-        let baseY: CGFloat = hasHeader ? 0 : pinnedTopClearance
-
         content
-            .offset(y: baseY - collapseOffset)
+            .offset(y: -collapseOffset)
     }
 }
 
@@ -2760,7 +2764,23 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
     }
 
     public var body: some View {
+        // Strip pinned directly under the nav title (user定版); the info
+        // card sits below it and collapses up behind the strip on scroll.
         VStack(spacing: 0) {
+            tabStrip
+                .background {
+                    GeometryReader { geo in
+                        Color.clear
+                            .onAppear {
+                                coordinator.updateStripHeight(geo.size.height)
+                            }
+                            .onChange(of: geo.size.height) { _, h in
+                                coordinator.updateStripHeight(h)
+                            }
+                    }
+                }
+                .zIndex(1)
+
             if hasHeader {
                 header
                     .background {
@@ -2779,6 +2799,11 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                         hasHeader: hasHeader,
                         pinnedTopClearance: pinnedTopClearance
                     ))
+                    .modifier(EntityHeaderCollapseOffsetModifier(
+                        coordinator: coordinator,
+                        hasHeader: hasHeader,
+                        pinnedTopClearance: pinnedTopClearance
+                    ))
             } else {
                 Color.clear
                     .frame(height: 0)
@@ -2786,25 +2811,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                         coordinator.updateHeaderHeight(0, hasHeader: false)
                     }
             }
-
-            tabStrip
-                .background {
-                    GeometryReader { geo in
-                        Color.clear
-                            .onAppear {
-                                coordinator.updateStripHeight(geo.size.height)
-                            }
-                            .onChange(of: geo.size.height) { _, h in
-                                coordinator.updateStripHeight(h)
-                            }
-                    }
-                }
         }
-        .modifier(EntityHeaderCollapseOffsetModifier(
-            coordinator: coordinator,
-            hasHeader: hasHeader,
-            pinnedTopClearance: pinnedTopClearance
-        ))
         .onAppear {
             coordinator.syncAutoExpandWheel(appState.settings.autoExpandCategoryWheelOnScroll)
         }

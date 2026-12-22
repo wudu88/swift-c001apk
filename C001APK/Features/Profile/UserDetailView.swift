@@ -140,7 +140,6 @@ public struct UserDetailView: View {
                                         Color.clear
                                     }
                                 }
-                                .padding(.trailing, railInset)
                                 .containerRelativeFrame(.horizontal)
                                 .frame(maxHeight: .infinity)
                                 .id(item)
@@ -374,7 +373,7 @@ public struct UserDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: max(0, headerScroll.topSpacerHeight(hasHeader: true, hasStrip: false)))
+                    .frame(height: max(0, headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)))
                     .id("user-top-\(item.rawValue)")
                 LazyVStack(alignment: .leading, spacing: 10) {
                     tabBody(for: item)
@@ -388,6 +387,7 @@ public struct UserDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in

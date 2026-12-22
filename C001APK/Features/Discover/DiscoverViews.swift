@@ -155,7 +155,6 @@ public struct TopicDetailView: View {
                                                 Color.clear
                                             }
                                         }
-                                        .padding(.trailing, railInset)
                                     .containerRelativeFrame(.horizontal)
                                         .frame(maxHeight: .infinity)
                                         .id(tabItem.id)
@@ -477,7 +476,7 @@ public struct TopicDetailView: View {
         let hasFailed = failedTabs.contains(tabItem.id)
         let isCurrentTab = (tabItem.id == selectedTabItem.id)
 
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: false)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -531,6 +530,7 @@ public struct TopicDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in
@@ -887,7 +887,6 @@ public struct ProductDetailView: View {
                                                 Color.clear
                                             }
                                         }
-                                        .padding(.trailing, railInset)
                                         .containerRelativeFrame(.horizontal)
                                         .frame(maxHeight: .infinity)
                                         .id(chip.id)
@@ -1108,7 +1107,7 @@ public struct ProductDetailView: View {
         let isSpecsTab = isConfigTab(id: chip.id, title: chip.title)
         let isCurrentTab = (chip.id == selectedChip.id)
 
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: false)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -1164,6 +1163,7 @@ public struct ProductDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in
@@ -2565,7 +2565,7 @@ public struct CollectionDetailView: View {
         let fallbackColor = CollectionCoverView.fallbackTint(hasCloud: hasCloudFolder)
 
         let hasHeader = !isLocalOnlyRoute || collection != nil || hasLocalFolder
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: hasHeader, hasStrip: false)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: hasHeader, hasStrip: true)
 
         let colTabs = activeTabs
         let activeColIdx = colTabs.firstIndex(where: { $0.id == selectedTabID }) ?? 0
@@ -2697,6 +2697,7 @@ public struct CollectionDetailView: View {
                                 }
                             }
                             .scrollEdgeEffectStyle(.soft, for: .top)
+                            .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
                             .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
                                 VerticalScrollMetrics(geometry: geo)
                             } action: { _, metrics in
@@ -2709,7 +2710,6 @@ public struct CollectionDetailView: View {
                                     await loadTab(tab, force: true)
                                 }
                             }
-                            .padding(.trailing, railInset)
                             .containerRelativeFrame(.horizontal)
                             .frame(maxHeight: .infinity)
                             .id(tab.id)
@@ -3304,6 +3304,8 @@ public struct EventDetailView: View {
     public let initialEvent: EventItem?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var event: EventItem?
@@ -3433,7 +3435,7 @@ public struct EventDetailView: View {
         .refreshable {
             await reload()
         }
-        .scrollClipDisabled()
+        .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
         .navigationTitle(event?.title.isEmpty == false ? event!.title : "活动详情")
         .navigationBarTitleDisplayMode(.inline)
@@ -3490,6 +3492,8 @@ public struct PageFeedView: View {
     public let title: String
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var subTabs: [HomeSection] = []
     @State private var selectedTabID: String = ""
     @State private var scrolledTabID: String?
@@ -3651,6 +3655,7 @@ public struct PageFeedView: View {
                 }
             }
             .clipped() // outer clip: adjacent pager page must not leak
+            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .c001PageBackground()
             .navigationTitle(subTabs.isEmpty ? title : "")
             .navigationBarTitleDisplayMode(.inline)
@@ -3852,6 +3857,7 @@ public struct PageFeedView: View {
                     }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+                .contentMargins(.trailing, railInset, for: .scrollContent)
             }
         }
         .task(id: "\(tabID)-\(isCurrentTab)-\(didResolveInitialLayout)") {
@@ -3911,6 +3917,7 @@ public struct PageFeedView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .contentMargins(.trailing, railInset, for: .scrollContent)
     }
 
     private func applySortExtraction(_ rawRows: [HomeFeedRow], for tabID: String) -> [HomeFeedRow] {
