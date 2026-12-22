@@ -19,8 +19,7 @@ public struct FloatingTabStrip<Item: Identifiable & Hashable>: View where Item.I
         badgeProvider: ((Item) -> Int)? = nil,
         badgeRevision: Int = 0,
         onSelect: @escaping (Item) -> Void,
-        onReselect: ((Item) -> Void)? = nil,
-        onFirstItemFrame: ((CGRect) -> Void)? = nil
+        onReselect: ((Item) -> Void)? = nil
     ) {
         self.items = items
         self.selection = selection
@@ -29,7 +28,6 @@ public struct FloatingTabStrip<Item: Identifiable & Hashable>: View where Item.I
         self.badgeRevision = badgeRevision
         self.onSelect = onSelect
         self.onReselect = onReselect
-        self.onFirstItemFrame = onFirstItemFrame
     }
 
     public var body: some View {
@@ -1946,7 +1944,8 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         maxWidth: CGFloat? = nil,
         budget: ToolbarStripBudget? = nil,
         onSelect: @escaping (Item) -> Void,
-        onReselect: ((Item) -> Void)? = nil
+        onReselect: ((Item) -> Void)? = nil,
+        onFirstItemFrame: ((CGRect) -> Void)? = nil
     ) {
         self.items = items
         self.selection = selection
@@ -1957,6 +1956,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         self.budget = budget
         self.onSelect = onSelect
         self.onReselect = onReselect
+        self.onFirstItemFrame = onFirstItemFrame
     }
 
     private var effectiveMaxWidth: CGFloat {
