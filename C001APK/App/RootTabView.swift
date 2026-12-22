@@ -8,6 +8,12 @@ public struct RootTabView: View {
     @State private var showStartupUpdateAlert = false
     @State private var didRunStartupUpdateCheck = false
     @State private var layoutForm: C001LayoutForm = .compact
+    @State private var trailingSafeInset: CGFloat = 0
+    @State private var usableWidth: CGFloat = 0
+    @State private var probeBannerWidths = C001BannerProbeWidths()
+    @State private var probeFeedWidth: CGFloat = 0
+    /// Debug probe (build15-probe). Set false for formal builds; code retained.
+    private static let probeEnabled = true
 
     public init() {}
 
@@ -72,12 +78,48 @@ public struct RootTabView: View {
             ComposeFloatingOverlayHost(composeMode: $state.composeMode)
         }
         .environment(\.c001LayoutForm, layoutForm)
-        .onGeometryChange(for: CGFloat.self) { geo in
-            max(0, geo.size.width - geo.safeAreaInsets.leading - geo.safeAreaInsets.trailing)
-        } action: { _, usableWidth in
-            let form = C001LayoutForm(usableWidth: usableWidth)
+        .environment(\.c001TrailingSafeInset, trailingSafeInset)
+        .environment(\.c001UsableWidth, usableWidth)
+        .onGeometryChange(for: RootGeometry.self) { geo in
+            RootGeometry(
+                usableWidth: max(0, geo.size.width - geo.safeAreaInsets.leading - geo.safeAreaInsets.trailing),
+                trailingInset: geo.safeAreaInsets.trailing
+            )
+        } action: { _, rootGeo in
+            let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
             if form != layoutForm {
                 layoutForm = form
+            }
+            if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5 {
+                trailingSafeInset = rootGeo.trailingInset
+            }
+            if abs(rootGeo.usableWidth - usableWidth) > 0.5 {
+                usableWidth = rootGeo.usableWidth
+            }
+        }
+        .onPreferenceChange(C001FeedWidthPreferenceKey.self) { width in
+            if width > 0 { probeFeedWidth = width }
+        }
+        .onPreferenceChange(C001BannerWidthPreferenceKey.self) { widths in
+            probeBannerWidths = widths
+        }
+        .overlay {
+            if Self.probeEnabled {
+                GeometryReader { geo in
+                    VStack(spacing: 2) {
+                        Text("build15-probe")
+                        Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue)")
+                        Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feedW \(Int(probeFeedWidth))")
+                        Text("usable \(Int(usableWidth)) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
+                    }
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(.black.opacity(0.55), in: .rect(cornerRadius: 8))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                }
+                .allowsHitTesting(false)
             }
         }
         .overlay(alignment: .bottom) {
@@ -824,4 +866,8 @@ private struct RootTabBarVisibilityReconciler: UIViewControllerRepresentable {
             }
         }
     }
+}
+private struct RootGeometry: Equatable {
+    let usableWidth: CGFloat
+    let trailingInset: CGFloat
 }

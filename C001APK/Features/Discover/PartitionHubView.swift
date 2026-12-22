@@ -80,6 +80,8 @@ public struct PartitionHubView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
     @State private var isEditing = false
@@ -225,6 +227,7 @@ public struct PartitionHubView: View {
                         .frame(maxWidth: 500)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.horizontal, 22)
+                        .padding(.trailing, railInset)
                         .padding(.top, 16)
                         .padding(.bottom, 28)
                 }
@@ -238,6 +241,7 @@ public struct PartitionHubView: View {
             isGridReady = false
             resetInteractionState()
         }
+        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .c001PageBackground()

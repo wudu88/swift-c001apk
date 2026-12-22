@@ -187,6 +187,57 @@ public extension EnvironmentValues {
     }
 }
 
+private struct C001TrailingSafeInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+public extension EnvironmentValues {
+    /// Real trailing safe-area inset measured at the root (Duo right rail = 84,
+    /// ordinary iPhone / inner portrait = 0). Single source for rail avoidance.
+    var c001TrailingSafeInset: CGFloat {
+        get { self[C001TrailingSafeInsetKey.self] }
+        set { self[C001TrailingSafeInsetKey.self] = newValue }
+    }
+}
+
+private struct C001UsableWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+public extension EnvironmentValues {
+    /// Current safe-area usable width measured at the root. Single truth for
+    /// width derivation; cached per-view measurements must clamp to this.
+    var c001UsableWidth: CGFloat {
+        get { self[C001UsableWidthKey.self] }
+        set { self[C001UsableWidthKey.self] = newValue }
+    }
+}
+
+public struct C001BannerProbeWidths: Equatable, Sendable {
+    public var available: CGFloat = 0
+    public var effective: CGFloat = 0
+    public init(available: CGFloat = 0, effective: CGFloat = 0) {
+        self.available = available
+        self.effective = effective
+    }
+}
+
+public struct C001BannerWidthPreferenceKey: PreferenceKey {
+    public static let defaultValue = C001BannerProbeWidths()
+    public static func reduce(value: inout C001BannerProbeWidths, nextValue: () -> C001BannerProbeWidths) {
+        let next = nextValue()
+        if next.available > 0 { value = next }
+    }
+}
+
+/// Feed pager width reported up for the debug probe.
+public struct C001FeedWidthPreferenceKey: PreferenceKey {
+    public static let defaultValue: CGFloat = 0
+    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 public enum RootTab: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case home = "home"
     case partition = "partition"

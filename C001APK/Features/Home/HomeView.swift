@@ -4,6 +4,12 @@ import SwiftUI
 public struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+
+    /// Duo right-rail form: pager extends full window width so the vertical
+    /// scroll indicator sits at the screen's right edge; content pads back
+    /// by the rail width. Ordinary iPhone / inner portrait (inset 0) untouched.
+    private var railInset: CGFloat { trailingSafeInset >= 60 ? trailingSafeInset : 0 }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
@@ -57,6 +63,7 @@ public struct HomeView: View {
                 activeDisplayTab: activeDisplayTab,
                 activeDisplayIndex: activeDisplayIndex
             )
+            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Compact form (Duo outer usable 382pt): avatar/search/bell live in the
                 // system right rail, so the toolbar budget double-counted them and squeezed
@@ -73,12 +80,14 @@ public struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(height: 38)
-                    .padding(.horizontal, 16)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 16 + railInset)
                     .padding(.vertical, 6)
                     .background {
                         Capsule()
                             .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
-                            .padding(.horizontal, 16)
+                            .padding(.leading, 16)
+                            .padding(.trailing, 16 + railInset)
                             .padding(.vertical, 6)
                     }
                 }
@@ -165,7 +174,7 @@ public struct HomeView: View {
                     }
                 }
                 .animation(.spring(response: 0.36, dampingFraction: 0.85), value: wheelKey)
-                .padding(.trailing, 16)
+                .padding(.trailing, 16 + railInset)
                 .padding(.bottom, wheelBottomInset)
             }
             .navigationTitle("")
@@ -386,6 +395,7 @@ public struct HomeView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
             .clipped()
+            .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size.width)
             .onScrollGeometryChange(for: HomePagerGeometry.self) { geo in
                 HomePagerGeometry(
                     containerWidth: geo.containerSize.width,
@@ -717,6 +727,7 @@ public struct HomeView: View {
             FollowSegmentPageView(
                 viewModel: followViewModel,
                 seg: activeSeg,
+                trailingRailInset: railInset,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -777,6 +788,7 @@ public struct HomeView: View {
                     }
                     .padding(.bottom, 16)
                 }
+                .padding(.trailing, railInset)
                 .background {
                     ActiveContentScrollViewBinder(
                         isActive: HomeDisplayTab.builtin(tab) == activeDisplayTab
@@ -851,6 +863,7 @@ public struct HomeView: View {
                 }
                 .padding(.bottom, 16)
             }
+            .padding(.trailing, railInset)
             .background {
                 ActiveContentScrollViewBinder(
                     isActive: HomeDisplayTab.server(tab) == activeDisplayTab

@@ -120,6 +120,8 @@ struct BannerCarouselView: View {
     let banners: [HomeBanner]
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var deckPhase: CGFloat = 0
@@ -167,16 +169,13 @@ struct BannerCarouselView: View {
             let leftInset: CGFloat = 12
             let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            // Measured width can go stale across fold/unfold when this row sits in an
-            // offscreen pager page (inner-screen width surviving on the outer screen
-            // cropped the banner). Clamp by the form's usable-width upper bound and
-            // reset on form change so geometry re-measures for the current form.
-            let formWidthCap: CGFloat = switch layoutForm {
-            case .compact: 500
-            case .regular: 760
-            case .wide: 840
-            }
-            let effectiveAvailableWidth = min(availableWidth, formWidthCap)
+            // Cached measured width goes stale across fold/unfold and background
+            // return (geometry events may not re-fire), and the old form cap
+            // (compact 500) was above the outer usable width (382), so a stale
+            // inner width passed the clamp and cropped the banner. Single truth:
+            // clamp to the root-measured current usable width (readable cap 840).
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, 840) : 840
+            let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 184
@@ -384,6 +383,17 @@ struct BannerCarouselView: View {
             .onChange(of: layoutForm) { _, _ in
                 availableWidth = 360
             }
+            .onChange(of: scenePhase) { _, phase in
+                // Returning from background after a fold: force re-measure from
+                // the current usable width instead of trusting the cached value.
+                if phase == .active, usableWidth > 80 {
+                    availableWidth = min(usableWidth, 840)
+                }
+            }
+            .preference(
+                key: C001BannerWidthPreferenceKey.self,
+                value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
+            )
             .padding(.vertical, 2)
         }
     }
@@ -598,6 +608,8 @@ struct ImageTextSectionsView: View {
     let sections: [HomeSection]
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var deckPhase: CGFloat = 0
     @State private var dragProgress: CGFloat = 0
@@ -645,16 +657,13 @@ struct ImageTextSectionsView: View {
             let leftInset: CGFloat = 12
             let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            // Measured width can go stale across fold/unfold when this row sits in an
-            // offscreen pager page (inner-screen width surviving on the outer screen
-            // cropped the banner). Clamp by the form's usable-width upper bound and
-            // reset on form change so geometry re-measures for the current form.
-            let formWidthCap: CGFloat = switch layoutForm {
-            case .compact: 500
-            case .regular: 760
-            case .wide: 840
-            }
-            let effectiveAvailableWidth = min(availableWidth, formWidthCap)
+            // Cached measured width goes stale across fold/unfold and background
+            // return (geometry events may not re-fire), and the old form cap
+            // (compact 500) was above the outer usable width (382), so a stale
+            // inner width passed the clamp and cropped the banner. Single truth:
+            // clamp to the root-measured current usable width (readable cap 840).
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, 840) : 840
+            let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 176
@@ -862,6 +871,17 @@ struct ImageTextSectionsView: View {
             .onChange(of: layoutForm) { _, _ in
                 availableWidth = 360
             }
+            .onChange(of: scenePhase) { _, phase in
+                // Returning from background after a fold: force re-measure from
+                // the current usable width instead of trusting the cached value.
+                if phase == .active, usableWidth > 80 {
+                    availableWidth = min(usableWidth, 840)
+                }
+            }
+            .preference(
+                key: C001BannerWidthPreferenceKey.self,
+                value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
+            )
             .padding(.vertical, 2)
         }
     }

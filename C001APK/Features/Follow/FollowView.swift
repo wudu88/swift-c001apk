@@ -105,6 +105,7 @@ public struct FollowSegmentPageView: View {
     @Environment(AppState.self) private var appState
     let viewModel: FollowViewModel
     let seg: FollowSegment
+    var trailingRailInset: CGFloat = 0
     var isActivePage: Bool = true
     var onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil
     var onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
@@ -112,12 +113,14 @@ public struct FollowSegmentPageView: View {
     public init(
         viewModel: FollowViewModel,
         seg: FollowSegment,
+        trailingRailInset: CGFloat = 0,
         isActivePage: Bool = true,
         onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil,
         onScrollDelta: ((CGFloat, CGFloat) -> Void)? = nil
     ) {
         self.viewModel = viewModel
         self.seg = seg
+        self.trailingRailInset = trailingRailInset
         self.isActivePage = isActivePage
         self.onScrollMetrics = onScrollMetrics
         self.onScrollDelta = onScrollDelta
@@ -195,6 +198,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
+                .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)
                         .frame(width: 0, height: 0)
