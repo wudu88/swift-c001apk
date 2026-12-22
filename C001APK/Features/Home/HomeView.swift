@@ -1322,7 +1322,7 @@ struct RootTabsEditorSheet: View {
                         draftOrder.move(fromOffsets: indices, toOffset: newOffset)
                     }
                 } header: {
-                    Text("最多选择 5 项（当前已选 \(currentVisibleCount)/\(RootTabConfiguration.maxVisibleCount)），首页/我的/搜索为必选；拖动右侧手柄调整顺序")
+                    Text("最多选择 5 项（当前已选 \(currentVisibleCount)/\(RootTabConfiguration.maxVisibleCount)），首页/我的为必选；拖动右侧手柄调整顺序")
                 }
 
                 Section {

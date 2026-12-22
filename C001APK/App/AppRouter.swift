@@ -632,7 +632,7 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
         .follow
     ]
     public static let defaultHidden: Set<RootTab> = [.search, .follow]
-    public static let requiredTabs: Set<RootTab> = [.home, .partition, .publish, .swipe, .profile]
+    public static let requiredTabs: Set<RootTab> = [.home, .profile] // only 首页/我的必选 (build35)
     public static let maxVisibleCount: Int = 5
 
     public var order: [RootTab]
@@ -651,7 +651,7 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
         }
         self.order = resolved
 
-        // The five primary tabs can never be hidden; search lives in Home.
+        // Only 首页/我的 can never be hidden (build35).
         var cleanHidden = hidden.subtracting(Self.requiredTabs)
         // Enforce maximum 5 visible tabs so iOS never collapses the bottom bar into a broken "More" tab.
         var visibleCount = 0
@@ -673,9 +673,10 @@ public struct RootTabConfiguration: Codable, Equatable, Sendable {
     }
 
     public var visibleTabs: [RootTab] {
-        // Fixed iOS-style five-tab bar: 首页 / 分区 / 发布 / 发现 / 我的.
-        // 发布 is an action tab intercepted by RootTabView; 搜索 is pushed from Home.
-        [.home, .partition, .publish, .swipe, .profile]
+        // User-configured order minus hidden (build35: was hard-coded
+        // five, so editor choices never took effect). 发布 is an
+        // action tab intercepted by RootTabView when present.
+        order.filter { !hidden.contains($0) }
     }
 }
 
