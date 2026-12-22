@@ -388,7 +388,7 @@ public struct C001RailListExpansion: ViewModifier {
         let trailing = trailingSafeInset > 0
             ? trailingSafeInset + C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             : 16
-        content
+        return content
             .ignoresSafeArea(.container, edges: .trailing)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
