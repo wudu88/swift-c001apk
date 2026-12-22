@@ -164,10 +164,10 @@ struct BannerCarouselView: View {
             let count = banners.count
             let visibleLayers = min(count, 3)
             let activeIdx = currentNearestIndex
-            // Align banner margins with feed cards (12pt); deck layers peek
-            // within the stage instead of reserving extra outer margin.
-            let leftInset: CGFloat = 20
-            let rightInset: CGFloat = 12
+            // Banner row shifted 4pt left as a whole (user定版): left
+            // 20->16, right 12->16, stage width unchanged.
+            let leftInset: CGFloat = 16
+            let rightInset: CGFloat = 16
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
             // Cached measured width goes stale across fold/unfold and background
             // return (geometry events may not re-fire), and the old form cap

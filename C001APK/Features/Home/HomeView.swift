@@ -122,12 +122,7 @@ public struct HomeView: View {
                 .padding(.leading, contentLeadingPad + 12)
                 .padding(.top, 6)
             }
-            .background {
-                Color.clear.preference(
-                    key: C001CapsuleProbePreferenceKey.self,
-                    value: C001CapsuleProbe(firstCapsule: probeFirstCapsuleFrame)
-                )
-            }
+            .modifier(CapsuleFirstProbeModifier(frame: probeFirstCapsuleFrame))
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .onGeometryChange(for: CGFloat.self) { geo in
@@ -1453,3 +1448,18 @@ extension HomeView {
 }
 
 
+
+
+/// Capsule probe: reports first-capsule frame up to the root overlay.
+/// Separate modifier so HomeView.body stays type-checkable.
+private struct CapsuleFirstProbeModifier: ViewModifier {
+    let frame: CGRect
+    func body(content: Content) -> some View {
+        content.background {
+            Color.clear.preference(
+                key: C001CapsuleProbePreferenceKey.self,
+                value: C001CapsuleProbe(firstCapsule: frame)
+            )
+        }
+    }
+}
