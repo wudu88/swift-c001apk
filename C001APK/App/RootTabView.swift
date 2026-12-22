@@ -25,6 +25,13 @@ public struct RootTabView: View {
         let visibleTabs = appState.settings.rootTabConfig.visibleTabs
 
         ZStack {
+            // Full-window page background: per-page backgrounds are sized to
+            // the tab content frame (inside nav/tab safe areas) and left
+            // black bars below the floating tab bar on inner portrait
+            // (win 835 = 951-82-34, feed 736 = 835-nav-strip: layout was
+            // full, only the background did not reach the screen edges).
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
                 ForEach(visibleTabs, id: \.rawValue) { tab in
                     Tab(
@@ -123,8 +130,8 @@ public struct RootTabView: View {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
-                        Text("build16-probe")
-                        Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue) strip=row")
+                        Text("build17-probe")
+                        Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
