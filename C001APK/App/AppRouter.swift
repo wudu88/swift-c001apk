@@ -1444,10 +1444,12 @@ public struct C001TopGradientFrost: View {
 private struct C001CapsuleGlassModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     func body(content: Content) -> some View {
-        content.glassEffect(
-            .regular.tint(colorScheme == .dark ? Color.black.opacity(0.18) : .clear),
-            in: .capsule
-        )
+        content
+            .padding(1) // build32: glass frame 1pt larger all around
+            .glassEffect(
+                .regular.tint(colorScheme == .dark ? Color.black.opacity(0.18) : .clear),
+                in: .capsule
+            )
     }
 }
 

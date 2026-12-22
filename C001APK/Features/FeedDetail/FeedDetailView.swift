@@ -585,7 +585,7 @@ public struct FeedDetailView: View {
                 // Ordinary forms keep the 16pt bottom-right float.
                 // +5pt right vs the geometric rail center: on device the
                 // bar sat 4-6pt left of the rail icons above (build25).
-                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 15) : 16) // +4pt right, outer still left (build31)
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : 16) // build32: system circles centered on rail icons (window-48); inner portrait right-bottom vertical
                 .padding(.bottom, 12)
         }
     }
@@ -594,17 +594,20 @@ public struct FeedDetailView: View {
     private func floatingVerticalActionBar(for feed: FeedItem) -> some View {
         let isBookmarked = appState.historyAndFav.isFavoritedAnywhere(feed)
 
+        // build32: individual system glass circle buttons, same
+        // construction as back-to-top (48pt, 17 semibold), vertical
+        // column bottom-right in every form incl. inner portrait.
         GlassEffectContainer(spacing: 10) {
             VStack(spacing: 10) {
-                VStack(spacing: 2) {
                     Button {
                         Task { await viewModel.toggleLike(appState: appState) }
                     } label: {
                         Image(systemName: feed.isLiked ? "hand.thumbsup.fill" : "hand.thumbsup")
-                            .font(.body.weight(.semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(feed.isLiked ? Color.pink : Color.primary)
-                            .frame(width: 48, height: 42)
-                            .contentShape(Rectangle())
+                            .frame(width: 48, height: 48)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
                     .sensoryFeedback(.impact(flexibility: .soft), trigger: feed.isLiked)
@@ -614,10 +617,11 @@ public struct FeedDetailView: View {
                         Task { await viewModel.toggleCollect(appState: appState) }
                     } label: {
                         Image(systemName: isBookmarked ? "star.fill" : "star")
-                            .font(.body.weight(.semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(isBookmarked ? Color.orange : Color.primary)
-                            .frame(width: 48, height: 42)
-                            .contentShape(Rectangle())
+                            .frame(width: 48, height: 48)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("收藏")
@@ -630,17 +634,14 @@ public struct FeedDetailView: View {
                         }
                     } label: {
                         Image(systemName: "arrowshape.turn.up.right")
-                            .font(.body.weight(.semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Color.primary)
-                            .frame(width: 48, height: 42)
-                            .contentShape(Rectangle())
+                            .frame(width: 48, height: 48)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("转发")
-                }
-                .padding(.vertical, 6)
-                .frame(width: 48)
-                .glassEffect(.regular.interactive(), in: .capsule)
 
                 Button {
                     guard Date().timeIntervalSince(lastCommentLongPressAt) > 0.6 else { return }
@@ -651,7 +652,7 @@ public struct FeedDetailView: View {
                     }
                 } label: {
                     Image(systemName: "bubble.right")
-                        .font(.body.weight(.semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Color.primary)
                         .frame(width: 48, height: 48)
                         .contentShape(Circle())

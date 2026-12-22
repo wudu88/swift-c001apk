@@ -178,7 +178,7 @@ struct BannerCarouselView: View {
                 && usableWidth < C001LayoutForm.readableColumnWidth
                 && C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) > 0
             let leftInset: CGFloat = isOuterRailForm ? 7 : 16
-            let rightInset: CGFloat = isOuterRailForm ? 25 : 16
+            let rightInset: CGFloat = isOuterRailForm ? 15 : 16 // build32: outer stage +10pt wide, left edge stays x7
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
             // Cached measured width goes stale across fold/unfold and background
             // return (geometry events may not re-fire), and the old form cap

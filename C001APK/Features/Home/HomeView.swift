@@ -836,7 +836,7 @@ public struct HomeView: View {
     /// tab column + content on the right, avoiding the right rail.
     /// Plain-text style matching the horizontal second row: selected
     /// bold with an accent bar, no glass capsule.
-    private var topicTabColumnWidth: CGFloat { layoutForm == .compact ? 68 : 84 }
+    private var topicTabColumnWidth: CGFloat { layoutForm == .compact ? 90 : 102 } // build32: wider + larger font, 4-char titles fit
 
     @ViewBuilder
     private var topicVerticalTabs: some View {
@@ -857,7 +857,7 @@ public struct HomeView: View {
                                         .fill(isSelected ? Color.accentColor : Color.clear)
                                         .frame(width: 3, height: 18)
                                     Text(item.title)
-                                        .font(.subheadline.weight(isSelected ? .bold : .regular))
+                                        .font(.headline.weight(isSelected ? .bold : .regular))
                                         .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.8)
