@@ -3763,7 +3763,7 @@ public struct PageFeedView: View {
                     }
                 }
             }
-            .scrollClipDisabled()
+            .clipped() // outer clip: adjacent pager page must not leak
             .c001PageBackground()
             .navigationTitle(subTabs.isEmpty ? title : "")
             .navigationBarTitleDisplayMode(.inline)
