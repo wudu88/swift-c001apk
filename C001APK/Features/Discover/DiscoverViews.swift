@@ -168,7 +168,7 @@ public struct TopicDetailView: View {
                             .scrollPosition(id: $scrolledTabID)
                             .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
-                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -191,17 +191,13 @@ public struct TopicDetailView: View {
                             }
                         }
 
+                        // Strip floats; header card lives in the feed
+                        // content flow, same column width (build25).
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
-                            hasHeader: true
+                            hasHeader: false
                         ) {
-                            if let currentTopic = topic ?? appState.cachedTopicDetail(tag: tag) {
-                                topicHeaderCard(currentTopic)
-                                    .padding(.top, 8)
-                            } else {
-                                topicPlaceholderHeaderCard
-                                    .padding(.top, 8)
-                            }
+                            EmptyView()
                         } tabStrip: {
                             TopCategoryStrip(
                                 items: activeTabs,
@@ -243,8 +239,7 @@ public struct TopicDetailView: View {
                 }
             }
             .c001PageBackground()
-            .navigationTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag))
-            .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .c001CollapsingTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag), collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -478,13 +473,23 @@ public struct TopicDetailView: View {
         let hasFailed = failedTabs.contains(tabItem.id)
         let isCurrentTab = (tabItem.id == selectedTabItem.id)
 
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: false, hasStrip: true)
 
         return ScrollView {
             VStack(spacing: 0) {
                 Color.clear
                     .frame(height: max(0, topInsetHeight))
                     .id("topic-top-\(tabItem.id)")
+                Group {
+                    if let currentTopic = topic ?? appState.cachedTopicDetail(tag: tag) {
+                        topicHeaderCard(currentTopic)
+                    } else {
+                        topicPlaceholderHeaderCard
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if ((!hasLoaded && !hasFailed) || isLoadingTab) && rows.isEmpty {
                         ProgressView()
@@ -532,6 +537,7 @@ public struct TopicDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -904,7 +910,7 @@ public struct ProductDetailView: View {
                             .scrollPosition(id: $scrolledTabID)
                             .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
-                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -929,34 +935,9 @@ public struct ProductDetailView: View {
 
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
-                            hasHeader: true
+                            hasHeader: false
                         ) {
-                            if let currentProduct = product ?? appState.cachedProductDetail(id: productID) {
-                                productHeaderCard(currentProduct)
-                                    .padding(.top, 8)
-                            } else {
-                                HStack(spacing: 12) {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(Color(.secondarySystemFill))
-                                        .frame(width: 60, height: 60)
-                                        .overlay {
-                                            Image(systemName: "iphone")
-                                                .font(.title3.weight(.semibold))
-                                                .foregroundStyle(Color.accentColor)
-                                        }
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(initialTitle?.isEmpty == false ? initialTitle! : "数码详情")
-                                            .font(.headline)
-                                        Text("正在加载数码详情…")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    Spacer(minLength: 8)
-                                }
-                                .padding(16)
-                                .c001CardStyle(cornerRadius: 22)
-                                .padding(.top, 8)
-                            }
+                            EmptyView()
                         } tabStrip: {
                             TopCategoryStrip(
                                 items: activeChips,
@@ -999,8 +980,7 @@ public struct ProductDetailView: View {
                 }
             }
             .c001PageBackground()
-            .navigationTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""))
-            .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .c001CollapsingTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""), collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -1106,6 +1086,34 @@ public struct ProductDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private var productHeaderCardView: some View {
+        if let currentProduct = product ?? appState.cachedProductDetail(id: productID) {
+            productHeaderCard(currentProduct)
+        } else {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(.secondarySystemFill))
+                    .frame(width: 60, height: 60)
+                    .overlay {
+                        Image(systemName: "iphone")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(initialTitle?.isEmpty == false ? initialTitle! : "数码详情")
+                        .font(.headline)
+                    Text("正在加载数码详情…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+            }
+            .padding(16)
+            .c001CardStyle(cornerRadius: 22)
+        }
+    }
+
     private func productFeedPage(for chip: ChoiceChip) -> some View {
         let rows = rowsByTab[chip.id] ?? []
         let isLoadingTab = loadingTabs.contains(chip.id)
@@ -1114,13 +1122,17 @@ public struct ProductDetailView: View {
         let isSpecsTab = isConfigTab(id: chip.id, title: chip.title)
         let isCurrentTab = (chip.id == selectedChip.id)
 
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: false, hasStrip: true)
 
         return ScrollView {
             VStack(spacing: 0) {
                 Color.clear
                     .frame(height: max(0, topInsetHeight))
                     .id("product-top-\(chip.id)")
+                productHeaderCardView
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if isSpecsTab {
                         productSpecsSection()
@@ -1170,6 +1182,7 @@ public struct ProductDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -2575,7 +2588,7 @@ public struct CollectionDetailView: View {
         let fallbackColor = CollectionCoverView.fallbackTint(hasCloud: hasCloudFolder)
 
         let hasHeader = !isLocalOnlyRoute || collection != nil || hasLocalFolder
-        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: hasHeader, hasStrip: true)
+        let topInsetHeight = headerScroll.topSpacerHeight(hasHeader: false, hasStrip: true)
 
         let colTabs = activeTabs
         let activeColIdx = colTabs.firstIndex(where: { $0.id == selectedTabID }) ?? 0
@@ -2638,7 +2651,12 @@ public struct CollectionDetailView: View {
                                     Color.clear
                                         .frame(height: max(0, topInsetHeight))
                                         .id("col-top-\(tab.id)")
-
+                                    if hasHeader {
+                                        collectionHeaderCardView(coverURL: coverURL, hasLocalFolder: hasLocalFolder, hasCloudFolder: hasCloudFolder, localCount: localEntries.count)
+                                            .padding(.horizontal, 12)
+                                            .padding(.top, 8)
+                                            .padding(.bottom, 10)
+                                    }
                                     LazyVStack(alignment: .leading, spacing: 10) {
                                         if (!hasLoadedTab || isTabLoading) && tabRows.isEmpty && filteredLocalOnly.isEmpty {
                                             ProgressView()
@@ -2707,6 +2725,7 @@ public struct CollectionDetailView: View {
                                 }
                             }
                             .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
                             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -2734,92 +2753,13 @@ public struct CollectionDetailView: View {
                 .scrollPosition(id: $scrolledTabID)
                 .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                 .clipped() // adjacent pager page must not leak outside the centered column
-                .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
+                .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
-                    hasHeader: hasHeader
+                    hasHeader: false
                 ) {
-                    if let collection {
-                        HStack(spacing: 12) {
-                            CollectionCoverView(
-                                logoURL: coverURL,
-                                hasLocal: hasLocalFolder,
-                                hasCloud: true,
-                                size: 56,
-                                cornerRadius: 12
-                            )
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text(collection.title).font(.headline)
-                                    if hasLocalFolder {
-                                        SourceOriginBadge(isCloud: false)
-                                    }
-                                    SourceOriginBadge(isCloud: true)
-                                }
-                                let cloudCount = max(collection.itemNum, cloudFeedIDSet.count)
-                                let statText = hasLocalFolder
-                                    ? "本地 \(localEntries.count) 条 · 云端 \(cloudCount) 项 · \(Formatting.count(collection.followNum)) 关注"
-                                    : "\(cloudCount) 项 · \(Formatting.count(collection.followNum)) 关注"
-                                Text(statText)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button(collection.isFollowed ? "已关注" : "关注") {
-                                Task { await toggleFollow(collection) }
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .foregroundStyle(collection.isFollowed ? Color.primary : Color.white)
-                            .background(collection.isFollowed ? Color(uiColor: .tertiarySystemFill) : Color.accentColor, in: Capsule())
-                            .overlay {
-                                Capsule()
-                                    .strokeBorder(
-                                        collection.isFollowed ? Color(uiColor: .separator).opacity(0.45) : Color.white.opacity(0.28),
-                                        lineWidth: 0.8
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isTogglingFollow)
-                        }
-                        .padding(14)
-                        .c001CardStyle(cornerRadius: 22)
-                        .padding(.top, 8)
-                    } else if hasLocalFolder {
-                        HStack(spacing: 12) {
-                            CollectionCoverView(
-                                logoURL: coverURL,
-                                hasLocal: true,
-                                hasCloud: hasCloudFolder,
-                                size: 56,
-                                cornerRadius: 12
-                            )
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text(effectiveTitle).font(.headline)
-                                    SourceOriginBadge(isCloud: false)
-                                    if hasCloudFolder {
-                                        SourceOriginBadge(isCloud: true)
-                                    }
-                                }
-                                Text("本地 \(localEntries.count) 条收藏")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-                        .padding(14)
-                        .c001CardStyle(cornerRadius: 22)
-                        .padding(.top, 8)
-                    } else if !isLocalOnlyRoute {
-                        collectionPlaceholderHeaderCard(
-                            coverURL: coverURL,
-                            hasLocalFolder: hasLocalFolder
-                        )
-                        .padding(.top, 8)
-                    }
+                    EmptyView()
                                 } tabStrip: {
                     TopCategoryStrip(
                         items: activeTabs,
@@ -2854,8 +2794,7 @@ public struct CollectionDetailView: View {
                 }
             }
             .c001PageBackground()
-            .navigationTitle(effectiveTitle)
-            .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .c001CollapsingTitle(effectiveTitle, collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .onAppear {
                 if !isLocalOnlyRoute, collection == nil, let cached = appState.cachedCollectionDetail(id: collectionID) {
@@ -2981,6 +2920,88 @@ public struct CollectionDetailView: View {
            currentTab.id != resolvedAllID,
            currentTab.url != nil {
             await loadTab(currentTab, force: true)
+        }
+    }
+
+
+    @ViewBuilder
+    private func collectionHeaderCardView(coverURL: String, hasLocalFolder: Bool, hasCloudFolder: Bool, localCount: Int) -> some View {
+        if let collection {
+            HStack(spacing: 12) {
+                CollectionCoverView(
+                    logoURL: coverURL,
+                    hasLocal: hasLocalFolder,
+                    hasCloud: true,
+                    size: 56,
+                    cornerRadius: 12
+                )
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(collection.title).font(.headline)
+                        if hasLocalFolder {
+                            SourceOriginBadge(isCloud: false)
+                        }
+                        SourceOriginBadge(isCloud: true)
+                    }
+                    let cloudCount = max(collection.itemNum, cloudFeedIDSet.count)
+                    let statText = hasLocalFolder
+                        ? "本地 \(localCount) 条 · 云端 \(cloudCount) 项 · \(Formatting.count(collection.followNum)) 关注"
+                        : "\(cloudCount) 项 · \(Formatting.count(collection.followNum)) 关注"
+                    Text(statText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(collection.isFollowed ? "已关注" : "关注") {
+                    Task { await toggleFollow(collection) }
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .foregroundStyle(collection.isFollowed ? Color.primary : Color.white)
+                .background(collection.isFollowed ? Color(uiColor: .tertiarySystemFill) : Color.accentColor, in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            collection.isFollowed ? Color(uiColor: .separator).opacity(0.45) : Color.white.opacity(0.28),
+                            lineWidth: 0.8
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(isTogglingFollow)
+            }
+            .padding(14)
+            .c001CardStyle(cornerRadius: 22)
+        } else if hasLocalFolder {
+            HStack(spacing: 12) {
+                CollectionCoverView(
+                    logoURL: coverURL,
+                    hasLocal: true,
+                    hasCloud: hasCloudFolder,
+                    size: 56,
+                    cornerRadius: 12
+                )
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(effectiveTitle).font(.headline)
+                        SourceOriginBadge(isCloud: false)
+                        if hasCloudFolder {
+                            SourceOriginBadge(isCloud: true)
+                        }
+                    }
+                    Text("本地 \(localCount) 条收藏")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(14)
+            .c001CardStyle(cornerRadius: 22)
+        } else if !isLocalOnlyRoute {
+            collectionPlaceholderHeaderCard(
+                coverURL: coverURL,
+                hasLocalFolder: hasLocalFolder
+            )
         }
     }
 
@@ -3869,6 +3890,7 @@ public struct PageFeedView: View {
                     }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
                 .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -3931,6 +3953,7 @@ public struct PageFeedView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -4837,6 +4860,7 @@ public struct ProductCategoryBrowserView: View {
                     }
                     .scrollDismissesKeyboard(.immediately)
                     .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else if groups.isEmpty {
                     ScrollView {
                         ContentUnavailableView("暂无数码分类数据", systemImage: "cpu")
@@ -4844,6 +4868,7 @@ public struct ProductCategoryBrowserView: View {
                     }
                     .scrollDismissesKeyboard(.immediately)
                     .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else if isSearching {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 10) {
@@ -4870,6 +4895,7 @@ public struct ProductCategoryBrowserView: View {
                     }
                     .scrollDismissesKeyboard(.immediately)
                     .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 0) {
@@ -4900,6 +4926,7 @@ public struct ProductCategoryBrowserView: View {
                                 }
                                 .scrollDismissesKeyboard(.immediately)
                                 .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                                 .containerRelativeFrame(.horizontal)
                                 .frame(maxHeight: .infinity)
                                 .id(grp.id)

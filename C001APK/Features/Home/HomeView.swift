@@ -102,6 +102,26 @@ public struct HomeView: View {
             // feed's scroll content: opening layout identical, scrolled
             // content passes under the glass.
             .overlay(alignment: .top) {
+                // Explicit gradient frosted glass above the capsule
+                // (build25): the system soft scroll edge alone never
+                // showed on home (pager is the outermost scroll view),
+                // while secondary pages showed it. System material
+                // masked by a top-to-clear gradient, content frosts
+                // as it scrolls under; capsule floats on top of it.
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(
+                        LinearGradient(
+                            colors: [.black, .black.opacity(0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: capsuleBottom + 40)
+                    .ignoresSafeArea(.container, edges: .top)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .top) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay
                 // inside the safe area (below the nav bar on ordinary iPhone,

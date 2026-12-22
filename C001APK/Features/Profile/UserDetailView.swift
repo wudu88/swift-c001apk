@@ -153,7 +153,7 @@ public struct UserDetailView: View {
                     .scrollPosition(id: $scrolledTab)
                     .id(layoutForm) // form switch rebuilds pager (home口径)
                     .clipped()
-                    .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top]) // content under transparent title zone; soft scroll edge = gradient frosted
+                    .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // content under transparent title zone; soft scroll edge = gradient frosted
                     .onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in
                         HorizontalPagerGeometry(
                             containerWidth: geo.containerSize.width,
@@ -167,12 +167,9 @@ public struct UserDetailView: View {
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
-                    hasHeader: true
+                    hasHeader: false
                 ) {
-                    // Overlay already lives inside the safe area; adding
-                    // rail padding again shrank the card by 79pt vs feed cards.
-                    headerCard
-                        .padding(.top, 8)
+                    EmptyView()
                 } tabStrip: {
                     TopCategoryStrip(
                         items: visibleUserTabs,
@@ -191,8 +188,7 @@ public struct UserDetailView: View {
                 }
             }
             .c001PageBackground()
-            .navigationTitle(displayTitle)
-            .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .c001CollapsingTitle(displayTitle, collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -377,8 +373,12 @@ public struct UserDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: max(0, headerScroll.topSpacerHeight(hasHeader: true, hasStrip: true)))
+                    .frame(height: max(0, headerScroll.topSpacerHeight(hasHeader: false, hasStrip: true)))
                     .id("user-top-\(item.rawValue)")
+                headerCard
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
                 LazyVStack(alignment: .leading, spacing: 10) {
                     tabBody(for: item)
                 }
@@ -391,6 +391,7 @@ public struct UserDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge

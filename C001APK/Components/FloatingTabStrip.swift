@@ -1543,7 +1543,6 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: .capsule)
-                .padding(.vertical, 3)
                 // Centered on the content column centerline (build24);
                 // frame is the usable width even when the overlay
                 // parent spans the full window incl. the rail.
@@ -1556,7 +1555,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                     }
                 }
             }
-            .frame(height: 44)
+            .frame(height: 38) // same as home capsule (build25 unify)
         }
     }
 }

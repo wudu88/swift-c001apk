@@ -605,7 +605,7 @@ public struct IconLinksScrollView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 10)
             }
-            .c001CardStyle(cornerRadius: 20)
+            .c001CardStyle(cornerRadius: 22) // same card口径 as post cards
             .padding(.horizontal, 12)
         }
     }

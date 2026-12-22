@@ -151,12 +151,15 @@ public extension View {
     /// portrait). The overlay strip stays full usable width; only the
     /// header card is columned (build23: header spanned full width).
     func c001HeaderCardColumn(usableWidth: CGFloat, trailingInset: CGFloat) -> some View {
-        // Overlay spans the full window (pager ignores trailing safe
-        // area), so trailing padding = column margin + rail inset;
-        // symmetric padding left the header card wider than 637 (build24).
+        // Overlay itself sits inside the safe area (only the pager
+        // ignores the trailing inset), so symmetric column margins:
+        // landscape 115/115 -> 637, outer 7/7 -> 368, portrait 16/16
+        // -> 637. Adding the rail inset again double-deducted it and
+        // left the header card narrower than the cards below (build24
+        // screenshot: header right edge short of the post column).
         let margin = C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingInset)
         return padding(.leading, margin)
-            .padding(.trailing, margin + trailingInset)
+            .padding(.trailing, margin)
     }
 
     func c001NativeTopBar() -> some View {
@@ -169,6 +172,15 @@ public extension View {
             // portrait (build24 regression report).
             .scrollEdgeEffectHidden(true, for: .bottom)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+    }
+
+    /// Secondary-page title, one口径 for topic/product/collection/user:
+    /// system large title at top; once scrolled past the collapse
+    /// threshold the title shrinks away entirely (empty inline title,
+    /// user定版 build25) and only the floating category strip stays.
+    func c001CollapsingTitle(_ title: String, collapsed: Bool) -> some View {
+        navigationTitle(collapsed ? "" : title)
+            .navigationBarTitleDisplayMode(collapsed ? .inline : .large)
     }
 
     /// Single-column readable width: the Duo inner-portrait usable width.

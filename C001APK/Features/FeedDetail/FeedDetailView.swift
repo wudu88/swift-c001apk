@@ -583,7 +583,9 @@ public struct FeedDetailView: View {
                 // Overlay frame is the usable width, so trailing padding
                 // goes negative by (rail inset - 24) for the 48pt bar.
                 // Ordinary forms keep the 16pt bottom-right float.
-                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : 16)
+                // +5pt right vs the geometric rail center: on device the
+                // bar sat 4-6pt left of the rail icons above (build25).
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 19) : 16)
                 .padding(.bottom, 12)
         }
     }
