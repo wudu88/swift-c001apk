@@ -421,6 +421,7 @@ public struct RootTabView: View {
 public struct AppRouteDestinationView: View {
     public let route: AppRoute
     public let zoomNamespace: Namespace.ID?
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
 
     public init(route: AppRoute, zoomNamespace: Namespace.ID? = nil) {
         self.route = route
@@ -560,14 +561,34 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         }
         }
+        // Settings family (build35): same total width / safe distance /
+        // scrollbar as every other page — full-window scroll frame,
+        // section edges on the card column (landscape 97/20 card 750,
+        // outer 14/0 card 368, portrait 16/16 card 637), indicator at
+        // the screen right edge. Previously capped in the readable
+        // column with system 20 margins and an in-column scrollbar.
+        .modifier(C001RailListExpansion(
+            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset),
+            enabled: route.isSettingsFamily
+        ))
         // Messages and feed detail handle their own full-width scroll frame
         // + column centering; capping here shrank the frame and pulled
         // the scrollbar in from the screen edge.
-        .c001ReadableWidth(route.handlesOwnScrollWidth ? .infinity : nil)
+        .c001ReadableWidth(route.handlesOwnScrollWidth || route.isSettingsFamily ? .infinity : nil)
     }
 }
 
 private extension AppRoute {
+    var isSettingsFamily: Bool {
+        switch self {
+        case .accounts, .settings, .contentFilterSettings, .blacklist,
+             .deviceIdentity, .protocolParams, .about:
+            return true
+        default:
+            return false
+        }
+    }
+
     var handlesOwnScrollWidth: Bool {
         switch self {
         case .messages, .feed, .search,

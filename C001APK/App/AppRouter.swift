@@ -362,12 +362,22 @@ public extension EnvironmentValues {
 /// edge) while rows keep their grouped margin plus the rail width.
 public struct C001RailListExpansion: ViewModifier {
     public let railInset: CGFloat
+    public let enabled: Bool
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    public init(railInset: CGFloat) {
+    public init(railInset: CGFloat, enabled: Bool = true) {
         self.railInset = railInset
+        self.enabled = enabled
     }
+    @ViewBuilder
     public func body(content: Content) -> some View {
+        if enabled {
+            expanded(content)
+        } else {
+            content
+        }
+    }
+    private func expanded(_ content: Content) -> some View {
         // Section edges = post-card column edges in every form (build22):
         // landscape 97/20 card 750, outer 14/0 card 368 (build35).
         // Trailing margin is measured from the window edge because
