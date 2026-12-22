@@ -33,7 +33,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: C001APK
-        PRODUCT_BUNDLE_IDENTIFIER: app.asxw.s001.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.du.duan
         INFOPLIST_FILE: C001APK/Resources/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         IPHONEOS_DEPLOYMENT_TARGET: "26.1"
