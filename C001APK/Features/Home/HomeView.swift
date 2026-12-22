@@ -99,26 +99,7 @@ public struct HomeView: View {
             // The 50pt opening offset now lives as a spacer inside each
             // feed's scroll content: opening layout identical, scrolled
             // content passes under the glass.
-            .overlay(alignment: .top) {
-                // Explicit gradient frosted glass above the capsule
-                // (build25): the system soft scroll edge alone never
-                // showed on home (pager is the outermost scroll view),
-                // while secondary pages showed it. System material
-                // masked by a top-to-clear gradient, content frosts
-                // as it scrolls under; capsule floats on top of it.
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask(
-                        LinearGradient(
-                            colors: [.black, .black.opacity(0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(height: capsuleBottom + 40 + (showsSecondRow ? 46 : 0))
-                    .ignoresSafeArea(.container, edges: .top)
-                    .allowsHitTesting(false)
-            }
+            // Top gradient frost: central c001NativeTopBar口径 (build27).
             .overlay(alignment: .top) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay
@@ -153,9 +134,10 @@ public struct HomeView: View {
                     // strip component/style as the category bar
                     // (build26, replacing all right vertical wheels).
                     if showsSecondRow {
+                        // Plain text tabs, no glass capsule (build27):
+                        // two glass capsule rows stacked looked heavy.
                         secondRowStrip(activeDisplayTab: activeDisplayTab, proxy: proxy)
                             .frame(height: 38, alignment: .leading)
-                            .glassEffect(.regular, in: .capsule)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
@@ -513,6 +495,7 @@ public struct HomeView: View {
     private func secondRowStrip(activeDisplayTab: HomeDisplayTab, proxy: ScrollViewProxy) -> some View {
         if activeDisplayTab == .builtin(.follow) {
             ToolbarCategoryStrip(
+                style: .plainText,
                 items: FollowSegment.allCases,
                 selection: followViewModel.segment,
                 titleProvider: { $0.rawValue },
@@ -531,6 +514,7 @@ public struct HomeView: View {
         } else if case let .builtin(builtinTab) = activeDisplayTab,
                   let subCategories = viewModel.subCategoriesByTab[builtinTab], subCategories.count > 1 {
             ToolbarCategoryStrip(
+                style: .plainText,
                 items: subCategories,
                 selection: viewModel.selectedSubCategoryByTab[builtinTab],
                 titleProvider: \.title,

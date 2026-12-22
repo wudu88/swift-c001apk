@@ -1928,7 +1928,14 @@ private struct MinimalBackButtonObserver: UIViewControllerRepresentable {
 /// Native top-bar horizontal category strip designed for `ToolbarItem(placement: .topBarLeading)`.
 /// Relies on the system iOS 26 navigation bar glass platter for native morphing transitions across Push/Pop,
 /// and supports native long-press `UIMenu` expansion with continuous hold-drag selection directly from the platter.
+public enum ToolbarCategoryStripStyle {
+    case capsule
+    /// Plain text tabs: no capsule/glass shape, selected = bold + underline (build27 second row).
+    case plainText
+}
+
 public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where Item.ID: Hashable {
+    public var style: ToolbarCategoryStripStyle = .capsule
     public let items: [Item]
     public let selection: Item?
     public let titleProvider: (Item) -> String
@@ -1945,6 +1952,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
     @State private var measuredContentWidth: CGFloat = 0
 
     public init(
+        style: ToolbarCategoryStripStyle = .capsule,
         items: [Item],
         selection: Item?,
         titleProvider: @escaping (Item) -> String,
@@ -1956,6 +1964,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         onReselect: ((Item) -> Void)? = nil,
         onFirstItemFrame: ((CGRect) -> Void)? = nil
     ) {
+        self.style = style
         self.items = items
         self.selection = selection
         self.titleProvider = titleProvider
@@ -1998,6 +2007,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         let resolvedWidth = measuredContentWidth > 0 ? min(max(measuredContentWidth, 64), maxAllowedWidth) : maxAllowedWidth
 
         ToolbarCategoryStripMenuHost(
+            style: style,
             preferredWidth: resolvedWidth,
             items: items,
             selectionID: selection?.id,
@@ -2023,6 +2033,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
 @MainActor
 @Observable
 private final class ToolbarCategoryStripRenderModel<Item: Identifiable & Hashable> where Item.ID: Hashable {
+    var style: ToolbarCategoryStripStyle = .capsule
     var items: [Item]
     var selectionID: Item.ID?
     var badgeRevision: Int
@@ -2069,7 +2080,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
         let currentSelectionID = model.selectionID
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
+                HStack(spacing: model.style == .plainText ? 18 : 2) {
                     ForEach(Array(model.items.enumerated()), id: \.element.id) { itemIndex, item in
                         let isSelected = (currentSelectionID == item.id)
                         let unreadCount = model.badgeProvider?(item) ?? 0
@@ -2098,19 +2109,27 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                                         .foregroundStyle(.white)
                                 }
                             }
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, model.style == .plainText ? 2 : 12)
                             .frame(height: 36)
+                            .overlay(alignment: .bottom) {
+                                if model.style == .plainText && isSelected {
+                                    Capsule()
+                                        .fill(Color(uiColor: .label))
+                                        .frame(height: 2.5)
+                                        .matchedGeometryEffect(id: "selectedUnderline", in: pillNamespace)
+                                }
+                            }
                             // Selected item gets its own capsule inside the
                             // overall liquid-glass base (segmented-style),
                             // distinct from the base; no extra layers.
                             .background {
-                                if isSelected {
+                                if isSelected && model.style == .capsule {
                                     Capsule()
                                         .fill(Color(uiColor: .tertiarySystemFill))
                                         .matchedGeometryEffect(id: "selectedCapsule", in: pillNamespace)
                                 }
                             }
-                            .contentShape(Capsule())
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .id(item.id)
@@ -2129,7 +2148,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                 }
             }
             .frame(width: model.resolvedWidth, height: 38)
-            .clipShape(Capsule())
+            .clipShape(model.style == .plainText ? AnyShape(Rectangle()) : AnyShape(Capsule()))
             .onAppear {
                 if let id = currentSelectionID {
                     proxy.scrollTo(id, anchor: .center)
@@ -2146,6 +2165,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
 }
 
 private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIViewRepresentable where Item.ID: Hashable {
+    var style: ToolbarCategoryStripStyle = .capsule
     let preferredWidth: CGFloat
     let items: [Item]
     let selectionID: Item.ID?
@@ -2200,6 +2220,7 @@ private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIVi
         transaction: Transaction
     ) {
         let model = coordinator.renderModel
+        if model.style != style { model.style = style }
         model.titleProvider = titleProvider
         model.badgeProvider = badgeProvider
         model.onSelect = onSelect
@@ -2529,6 +2550,12 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     /// height delta, which must not flip it straight back.
     public private(set) var isTitleCollapsed: Bool = false
 
+    /// Title state latched on resign-active (build27): background
+    /// return makes scroll views report a transient 0 offset, which
+    /// expanded the title and it never re-collapsed.
+    @ObservationIgnored
+    private var titleCollapsedBeforeBackground: Bool?
+
     /// Latched overlay bottom (global Y) for the current form. The feed
     /// pager extends to the screen top so content scrolls under the
     /// transparent title zone (build23, home口径); the opening spacer
@@ -2588,6 +2615,26 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         self.stripHeight = initialStripHeight
         self.autoExpandWheelOnScroll = autoExpand
         self.isWheelEdgeMinimized = !autoExpand
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.titleCollapsedBeforeBackground = self?.isTitleCollapsed }
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let saved = self.titleCollapsedBeforeBackground else { return }
+                self.titleCollapsedBeforeBackground = nil
+                if saved && !self.isTitleCollapsed {
+                    withAnimation(.easeInOut(duration: 0.38)) {
+                        self.isTitleCollapsed = true
+                    }
+                }
+            }
+        }
     }
 
     public func activateInitialTab(_ tab: TabKey, replacingPlaceholder: Bool = false) {
@@ -2765,7 +2812,7 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         } else {
             return
         }
-        withAnimation(.snappy(duration: 0.22)) {
+        withAnimation(.easeInOut(duration: 0.38)) {
             isTitleCollapsed = next
         }
     }

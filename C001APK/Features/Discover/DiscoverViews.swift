@@ -3688,39 +3688,41 @@ public struct PageFeedView: View {
                 }
             }
             .clipped() // outer clip: adjacent pager page must not leak
-            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            // Top unify (build27, icon-row pages like 值得看 were still
+            // original): content extends to screen top under gradient
+            // frost, sub-tab strip floats as glass capsule like home.
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
+            .overlay(alignment: .top) {
+                if !subTabs.isEmpty {
+                    ToolbarCategoryStrip(
+                        items: subTabs,
+                        selection: activeTab,
+                        titleProvider: \.title,
+                        maxWidth: max(120, usableWidth - 32),
+                        onSelect: { item in
+                            pagerAligner.clear()
+                            withAnimation(.snappy(duration: 0.24)) {
+                                selectedTabID = item.id
+                            }
+                        },
+                        onReselect: { item in
+                            withAnimation(.snappy) {
+                                proxy.scrollTo("page-top-\(item.id)", anchor: .top)
+                            }
+                        }
+                    )
+                    .frame(height: 38, alignment: .leading)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.top, 52)
+                }
+            }
             .c001PageBackground()
-            .navigationTitle(subTabs.isEmpty ? title : "")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .c001NativeTopBar()
             .c001MinimalBackButton(isActive: !subTabs.isEmpty)
             .animation(.snappy(duration: 0.24), value: subTabs.isEmpty)
             .toolbar {
-                if !subTabs.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        ToolbarCategoryStrip(
-                            items: subTabs,
-                            selection: activeTab,
-                            titleProvider: \.title,
-                            budget: ToolbarStripBudget(
-                                hasBackButton: true,
-                                trailingIconCount: currentSortOptions.isEmpty ? 1 : 2
-                            ),
-                            onSelect: { item in
-                                pagerAligner.clear()
-                                withAnimation(.snappy(duration: 0.24)) {
-                                    selectedTabID = item.id
-                                }
-                            },
-                            onReselect: { item in
-                                withAnimation(.snappy) {
-                                    proxy.scrollTo("page-top-\(item.id)", anchor: .top)
-                                }
-                            }
-                        )
-                        .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .leading)))
-                    }
-                }
-
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         appState.push(.scopedSearch(
@@ -3864,7 +3866,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: 10).id("page-top-\(tabID)")
+                        Color.clear.frame(height: subTabs.isEmpty ? 10 : 104).id("page-top-\(tabID)")
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)

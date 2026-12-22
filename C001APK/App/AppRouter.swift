@@ -162,6 +162,15 @@ public extension View {
             .padding(.trailing, margin)
     }
 
+    /// Explicit top gradient frost overlay, one口径 home + secondary
+    /// (build27): full window width incl. Duo right rail, tint follows
+    /// appearance (black night / white day), content frosts under it.
+    func c001TopGradientFrost(height: CGFloat) -> some View {
+        overlay(alignment: .top) {
+            C001TopGradientFrost(height: height)
+        }
+    }
+
     func c001NativeTopBar() -> some View {
         // Gradient frosted glass at the top (system soft scroll edge),
         // content showing through; no nav-bar background band (build23).
@@ -172,6 +181,9 @@ public extension View {
             // portrait (build24 regression report).
             .scrollEdgeEffectHidden(true, for: .bottom)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // All scroll pages get the top gradient frost (user定版
+            // build27), one central口径 instead of per-page layers.
+            .c001TopGradientFrost(height: 170)
     }
 
     /// Secondary-page title, one口径 for topic/product/collection/user:
@@ -179,8 +191,12 @@ public extension View {
     /// threshold the title shrinks away entirely (empty inline title,
     /// user定版 build25) and only the floating category strip stays.
     func c001CollapsingTitle(_ title: String, collapsed: Bool) -> some View {
+        // Shrink + fade, not instant vanish (build27): animating the
+        // collapsed flag lets the system large title scale down into
+        // the inline slot while its text fades out.
         navigationTitle(collapsed ? "" : title)
             .navigationBarTitleDisplayMode(collapsed ? .inline : .large)
+            .animation(.easeInOut(duration: 0.38), value: collapsed)
     }
 
     /// Single-column readable width: the Duo inner-portrait usable width.
@@ -1358,5 +1374,28 @@ public enum ComposeMode: Identifiable, Sendable {
         case let .replyToFeed(id, _): return "replyFeed-\(id)"
         case let .replyToComment(id, _): return "replyComment-\(id)"
         }
+    }
+}
+
+
+public struct C001TopGradientFrost: View {
+    public let height: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+    public init(height: CGFloat) { self.height = height }
+    public var body: some View {
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .overlay(colorScheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.35))
+            .mask(
+                LinearGradient(
+                    colors: [.black, .black.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .ignoresSafeArea(.container, edges: [.top, .trailing])
+            .allowsHitTesting(false)
     }
 }
