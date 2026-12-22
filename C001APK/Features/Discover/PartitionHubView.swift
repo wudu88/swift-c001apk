@@ -83,11 +83,16 @@ public struct PartitionHubView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    /// Grid width single truth: usable minus home margins (left 20 + right
-    /// 12), capped for wide/portrait wall size. Outer: 382-32=350.
+    /// Grid width single truth: usable minus card margins (outer
+    /// 10/4 -> 368, build34). Landscape cap follows the 750 content
+    /// width; the one-page height unit still governs, so the wall
+    /// stays one screen. Portrait cap 500 unchanged.
     private var partitionGridWidth: CGFloat {
-        let cap: CGFloat = layoutForm == .wide ? 380 : 500
-        return usableWidth > 0 ? min(cap, max(260, usableWidth - 32)) : cap
+        let cap: CGFloat = layoutForm == .wide ? 750 : 500
+        guard usableWidth > 0 else { return cap }
+        let margins = C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            + C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+        return min(cap, max(260, usableWidth - margins))
     }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
@@ -260,7 +265,7 @@ public struct PartitionHubView: View {
         // outer screen, pushing the right edge under the rail. Content
         // margin trailing = full rail inset restores usable centering
         // in all forms; scrollbar stays at the screen edge.
-        .contentMargins(.trailing, railInset > 0 ? trailingSafeInset : 0, for: .scrollContent)
+        .contentMargins(.trailing, railInset > 0 ? trailingSafeInset - (C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) : 0, for: .scrollContent) // outer 10/4: centerline +3 (build34)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollBounceBehavior(.basedOnSize)

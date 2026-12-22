@@ -147,19 +147,18 @@ public extension View {
     }
 
     /// Top info/user card on secondary pages: same column as the post
-    /// cards below (637 centered landscape, 368 outer, 637 inner
+    /// cards below (750 centered landscape, 368 outer, 637 inner
     /// portrait). The overlay strip stays full usable width; only the
     /// header card is columned (build23: header spanned full width).
     func c001HeaderCardColumn(usableWidth: CGFloat, trailingInset: CGFloat) -> some View {
         // Overlay itself sits inside the safe area (only the pager
-        // ignores the trailing inset), so symmetric column margins:
-        // landscape 115/115 -> 637, outer 7/7 -> 368, portrait 16/16
-        // -> 637. Adding the rail inset again double-deducted it and
-        // left the header card narrower than the cards below (build24
-        // screenshot: header right edge short of the post column).
-        let margin = C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingInset)
-        return padding(.leading, margin)
-            .padding(.trailing, margin)
+        // ignores the trailing inset), so column margins directly:
+        // landscape 58.5/58.5 -> 750, outer 10/4 -> 368 (build34),
+        // portrait 16/16 -> 637. Adding the rail inset again
+        // double-deducted it and left the header card narrower than
+        // the cards below (build24 screenshot).
+        return padding(.leading, C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset))
+            .padding(.trailing, C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset))
     }
 
     /// Explicit top gradient frost overlay, one口径 home + secondary
@@ -210,11 +209,19 @@ public extension View {
             .animation(.easeInOut(duration: 0.38), value: collapsed)
     }
 
-    /// Single-column readable width: the Duo inner-portrait usable width.
-    /// Landscape uses the same column width as inner portrait (user定版),
-    /// centered; outer screen (382 usable) is below the cap and unchanged.
-    func c001ReadableWidth(_ maxWidth: CGFloat = C001LayoutForm.readableColumnWidth) -> some View {
-        frame(maxWidth: maxWidth, maxHeight: .infinity)
+    /// Single-column readable width, centered. Nil = the form column
+    /// (landscape card 750, inner portrait 637, outer below cap).
+    func c001ReadableWidth(_ maxWidth: CGFloat? = nil) -> some View {
+        modifier(C001ReadableWidthModifier(maxWidth: maxWidth))
+    }
+}
+
+private struct C001ReadableWidthModifier: ViewModifier {
+    let maxWidth: CGFloat?
+    @Environment(\.c001UsableWidth) private var usableWidth
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: maxWidth ?? C001LayoutForm.columnWidth(usableWidth: usableWidth), maxHeight: .infinity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 }
@@ -227,8 +234,25 @@ public enum C001LayoutForm: String, Sendable {
     case regular
     case wide
 
-    /// Inner-portrait usable width; the one column-width truth for all forms.
+    /// Inner-portrait usable width. Card rows inset 12pt inside the
+    /// content pads, so portrait card = 669 - 32 = 637.
     public static let readableColumnWidth: CGFloat = 669
+
+    /// Wide/landscape column (build34, user定版 matching official):
+    /// landscape card 750 centered in the 867 usable width, so the
+    /// column is 750 + 32 = 782 and card margins are 58.5/58.5.
+    /// Portrait and outer forms keep the 669 column truth above.
+    public static let wideReadableColumnWidth: CGFloat = 782
+
+    public static func columnWidth(usableWidth: CGFloat) -> CGFloat {
+        C001LayoutForm(usableWidth: usableWidth) == .wide
+            ? wideReadableColumnWidth
+            : readableColumnWidth
+    }
+
+    public static func columnExtra(usableWidth: CGFloat) -> CGFloat {
+        max(0, (usableWidth - columnWidth(usableWidth: usableWidth)) / 2)
+    }
 
     /// Content trailing avoidance for the Duo right rail: full rail inset
     /// minus 5pt (user: default right safe-area gap a touch too wide,
@@ -238,41 +262,48 @@ public enum C001LayoutForm: String, Sendable {
         trailingInset >= 60 ? trailingInset - 5 : 0
     }
 
-    /// Leading content pad so card left margin equals right margin and
-    /// inner portrait/landscape card width is identical (637):
-    /// margins 16/16 inner (+columnExtra landscape), 7/7 outer rail form.
-    /// Card rows carry 12pt horizontal padding.
+    /// Card left-edge margin: landscape 58.5 (card 750), inner
+    /// portrait 16 (637), outer rail form 10 (build34 user定版).
+    public static func contentLeadingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let extra = columnExtra(usableWidth: usableWidth)
+        return extra > 0 ? 16 + extra : (railAvoidance(trailingInset: trailingInset) > 0 ? 10 : 16)
+    }
+
+    /// Card right-edge margin from the usable-area right edge:
+    /// landscape 58.5, inner portrait 16, outer rail form 4.
+    public static func contentTrailingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let extra = columnExtra(usableWidth: usableWidth)
+        return extra > 0 ? 16 + extra : (railAvoidance(trailingInset: trailingInset) > 0 ? 4 : 16)
+    }
+
+    /// Leading scroll-content pad: card rows inset 12pt inside it, so
+    /// pad = card margin - 12 (landscape 46.5, portrait 4, outer -2).
     public static func leadingContentPad(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
-        return extra + 4 - (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0 ? 9 : 0)
+        contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
-    /// Top title/capsule strip: full usable width avoiding the right
-    /// rail (user定版 build22), NOT the 637 card column. Margin 7 on the
-    /// outer screen, 16 elsewhere; card column unchanged.
-    /// Content-column left margin (card left edge): landscape 115,
-    /// inner portrait 16, outer rail form 7. Capsule glass hugs its
-    /// content and aligns its left edge here (user定版 build23,
-    /// overriding the build22 full-width strip).
-    public static func contentColumnMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
-        return extra > 0 ? 16 + extra : (railAvoidance(trailingInset: trailingInset) > 0 ? 7 : 16)
-    }
-
+    /// Top title/capsule strip margins: full usable width avoiding the
+    /// right rail, same left/right as the card column (outer 10/4,
+    /// elsewhere 16/16); glass hugs content, centered between them.
     public static func stripLeadingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
-        return (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0) ? 7 : 16
+        (columnExtra(usableWidth: usableWidth) == 0 && railAvoidance(trailingInset: trailingInset) > 0) ? 10 : 16
+    }
+
+    public static func stripTrailingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        (columnExtra(usableWidth: usableWidth) == 0 && railAvoidance(trailingInset: trailingInset) > 0) ? 4 : 16
     }
 
     public static func stripWidth(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        max(120, usableWidth - 2 * stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset))
+        max(120, usableWidth
+            - stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset)
+            - stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset))
     }
 
+    /// Trailing scroll-content pad measured from the window right edge
+    /// (scroll frame extends under the rail): rail inset + card right
+    /// margin - 12 row inset (landscape 130.5, portrait 4, outer 76).
     public static func trailingContentPad(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
-        if extra > 0 { return extra + trailingInset + 4 }
-        let rail = railAvoidance(trailingInset: trailingInset)
-        return rail > 0 ? rail : 4
+        trailingInset + contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
     public init(usableWidth: CGFloat) {
@@ -305,14 +336,14 @@ public struct C001RailListExpansion: ViewModifier {
         self.columnExtra = columnExtra
     }
     public func body(content: Content) -> some View {
-        // Section edges = post-card column edges in every form (build22):
-        // landscape section was 646 wide (x115..761) vs card 637
-        // (115..752) — 我的页横屏错位. Trailing margin is measured from
+        // Section edges = post-card column edges in every form (build22);
+        // landscape card is 750 centered (build34). Trailing margin is
+        // measured from
         // the window edge because the list ignores the trailing safe area.
         content
             .ignoresSafeArea(.container, edges: .trailing)
-            .contentMargins(.leading, columnExtra > 0 ? 16 + columnExtra : (railInset > 0 ? 7 : 16), for: .scrollContent)
-            .contentMargins(.trailing, columnExtra > 0 ? railInset + 21 + columnExtra : (railInset > 0 ? railInset + 12 : 16), for: .scrollContent)
+            .contentMargins(.leading, columnExtra > 0 ? 16 + columnExtra : (railInset > 0 ? 10 : 16), for: .scrollContent)
+            .contentMargins(.trailing, columnExtra > 0 ? railInset + 21 + columnExtra : (railInset > 0 ? railInset + 9 : 16), for: .scrollContent) // outer section right margin 4 (build34)
             // Indicator at the screen right edge, not inset by the
             // content margins above (我的页滚动条位置不对).
             .contentMargins(.trailing, 0, for: .scrollIndicators)
@@ -336,7 +367,7 @@ public struct C001RailScrollExpansion: ViewModifier {
     public func body(content: Content) -> some View {
         // Full-window scroll frame (indicator at screen right edge) with
         // the home content pads as scroll-content margins, so cards land
-        // on the same 637 column in every form (build24: trailing-only
+        // on the same column in every form (build24: trailing-only
         // rail margin left secondary cards wider than home cards).
         // Card rows carry 12pt horizontal padding inside these pads.
         let leading = columnPads && usableWidth > 0

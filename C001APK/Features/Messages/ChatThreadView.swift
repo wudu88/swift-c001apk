@@ -502,6 +502,8 @@ public struct ChatThreadView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @State private var chatSeed = UUID().uuidString
     @State private var viewModel: ChatThreadViewModel
     @State private var draftText = ""
@@ -594,7 +596,8 @@ public struct ChatThreadView: View {
                         .frame(height: 12)
                         .id(bottomAnchorID)
                 }
-                .padding(.horizontal, 16) // 669 cap - 32 = 637 column (build24)
+                .padding(.leading, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 10 : 16)
+                .padding(.trailing, C001LayoutForm(usableWidth: usableWidth) == .compact && trailingSafeInset >= 60 ? 4 : 16) // inside column cap: outer 10/4, else 16/16 (build34)
                 .padding(.top, 10)
                 .frame(maxWidth: .infinity, alignment: .top)
             }

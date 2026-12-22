@@ -1459,7 +1459,7 @@ public struct CategoryWheelDock<Item: Identifiable & Hashable>: View where Item.
 public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.ID: Hashable {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
-    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
+    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
     public let items: [Item]
     public let selection: Item?
     public let titleProvider: (Item) -> String
@@ -1485,7 +1485,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
     /// (user定版 build23, same as home).
     @State private var measuredContentWidth: CGFloat = 0
     private var glassWidth: CGFloat {
-        let cap = max(120, usableWidth - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4) // centered symmetric margins (build24); -4 glass side margins (build33)
+        let cap = max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4) // strip margins outer 10/4 (build34); -4 glass side margins (build33)
         return measuredContentWidth > 0 ? min(measuredContentWidth, cap) : cap
     }
 
@@ -1543,10 +1543,12 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .c001CapsuleGlass() // dark-tinted at night (build29)
-                // Centered on the content column centerline (build24);
-                // frame is the usable width even when the overlay
-                // parent spans the full window incl. the rail.
+                // Centered between the strip margins (outer 10/4
+                // shifts the centerline 3pt right, build34); frame is
+                // the usable width even when the overlay parent spans
+                // the full window incl. the rail.
                 .frame(width: usableWidth, alignment: .center)
+                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
                 .onChange(of: selection?.id) { _, newID in
                     if let newID {
                         withAnimation(.snappy(duration: 0.24)) {

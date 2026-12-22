@@ -9,7 +9,7 @@ public struct HomeView: View {
     @Environment(\.c001UsableWidth) private var usableWidth
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 669 column centered in usable area via symmetric extra padding.
-    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
+    private var columnExtra: CGFloat { C001LayoutForm.columnExtra(usableWidth: usableWidth) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
 
@@ -21,11 +21,10 @@ public struct HomeView: View {
     /// itself hugs the capsule total length, left-aligned to the
     /// content column (user定版 build23).
     private var capsuleGlassWidth: CGFloat {
-        // Centered on the content column (user定版 build24): glass hugs
-        // the capsule total length, capped so left/right keep only the
-        // initial safety margin (16 inner/landscape, 7 outer), symmetric.
-        max(120, usableWidth
-            - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+        // Centered between the strip margins (user定版 build24/34):
+        // glass hugs the capsule total length, capped at usable minus
+        // strip margins (16/16 inner/landscape, 10/4 outer).
+        max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
@@ -155,9 +154,11 @@ public struct HomeView: View {
                     }
                 }
                 .animation(.snappy(duration: 0.24), value: showsSecondRow)
-                // Centered on the content column centerline; first
-                // capsule flush with the glass left edge (build24).
+                // Centered between the strip margins (outer 10/4
+                // shifts 3pt right, build34); first capsule flush
+                // with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
+                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
                 .padding(.top, 6)
             }
             .c001PageBackground()
@@ -842,8 +843,11 @@ public struct HomeView: View {
             .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
             .overlay(alignment: .topLeading) {
                 if tab == .topic {
+                    // Tab text 20pt from the screen edge (build34):
+                    // 7 leading + 4 row padding + 3 accent bar + 6
+                    // spacing = text at x20 in every form.
                     topicVerticalTabs
-                        .padding(.leading, contentLeadingPad)
+                        .padding(.leading, 7)
                 }
             }
         }

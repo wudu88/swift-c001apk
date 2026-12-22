@@ -22,7 +22,7 @@ public struct RootTabView: View {
     @State private var showProbeExport = false
     @State private var showBackToTop = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true
+    private static let probeEnabled = false // formal build34: probe off, code retained
 
     public init() {}
 
@@ -155,11 +155,11 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build28-probe")
+                        Text("build34-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
-                        Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
-                        Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
+                        Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
+                        Text("card \(Int(usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
                         Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
                         Text("capsule glass L\(fmt(C001ProbeStore.shared.capsule.glass.minX)) R\(fmt(C001ProbeStore.shared.capsule.glass.maxX)) card L\(fmt(C001ProbeStore.shared.capsule.card.minX)) R\(fmt(C001ProbeStore.shared.capsule.card.maxX)) dL\(fmt(C001ProbeStore.shared.capsule.glass.minX - C001ProbeStore.shared.capsule.card.minX)) dR\(fmt(C001ProbeStore.shared.capsule.glass.maxX - C001ProbeStore.shared.capsule.card.maxX))")
                         }
@@ -227,7 +227,8 @@ public struct RootTabView: View {
                 // Above the detail vertical action column with the
                 // same 10pt spacing as between its buttons (build33):
                 // column = bottom 12 + 4*48 + 3*10 = 234 top, +10 gap.
-                .padding(.bottom, 244)
+                // Outer screen (build34): down just above the tab bar.
+                .padding(.bottom, layoutForm == .compact && trailingSafeInset >= 60 ? 76 : 244)
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
@@ -290,7 +291,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build28-probe 胶囊探针",
+            "都安 build34-probe 胶囊探针",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
@@ -306,7 +307,7 @@ public struct RootTabView: View {
             "note: 在首页信息流页（非关注页）静止时导出；胶囊全宽避右栏（不与卡列同宽），diff 仅供参考；首胶囊左-玻璃左应为 0。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build28-capsule-probe.txt")
+            .appendingPathComponent("duan-build34-capsule-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -588,9 +589,9 @@ public struct AppRouteDestinationView: View {
         }
         }
         // Messages and feed detail handle their own full-width scroll frame
-        // + 669 column centering; capping here shrank the frame and pulled
+        // + column centering; capping here shrank the frame and pulled
         // the scrollbar in from the screen edge.
-        .c001ReadableWidth(route.handlesOwnScrollWidth ? .infinity : C001LayoutForm.readableColumnWidth)
+        .c001ReadableWidth(route.handlesOwnScrollWidth ? .infinity : nil)
     }
 }
 
@@ -602,7 +603,8 @@ private extension AppRoute {
              .event, .page, .history, .favorites, .localFollowList,
              .myRecentVisits, .myLikes, .myReplies, .followFeed, .partitionHub:
             // Full-window scroll frame + home content pads inside each
-            // view (637 column); the 669 cap frame fought the trailing
+            // view (750 landscape / 637 portrait card); the cap frame
+            // fought the trailing
             // safe-area expansion and cards came out wider (build24).
             return true
         default:

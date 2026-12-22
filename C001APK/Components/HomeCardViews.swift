@@ -175,7 +175,7 @@ struct BannerCarouselView: View {
             // edge aligns with the card below; inner forms unchanged
             // (user: inner already aligned).
             let isOuterRailForm = usableWidth > 0
-                && usableWidth < C001LayoutForm.readableColumnWidth
+                && usableWidth < C001LayoutForm.columnWidth(usableWidth: usableWidth)
                 && C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) > 0
             let leftInset: CGFloat = isOuterRailForm ? 7 : 16
             let rightInset: CGFloat = isOuterRailForm ? 15 : 16 // build32: outer stage +10pt wide, left edge stays x7
@@ -185,7 +185,7 @@ struct BannerCarouselView: View {
             // (compact 500) was above the outer usable width (382), so a stale
             // inner width passed the clamp and cropped the banner. Single truth:
             // clamp to the root-measured current usable width (readable column cap).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.readableColumnWidth) : C001LayoutForm.readableColumnWidth
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
             let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
@@ -397,7 +397,7 @@ struct BannerCarouselView: View {
                 // Returning from background after a fold: force re-measure from
                 // the current usable width instead of trusting the cached value.
                 if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, C001LayoutForm.readableColumnWidth)
+                    availableWidth = min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth))
                 }
             }
             .preference(
@@ -499,6 +499,7 @@ public struct IconLinksScrollView: View {
     public let links: [HomeIconLink]
     @Environment(AppState.self) private var appState
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var detectedRatios: [String: CGFloat] = [:]
@@ -530,15 +531,34 @@ public struct IconLinksScrollView: View {
         } else if !links.isEmpty {
             // Integer fit: first screen shows a whole number of icons with
             // equal end margins; spacing distributes the remainder.
-            let columnWidth = min(usableWidth > 0 ? usableWidth : 382, C001LayoutForm.readableColumnWidth)
-            let innerWidth = columnWidth - 32 - 20
-            let cellWidth = links.map { link -> CGFloat in
+            // Landscape (build34): exactly 8 whole icons on the first
+            // screen in both category rows; outer exactly 4 with no
+            // 5th peeking. Wide-logo cells shrink to fit the count.
+            // Inner width derives from the actual card width: outer
+            // card 368 is only 14 narrower than the 382 column, so
+            // column-32 undercounted by 18 and the 5th icon peeked.
+            let cardWidth = usableWidth > 0
+                ? usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+                : 368
+            let innerWidth = cardWidth - 20
+            let baseCellWidth = links.map { link -> CGFloat in
                 let ratio = aspectRatio(for: link)
                 let iconWidth = max(32, min(140, round(46 * ratio)))
                 return max(62, iconWidth) + 8
             }.max() ?? 70
+            let form = C001LayoutForm(usableWidth: usableWidth)
+            let targetCount: Int? = switch form {
+            case .compact: 4
+            case .wide: 8
+            case .regular: nil
+            }
+            let cellWidth = if let targetCount, links.count >= targetCount {
+                min(baseCellWidth, (innerWidth - 14 * CGFloat(targetCount - 1)) / CGFloat(targetCount))
+            } else {
+                baseCellWidth
+            }
             let fitCount = max(1, Int((innerWidth + 14) / (cellWidth + 14)))
-            let shownCount = min(fitCount, links.count)
+            let shownCount = targetCount.map { min($0, links.count) } ?? min(fitCount, links.count)
             let rowSpacing: CGFloat = shownCount > 1
                 ? max(8, (innerWidth - CGFloat(shownCount) * cellWidth) / CGFloat(shownCount - 1))
                 : 14
@@ -547,9 +567,9 @@ public struct IconLinksScrollView: View {
                     ForEach(links) { link in
                         let ratio = aspectRatio(for: link)
                         let iconHeight: CGFloat = 46
-                        let iconWidth: CGFloat = max(32, min(140, round(iconHeight * ratio)))
+                        let iconWidth: CGFloat = max(32, min(140, cellWidth - 8, round(iconHeight * ratio)))
                         let isNonSquareLogo = abs(ratio - 1.0) > 0.08
-                        let labelWidth: CGFloat = max(62, iconWidth)
+                        let labelWidth: CGFloat = min(cellWidth, max(62, iconWidth))
                         let sourceID = "iconlink-\(transitionSeed)-\(link.id)"
                         Button {
                             if !link.url.isEmpty {
@@ -689,7 +709,7 @@ struct ImageTextSectionsView: View {
             // (compact 500) was above the outer usable width (382), so a stale
             // inner width passed the clamp and cropped the banner. Single truth:
             // clamp to the root-measured current usable width (readable column cap).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.readableColumnWidth) : C001LayoutForm.readableColumnWidth
+            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
             let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
@@ -901,7 +921,7 @@ struct ImageTextSectionsView: View {
                 // Returning from background after a fold: force re-measure from
                 // the current usable width instead of trusting the cached value.
                 if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, C001LayoutForm.readableColumnWidth)
+                    availableWidth = min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth))
                 }
             }
             .preference(
