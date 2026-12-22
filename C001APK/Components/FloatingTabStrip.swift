@@ -1966,7 +1966,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                         } label: {
                             HStack(spacing: 4) {
                                 Text(model.titleProvider(item))
-                                    .font(.callout.weight(isSelected ? .semibold : .medium))
+                                    .font(.callout.weight(isSelected ? .bold : .medium))
                                     .foregroundStyle(isSelected ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
                                     .lineLimit(1)
                                     .fixedSize()
@@ -1982,13 +1982,8 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                             }
                             .padding(.horizontal, 12)
                             .frame(height: 36)
-                            .background {
-                                if isSelected {
-                                    Capsule()
-                                        .fill(Color.primary.opacity(0.12))
-                                        .matchedGeometryEffect(id: "toolbar-cat-pill", in: pillNamespace)
-                                }
-                            }
+                            // Pure floating text: no selected pill/background
+                            // block; selection reads from color + weight only.
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
