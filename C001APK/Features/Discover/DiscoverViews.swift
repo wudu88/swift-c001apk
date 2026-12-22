@@ -45,6 +45,8 @@ public struct TopicDetailView: View {
     public let tag: String
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
     @State private var activeTabID = "lastupdate_desc"
     @State private var scrolledTabID: String? = "lastupdate_desc"
@@ -153,7 +155,8 @@ public struct TopicDetailView: View {
                                                 Color.clear
                                             }
                                         }
-                                        .containerRelativeFrame(.horizontal)
+                                        .padding(.trailing, railInset)
+                                    .containerRelativeFrame(.horizontal)
                                         .frame(maxHeight: .infinity)
                                         .id(tabItem.id)
                                     }
@@ -163,6 +166,7 @@ public struct TopicDetailView: View {
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
                             .clipped() // adjacent pager page must not leak outside the centered column
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -746,6 +750,8 @@ public struct ProductDetailView: View {
     public let initialTitle: String?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
     @State private var apiTabs: [HomeSection] = []
     @State private var activeTabID = "all_product_feeds"
@@ -881,6 +887,7 @@ public struct ProductDetailView: View {
                                                 Color.clear
                                             }
                                         }
+                                        .padding(.trailing, railInset)
                                         .containerRelativeFrame(.horizontal)
                                         .frame(maxHeight: .infinity)
                                         .id(chip.id)
@@ -891,6 +898,7 @@ public struct ProductDetailView: View {
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
                             .clipped() // adjacent pager page must not leak outside the centered column
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -1683,6 +1691,8 @@ public struct AppDetailView: View {
     public let initialTitle: String?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var app: AppItem?
@@ -1834,6 +1844,7 @@ public struct AppDetailView: View {
                 await reload()
             }
             .scrollClipDisabled()
+            .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
             .navigationTitle(app?.title.isEmpty == false ? app!.title : (initialTitle ?? ""))
             .navigationBarTitleDisplayMode(.inline)
@@ -2064,6 +2075,8 @@ public struct DyhDetailView: View {
     public let initialTitle: String?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var dyh: DyhItem?
     @State private var rows: [HomeFeedRow] = []
     @State private var hasLoaded = false
@@ -2153,6 +2166,7 @@ public struct DyhDetailView: View {
                 await reload()
             }
             .scrollClipDisabled()
+            .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
             .navigationTitle(dyh?.title.isEmpty == false ? dyh!.title : (initialTitle ?? ""))
             .navigationBarTitleDisplayMode(.inline)
@@ -2426,6 +2440,8 @@ public struct CollectionDetailView: View {
     public let initialTitle: String?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
     @State private var serverTabs: [CollectionDynamicTab] = []
     @State private var rowsByTab: [String: [HomeFeedRow]] = [:]
@@ -2693,6 +2709,7 @@ public struct CollectionDetailView: View {
                                     await loadTab(tab, force: true)
                                 }
                             }
+                            .padding(.trailing, railInset)
                             .containerRelativeFrame(.horizontal)
                             .frame(maxHeight: .infinity)
                             .id(tab.id)
@@ -2704,6 +2721,7 @@ public struct CollectionDetailView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledTabID)
                 .clipped() // adjacent pager page must not leak outside the centered column
+                .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -3109,6 +3127,8 @@ public struct AlbumDetailView: View {
     public let initialTitle: String?
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var album: AlbumItem?
     @State private var apps: [AppItem] = []
     @State private var feedRows: [HomeFeedRow] = []
@@ -3216,6 +3236,7 @@ public struct AlbumDetailView: View {
         .refreshable {
             await loadInitial()
         }
+        .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
         .navigationTitle(album?.title.isEmpty == false ? album!.title : (initialTitle ?? "应用集"))
         .navigationBarTitleDisplayMode(.inline)

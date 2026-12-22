@@ -9,6 +9,8 @@ public struct FeedDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var viewModel: FeedDetailViewModel
     @State private var detailSeed = UUID().uuidString
     @State private var selectedReplyForThread: ReplyItem?
@@ -58,6 +60,7 @@ public struct FeedDetailView: View {
         mainContent
             .navigationTitle(viewModel.feed.map { $0.username.isEmpty ? "匿名酷友" : $0.username } ?? "")
             .navigationBarTitleDisplayMode(.inline)
+            .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
         .toolbar {
             if let feed = viewModel.feed {

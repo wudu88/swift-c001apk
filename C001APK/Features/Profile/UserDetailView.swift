@@ -167,9 +167,10 @@ public struct UserDetailView: View {
                     coordinator: headerScroll,
                     hasHeader: true
                 ) {
+                    // Overlay already lives inside the safe area; adding
+                    // rail padding again shrank the card by 79pt vs feed cards.
                     headerCard
                         .padding(.top, 8)
-                        .padding(.trailing, railInset)
                 } tabStrip: {
                     TopCategoryStrip(
                         items: visibleUserTabs,
@@ -185,7 +186,6 @@ public struct UserDetailView: View {
                             }
                         }
                     )
-                    .padding(.trailing, railInset)
                 }
             }
             .c001PageBackground()

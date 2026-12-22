@@ -219,6 +219,23 @@ public struct C001RailListExpansion: ViewModifier {
     }
 }
 
+/// Secondary single-scroll pages: scroll view full window width so the
+/// scrollbar sits at the screen right edge; content margins keep the
+/// content column at usable width (home口径).
+public struct C001RailScrollExpansion: ViewModifier {
+    public let railInset: CGFloat
+    public init(railInset: CGFloat) { self.railInset = railInset }
+    public func body(content: Content) -> some View {
+        if railInset > 0 {
+            content
+                .ignoresSafeArea(.container, edges: .trailing)
+                .contentMargins(.trailing, railInset, for: .scrollContent)
+        } else {
+            content
+        }
+    }
+}
+
 private struct C001TrailingSafeInsetKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
