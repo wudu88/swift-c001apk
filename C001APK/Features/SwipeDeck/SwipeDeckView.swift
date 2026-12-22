@@ -67,15 +67,18 @@ public struct SwipeDeckView: View {
                 ContentUnavailableView("正在准备推荐卡片", systemImage: "rectangle.stack")
             } else {
                 GeometryReader { geo in
-                    // Discover deck is fullscreen (build36 user定版):
-                    // no readable column width. Landscape card takes
-                    // the full usable width minus 16/16 margins
-                    // (867 -> 835). The old hard cap 404 inside the
-                    // 782 column sat at left ~270, the landscape
-                    // width abnormality. Other forms keep 404 cap.
-                    let cardWidth = layoutForm == .wide
-                        ? max(geo.size.width - 32, 272)
-                        : min(max(geo.size.width - 42, 272), 404)
+                    // Discover deck card width (build37): landscape
+                    // full-width 835 left the side cards barely
+                    // peeking; cap 640 keeps symmetric margins
+                    // ((867-640)/2 = 113.5 each side) so both side
+                    // cards show. Portrait cap 404 left 132pt margins
+                    // each side; cap 540 leaves ~64. Outer unchanged
+                    // (382-42 = 340 under the 404 cap).
+                    let cardWidth: CGFloat = switch layoutForm {
+                    case .wide: min(max(geo.size.width - 32, 272), 640)
+                    case .regular: min(max(geo.size.width - 42, 272), 540)
+                    case .compact: min(max(geo.size.width - 42, 272), 404)
+                    }
                     let cardHeight = min(max(geo.size.height - 28, 430), max(450, geo.size.height * 0.90))
                     let mediaHeight = min(floor(cardHeight * 0.75), max(240, cardHeight - 136))
                     let maxIdx = max(0, viewModel.cards.count - 1)
@@ -230,23 +233,33 @@ public struct SwipeDeckView: View {
             }
 
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if viewModel.currentIndex > 0 {
-                    Button {
-                        stepDeck(by: -1)
-                    } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                    }
-                    .accessibilityLabel("上一条")
+                // Fixed slot (build37): the previous-card button used
+                // to appear only after the first swipe, shifting the
+                // shuffle button's position in the Duo outer rail.
+                // Always reserve the slot; hidden+disabled on card 0.
+                Button {
+                    stepDeck(by: -1)
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
                 }
+                .disabled(viewModel.currentIndex == 0)
+                .opacity(viewModel.currentIndex > 0 ? 1 : 0)
+                .accessibilityLabel("上一条")
+                .accessibilityHidden(viewModel.currentIndex == 0)
 
                 Button {
                     Task { await reloadDeck(force: true) }
                 } label: {
-                    if viewModel.isLoading || viewModel.isLoadingMore {
-                        ProgressView()
-                    } else {
-                        Image(systemName: "shuffle")
+                    // Fixed label size so the loading spinner does
+                    // not move the button either (build37).
+                    ZStack {
+                        if viewModel.isLoading || viewModel.isLoadingMore {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "shuffle")
+                        }
                     }
+                    .frame(width: 22, height: 22)
                 }
                 .accessibilityLabel("换一批")
             }

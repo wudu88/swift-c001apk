@@ -1526,6 +1526,7 @@ public struct UserRepliesListView: View {
     }
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var activeTab: ReplyBoxTab = .sent
@@ -1554,6 +1555,7 @@ public struct UserRepliesListView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledTab)
         .clipped()
+        .id(layoutForm) // form switch rebuilds pager (build37)
         .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .c001PageBackground()
         .navigationTitle("")

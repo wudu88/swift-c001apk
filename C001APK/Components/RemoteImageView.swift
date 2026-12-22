@@ -146,9 +146,15 @@ public struct AvatarView: View {
                             .foregroundStyle(fallbackTint)
                     }
             } else {
-                // Use a unified 240px decode target across all avatar sizes (28pt..64pt) so navigating
-                // from feed rows, comments, or chat bubbles into UserDetailView always hits NSCache synchronously.
-                RemoteImageView(url: url, maxPixelSize: 240)
+                // Circular placeholder behind the remote image (build37):
+                // while loading, the placeholder itself is a circle, never
+                // a square frame flashing before the image arrives.
+                ZStack {
+                    Circle().fill(Color(.secondarySystemFill))
+                    // Use a unified 240px decode target across all avatar sizes (28pt..64pt) so navigating
+                    // from feed rows, comments, or chat bubbles into UserDetailView always hits NSCache synchronously.
+                    RemoteImageView(url: url, maxPixelSize: 240)
+                }
             }
         }
         .frame(width: size, height: size)

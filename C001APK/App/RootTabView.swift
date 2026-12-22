@@ -5,6 +5,7 @@ import UIKit
 public struct RootTabView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     @Namespace private var appZoomNamespace
     @State private var startupRelease: AppReleaseInfo?
     @State private var showStartupUpdateAlert = false
@@ -46,12 +47,30 @@ public struct RootTabView: View {
                 .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
                 ForEach(visibleTabs, id: \.rawValue) { tab in
-                    Tab(
-                        tab.title,
-                        systemImage: tab.systemImage,
-                        value: tab
-                    ) {
-                        tabNavigationStack(for: tab, state: $state)
+                    // Independent button (build37): the chosen tab
+                    // (search OR publish) gets the system .search
+                    // role, which the tab bar renders separated from
+                    // the other five as its own floating button.
+                    // Appending it as a plain 6th Tab (build36) left
+                    // it joined in the bar, so the setting looked
+                    // ineffective.
+                    if tab == appState.settings.rootTabIndependentButton.tab {
+                        Tab(
+                            tab.title,
+                            systemImage: tab.systemImage,
+                            value: tab,
+                            role: .search
+                        ) {
+                            tabNavigationStack(for: tab, state: $state)
+                        }
+                    } else {
+                        Tab(
+                            tab.title,
+                            systemImage: tab.systemImage,
+                            value: tab
+                        ) {
+                            tabNavigationStack(for: tab, state: $state)
+                        }
                     }
                 }
             }
@@ -124,21 +143,35 @@ public struct RootTabView: View {
             // layout form and rebuilt the home pager (scroll position
             // lost, build35). Real form switches change usable width.
             guard rootGeo.usableWidth > 0 else { return }
+            // Ignore geometry while backgrounded/inactive (build37):
+            // transient sizes there flipped the form and rebuilt
+            // pagers, flashing on foreground return.
+            guard scenePhase == .active else { return }
             let widthChanged = abs(rootGeo.usableWidth - usableWidth) > 0.5
             let form = C001LayoutForm(usableWidth: rootGeo.usableWidth)
-            if form != layoutForm {
-                layoutForm = form
+            let applyGeometry = {
+                if form != layoutForm {
+                    layoutForm = form
+                }
+                if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5,
+                   widthChanged || rootGeo.trailingInset > 0 || trailingSafeInset < 60 {
+                    trailingSafeInset = rootGeo.trailingInset
+                }
+                if abs(rootGeo.topInset - topSafeInset) > 0.5,
+                   widthChanged || rootGeo.topInset > 0 || topSafeInset < 60 {
+                    topSafeInset = rootGeo.topInset
+                }
+                if widthChanged {
+                    usableWidth = rootGeo.usableWidth
+                }
             }
-            if abs(rootGeo.trailingInset - trailingSafeInset) > 0.5,
-               widthChanged || rootGeo.trailingInset > 0 || trailingSafeInset < 60 {
-                trailingSafeInset = rootGeo.trailingInset
-            }
-            if abs(rootGeo.topInset - topSafeInset) > 0.5,
-               widthChanged || rootGeo.topInset > 0 || topSafeInset < 60 {
-                topSafeInset = rootGeo.topInset
-            }
-            if widthChanged {
-                usableWidth = rootGeo.usableWidth
+            // Morph window (build37, 都阅口径): a true form change
+            // animates geometry 0.35s instead of a hard cut; same-
+            // form geometry settles without animation.
+            if form != layoutForm && usableWidth > 0 {
+                withAnimation(.easeInOut(duration: 0.35)) { applyGeometry() }
+            } else {
+                applyGeometry()
             }
         }
         // Probe state guards (build21): assigning @State on every
@@ -292,15 +325,33 @@ public struct RootTabView: View {
         }
     }
 
-    @ViewBuilder
-    /// Configured tabs (max 5) plus the independent button (build36:
-    /// search OR publish, either-or, not counted in the 5). The
-    /// independent tab is removed from the configured list first so
-    /// it never appears twice; it sits at the end of the bar.
+    /// Configured tabs (max 5) with the independent button separated
+    /// from within the 5 (build37 user定版): total stays 5, never 6.
+    /// If the chosen tab (search OR publish) is already configured,
+    /// it is moved to the end and role-separated there; if not, it
+    /// replaces the last non-mandatory configured tab.
     private var displayTabs: [RootTab] {
-        let independent = appState.settings.rootTabIndependentButton.tab
-        var tabs = appState.settings.rootTabConfig.visibleTabs.filter { $0 != independent }
-        if let independent { tabs.append(independent) }
+        var tabs = appState.settings.rootTabConfig.visibleTabs
+        // 隐藏发布按钮 (build37): the toggle only hid floating
+        // publish buttons; the bottom 发布 tab stayed. Remove it
+        // from the bar too, and suppress a publish independent
+        // button while hidden.
+        if appState.settings.hideHomePublishButton {
+            tabs.removeAll { $0 == .publish }
+        }
+        guard let independent = appState.settings.rootTabIndependentButton.tab,
+              !(appState.settings.hideHomePublishButton && independent == .publish) else {
+            return tabs
+        }
+        tabs.removeAll { $0 == independent }
+        while tabs.count >= 5 {
+            if let dropIndex = tabs.lastIndex(where: { $0 != .home && $0 != .profile }) {
+                tabs.remove(at: dropIndex)
+            } else {
+                tabs.removeLast()
+            }
+        }
+        tabs.append(independent)
         return tabs
     }
 
@@ -511,7 +562,7 @@ public struct AppRouteDestinationView: View {
                 .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
         case .messages:
             MessagesView()
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // frost inside, below capsule (build37)
                 .modifier(TabBarHiddenRouteModifier())
         case let .chat(ukey, uid, username, avatar, transitionID):
             ChatThreadView(ukey: ukey, peerUID: uid, peerName: username, peerAvatar: avatar)

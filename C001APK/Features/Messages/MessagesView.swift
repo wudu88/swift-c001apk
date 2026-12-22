@@ -5,6 +5,7 @@ import UIKit
 public struct MessagesView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
+    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
@@ -12,6 +13,8 @@ public struct MessagesView: View {
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
     @State private var transitionSeed = UUID().uuidString
+    /// Floating capsule bottom (global y), guarded (build37).
+    @State private var capsuleBottom: CGFloat = 68
 
     public init() {}
 
@@ -36,32 +39,48 @@ public struct MessagesView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledSegment)
         .clipped()
-        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+        .id(layoutForm) // form switch rebuilds pager (build37): stale page width/offset displaced or blanked the page on rotation
+        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
+        // Gradient frost below the floating capsule (build37,
+        // same口径 as home; route uses frost:false).
+        .c001TopGradientFrost(height: capsuleBottom + 44)
+        .overlay(alignment: .top) {
+            // Segment capsule floating like home/secondary pages
+            // (build37): was squeezed into the leading toolbar
+            // with a hand budget, unadapted on Duo outer/landscape.
+            ToolbarCategoryStrip(
+                items: MessagesSegment.allCases,
+                selection: viewModel.segment,
+                titleProvider: { $0.rawValue },
+                badgeProvider: { seg in
+                    viewModel.unreadCount(for: seg, appState: appState)
+                },
+                badgeRevision: appState.readStateRevision,
+                maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4),
+                onSelect: { seg in
+                    withAnimation(.snappy(duration: 0.24)) {
+                        viewModel.segment = seg
+                    }
+                }
+            )
+            .frame(height: 38, alignment: .leading)
+            .c001CapsuleGlass()
+            .onGeometryChange(for: CGRect.self) { geo in
+                geo.frame(in: .global)
+            } action: { _, frame in
+                if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
+                    capsuleBottom = frame.maxY
+                }
+            }
+            .frame(width: usableWidth, alignment: .center)
+            .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
+            .padding(.top, 6)
+        }
         .c001PageBackground()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .c001MinimalBackButton(isActive: true)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                ToolbarCategoryStrip(
-                    items: MessagesSegment.allCases,
-                    selection: viewModel.segment,
-                    titleProvider: { $0.rawValue },
-                    badgeProvider: { seg in
-                        viewModel.unreadCount(for: seg, appState: appState)
-                    },
-                    badgeRevision: appState.readStateRevision,
-                    budget: ToolbarStripBudget(
-                        hasBackButton: true,
-                        trailingCustomWidth: appState.accounts.isLoggedIn ? 84 : 0
-                    ),
-                    onSelect: { seg in
-                        withAnimation(.snappy(duration: 0.24)) {
-                            viewModel.segment = seg
-                        }
-                    }
-                )
-            }
             if appState.accounts.isLoggedIn {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -144,7 +163,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: 10)
+                        Color.clear.frame(height: capsuleBottom + 14)
                         LazyVStack(spacing: 10) {
                             ForEach(Array(viewModel.threads.enumerated()), id: \.element.id) { index, thread in
                                 let tid = "msg-chat-\(transitionSeed)-\(thread.id)"
@@ -309,7 +328,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: 10)
+                        Color.clear.frame(height: capsuleBottom + 14)
                         LazyVStack(spacing: 10) {
                             ForEach(Array(notifications.enumerated()), id: \.element.id) { index, item in
                                 let tid = "msg-\(seg.rawValue)-\(transitionSeed)-\(item.id)"

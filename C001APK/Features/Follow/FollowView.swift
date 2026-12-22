@@ -5,6 +5,7 @@ public struct FollowView: View {
     public let showsBackButton: Bool
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
@@ -41,6 +42,7 @@ public struct FollowView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledSegment)
             .clipped()
+            .id(layoutForm) // form switch rebuilds pager (build37)
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .c001PageBackground()
             .navigationTitle("")

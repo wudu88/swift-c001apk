@@ -41,6 +41,14 @@ public struct HomeView: View {
     @State private var holdReleaseTask: Task<Void, Never>?
     @State private var avatarLongPressHapticTick = 0
     @State private var menuAvatarsByUID: [String: UIImage] = [:]
+    /// Retained home avatar image (build37): the build36 toolbar-item
+    /// recreation on foreground return / form change destroys the
+    /// AvatarView subtree and its loaded @State, so the avatar
+    /// reloaded (flashing a placeholder) on every return whenever
+    /// the NSCache entry had been evicted. Keeping the decoded
+    /// circular image in HomeView state survives toolbar recreation.
+    @State private var retainedHomeAvatarUID: String = ""
+    @State private var retainedHomeAvatar: UIImage?
     @State private var homeContainerHeight: CGFloat = 680
     // Pager geometry in a non-observed box: @State here re-rendered the
     // whole home pager/feed on every horizontal scroll frame (build21).
@@ -113,6 +121,8 @@ public struct HomeView: View {
         let shouldPreserveTabInset = !appState.homeNavigationPath.isEmpty || isHoldingTabInsetForReturn || appState.isTabBarHidden(for: .home)
         let missingTabInset = shouldPreserveTabInset ? max(0, lastRootBottomInset - currentSafeAreaBottom) : 0
         let showsSecondRow = hasSecondRow(for: activeDisplayTab)
+        let homeAvatarUID = appState.accounts.activeAccount?.uid ?? ""
+        let homeAvatarURL = appState.currentUserProfile?.avatar ?? appState.accounts.activeAccount?.avatar ?? ""
 
         ScrollViewReader { proxy in
             homeHorizontalPager(
@@ -238,8 +248,10 @@ public struct HomeView: View {
                 guard phase == .active else { return }
                 // Force avatar toolbar item recreation so the system
                 // re-places it in the rail (build36, see toolbar id).
+                // Single delayed bump (build37): immediate+delayed
+                // recreated the toolbar twice per foreground return
+                // and flashed; one bump after the safe area settles.
                 if avatarInRail {
-                    avatarToolbarGeneration += 1
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(450))
                         avatarToolbarGeneration += 1
@@ -418,6 +430,18 @@ public struct HomeView: View {
                         guard !Task.isCancelled else { return }
                         menuAvatarsByUID[account.uid] = Self.circularMenuAvatar(loaded.image)
                     }
+                }
+            }
+            .task(id: "home-avatar|\(homeAvatarUID)|\(homeAvatarURL)") {
+                guard !homeAvatarUID.isEmpty, !homeAvatarURL.isEmpty else { return }
+                if let cached = ImagePipeline.cachedImageSync(urlString: homeAvatarURL, maxPixelSize: 240)
+                    ?? ImagePipeline.cachedAnyImageSync(urlString: homeAvatarURL) {
+                    retainedHomeAvatarUID = homeAvatarUID
+                    retainedHomeAvatar = Self.circularMenuAvatar(cached.image, pointSize: 28)
+                } else if let loaded = await ImagePipeline.shared.loadImage(urlString: homeAvatarURL, maxPixelSize: 240) {
+                    guard !Task.isCancelled else { return }
+                    retainedHomeAvatarUID = homeAvatarUID
+                    retainedHomeAvatar = Self.circularMenuAvatar(loaded.image, pointSize: 28)
                 }
             }
             .onAppear {
@@ -784,7 +808,16 @@ public struct HomeView: View {
         } label: {
             if let active = appState.accounts.activeAccount {
                 let avatarURL = appState.currentUserProfile?.avatar ?? active.avatar
-                AvatarView(url: avatarURL, size: 28)
+                if retainedHomeAvatarUID == active.uid, let retainedHomeAvatar {
+                    // Frame-0 image across toolbar-item recreation
+                    // (build37, see retainedHomeAvatar).
+                    Image(uiImage: retainedHomeAvatar)
+                        .resizable()
+                        .frame(width: 28, height: 28)
+                        .clipShape(Circle())
+                } else {
+                    AvatarView(url: avatarURL, size: 28)
+                }
             } else {
                 Image(systemName: "person.crop.circle")
             }
@@ -810,9 +843,11 @@ public struct HomeView: View {
         .accessibilityLabel(appState.accounts.isLoggedIn ? "个人主页" : "登录")
     }
 
-    private static func circularMenuAvatar(_ image: UIImage) -> UIImage {
-        let size = CGSize(width: 24, height: 24)
-        let renderer = UIGraphicsImageRenderer(size: size)
+    private static func circularMenuAvatar(_ image: UIImage, pointSize: CGFloat = 24) -> UIImage {
+        let size = CGSize(width: pointSize, height: pointSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         return renderer.image { _ in
             UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).addClip()
             image.draw(in: CGRect(origin: .zero, size: size))
