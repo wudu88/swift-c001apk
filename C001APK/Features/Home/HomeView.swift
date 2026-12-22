@@ -27,7 +27,6 @@ public struct HomeView: View {
         max(120, usableWidth
             - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
-    @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
     @State private var selectedDisplayTab: HomeDisplayTab?
@@ -42,7 +41,6 @@ public struct HomeView: View {
     @State private var holdReleaseTask: Task<Void, Never>?
     @State private var avatarLongPressHapticTick = 0
     @State private var menuAvatarsByUID: [String: UIImage] = [:]
-    @State private var isWheelFocused = false
     @State private var homeContainerHeight: CGFloat = 680
     // Pager geometry in a non-observed box: @State here re-rendered the
     // whole home pager/feed on every horizontal scroll frame (build21).
@@ -77,7 +75,7 @@ public struct HomeView: View {
         let activeDisplayIndex = displayTabs.firstIndex(of: activeDisplayTab) ?? 0
         let shouldPreserveTabInset = !appState.homeNavigationPath.isEmpty || isHoldingTabInsetForReturn || appState.isTabBarHidden(for: .home)
         let missingTabInset = shouldPreserveTabInset ? max(0, lastRootBottomInset - currentSafeAreaBottom) : 0
-        let wheelKey = activeWheelKey(for: activeDisplayTab)
+        let showsSecondRow = hasSecondRow(for: activeDisplayTab)
 
         ScrollViewReader { proxy in
             homeHorizontalPager(
@@ -117,7 +115,7 @@ public struct HomeView: View {
                             endPoint: .bottom
                         )
                     )
-                    .frame(height: capsuleBottom + 40)
+                    .frame(height: capsuleBottom + 40 + (showsSecondRow ? 46 : 0))
                     .ignoresSafeArea(.container, edges: .top)
                     .allowsHitTesting(false)
             }
@@ -127,26 +125,41 @@ public struct HomeView: View {
                 // inside the safe area (below the nav bar on ordinary iPhone,
                 // clear of the top safe area), so it stays put while the
                 // feed scrolls and never moves/disappears.
-                categoryStrip(
-                    displayTabs: displayTabs,
-                    activeDisplayTab: activeDisplayTab,
-                    proxy: proxy,
-                    maxWidth: capsuleGlassWidth
-                )
-                // Glass base = capsule total length (hug), not full
-                // width; first capsule flush with the glass left edge.
-                .frame(height: 38, alignment: .leading)
-                // System liquid glass only, single layer: no drawn
-                // background color under the glass.
-                .glassEffect(.regular, in: .capsule)
-                .onGeometryChange(for: CGRect.self) { geo in
-                    geo.frame(in: .global)
-                } action: { _, frame in
-                    C001ProbeStore.shared.capsule.glass = frame
-                    if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
-                        capsuleBottom = frame.maxY
+                VStack(spacing: 8) {
+                    categoryStrip(
+                        displayTabs: displayTabs,
+                        activeDisplayTab: activeDisplayTab,
+                        proxy: proxy,
+                        maxWidth: capsuleGlassWidth
+                    )
+                    // Glass base = capsule total length (hug), not full
+                    // width; first capsule flush with the glass left edge.
+                    .frame(height: 38, alignment: .leading)
+                    // System liquid glass only, single layer: no drawn
+                    // background color under the glass.
+                    .glassEffect(.regular, in: .capsule)
+                    .onGeometryChange(for: CGRect.self) { geo in
+                        geo.frame(in: .global)
+                    } action: { _, frame in
+                        C001ProbeStore.shared.capsule.glass = frame
+                        if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
+                            capsuleBottom = frame.maxY
+                        }
+                    }
+
+                    // Second-level groups (follow segments and every
+                    // tab's sub-categories incl. 话题/热门): top
+                    // horizontal tab row under the main capsule, same
+                    // strip component/style as the category bar
+                    // (build26, replacing all right vertical wheels).
+                    if showsSecondRow {
+                        secondRowStrip(activeDisplayTab: activeDisplayTab, proxy: proxy)
+                            .frame(height: 38, alignment: .leading)
+                            .glassEffect(.regular, in: .capsule)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
+                .animation(.snappy(duration: 0.24), value: showsSecondRow)
                 // Centered on the content column centerline; first
                 // capsule flush with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
@@ -206,57 +219,9 @@ public struct HomeView: View {
                     }
                 }
             }
-            .onChange(of: wheelKey) { _, _ in
-                if isWheelFocused {
-                    isWheelFocused = false
-                }
-            }
             .onDisappear {
                 holdReleaseTask?.cancel()
                 holdReleaseTask = nil
-                isWheelFocused = false
-            }
-            .overlay {
-                if !wheelKey.isEmpty {
-                    CategoryWheelFocusScrim(isFocused: isWheelFocused)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                // No floating publish button in this build (publish is a bottom tab),
-                // so the wheel does not reserve space for it.
-                let minWheelBottomInset = 12 + missingTabInset
-                let itemCount = wheelItemCount(for: activeDisplayTab)
-                let compactHeight = WheelHostView.compactWheelHeight(itemCount: itemCount, maxAvailableHeight: homeContainerHeight)
-                let wheelBottomInset = CategoryWheelLayout.bottomPadding(
-                    containerHeight: homeContainerHeight,
-                    wheelHeight: compactHeight,
-                    minBottomInset: minWheelBottomInset,
-                    verticalRatio: wheelVerticalOffsetRatio
-                )
-                let focusBounds = CategoryWheelLayout.focusVerticalBounds(
-                    containerHeight: homeContainerHeight,
-                    wheelHeight: compactHeight,
-                    bottomPadding: wheelBottomInset,
-                    minBottomInset: minWheelBottomInset
-                )
-                Group {
-                    if !wheelKey.isEmpty {
-                        homeBottomWheel(
-                            for: activeDisplayTab,
-                            proxy: proxy,
-                            focusAbove: focusBounds.above,
-                            focusBelow: focusBounds.below
-                        )
-                        .transition(
-                            .opacity
-                                .combined(with: .scale(scale: 0.84, anchor: .bottomTrailing))
-                                .combined(with: .offset(y: 10))
-                        )
-                    }
-                }
-                .animation(.spring(response: 0.36, dampingFraction: 0.85), value: wheelKey)
-                .padding(.trailing, 16 + railInset)
-                .padding(.bottom, wheelBottomInset)
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -535,118 +500,52 @@ public struct HomeView: View {
         ImagePipeline.shared.preheatRows(rows, from: index)
     }
 
-    private func activeWheelKey(for displayTab: HomeDisplayTab) -> String {
-        guard case let .builtin(builtinTab) = displayTab else { return "" }
-        if builtinTab == .follow {
-            return "follow-\(FollowSegment.allCases.count)"
-        }
-        if let subs = viewModel.subCategoriesByTab[builtinTab], subs.count > 1 {
-            return "\(builtinTab.rawValue)-\(subs.count)"
-        }
-        return ""
-    }
-
-    private func wheelItemCount(for displayTab: HomeDisplayTab) -> Int {
-        guard case let .builtin(builtinTab) = displayTab else { return 0 }
-        if builtinTab == .follow {
-            return FollowSegment.allCases.count
-        }
-        return viewModel.subCategoriesByTab[builtinTab]?.count ?? 0
+    /// Build26: every second-level grouping (follow segments, tab
+    /// sub-categories) uses the top horizontal tab row; no vertical
+    /// wheel anywhere on home.
+    private func hasSecondRow(for displayTab: HomeDisplayTab) -> Bool {
+        guard case let .builtin(builtinTab) = displayTab else { return false }
+        if builtinTab == .follow { return true }
+        return (viewModel.subCategoriesByTab[builtinTab]?.count ?? 0) > 1
     }
 
     @ViewBuilder
-    private func homeBottomWheel(
-        for displayTab: HomeDisplayTab,
-        proxy: ScrollViewProxy,
-        focusAbove: CGFloat,
-        focusBelow: CGFloat
-    ) -> some View {
-        if case let .builtin(builtinTab) = displayTab {
-            if builtinTab == .follow {
-                followSegmentWheel(proxy: proxy, focusAbove: focusAbove, focusBelow: focusBelow)
-                    .id(builtinTab)
-            } else if let subCategories = viewModel.subCategoriesByTab[builtinTab], subCategories.count > 1 {
-                subCategoryWheel(
-                    categories: subCategories,
-                    for: builtinTab,
-                    proxy: proxy,
-                    focusAbove: focusAbove,
-                    focusBelow: focusBelow
-                )
-                .id(builtinTab)
-            }
+    private func secondRowStrip(activeDisplayTab: HomeDisplayTab, proxy: ScrollViewProxy) -> some View {
+        if activeDisplayTab == .builtin(.follow) {
+            ToolbarCategoryStrip(
+                items: FollowSegment.allCases,
+                selection: followViewModel.segment,
+                titleProvider: { $0.rawValue },
+                maxWidth: capsuleGlassWidth,
+                onSelect: { seg in
+                    withAnimation(.snappy(duration: 0.24)) {
+                        followViewModel.segment = seg
+                    }
+                },
+                onReselect: { seg in
+                    withAnimation(.snappy) {
+                        proxy.scrollTo("follow-top-\(seg.rawValue)", anchor: .top)
+                    }
+                }
+            )
+        } else if case let .builtin(builtinTab) = activeDisplayTab,
+                  let subCategories = viewModel.subCategoriesByTab[builtinTab], subCategories.count > 1 {
+            ToolbarCategoryStrip(
+                items: subCategories,
+                selection: viewModel.selectedSubCategoryByTab[builtinTab],
+                titleProvider: \.title,
+                maxWidth: capsuleGlassWidth,
+                onSelect: { item in
+                    Task { await viewModel.selectSubCategory(item, for: builtinTab, appState: appState) }
+                },
+                onReselect: { _ in
+                    withAnimation(.snappy) {
+                        proxy.scrollTo("home-top-\(HomeDisplayTab.builtin(builtinTab).id)", anchor: .top)
+                    }
+                }
+            )
+            .id(builtinTab)
         }
-    }
-
-    private func followSegmentWheel(proxy: ScrollViewProxy, focusAbove: CGFloat, focusBelow: CGFloat) -> some View {
-        CategoryWheelDock(
-            items: FollowSegment.allCases,
-            selection: followViewModel.segment,
-            titleProvider: { $0.rawValue },
-            isEdgeMinimized: fabState.isWheelEdgeMinimized,
-            maxExpandedHeight: homeContainerHeight,
-            availableFocusAbove: focusAbove,
-            availableFocusBelow: focusBelow,
-            verticalRatio: wheelVerticalOffsetRatio,
-            onSelect: { seg in
-                withAnimation(.snappy(duration: 0.24)) {
-                    followViewModel.segment = seg
-                }
-            },
-            onReselect: { seg in
-                withAnimation(.snappy) {
-                    proxy.scrollTo("follow-top-\(seg.rawValue)", anchor: .top)
-                    fabState.expandForScrollToTop(pageID: "follow-\(seg.rawValue)")
-                }
-            },
-            onFocusChanged: { focused in
-                isWheelFocused = focused
-            },
-            onExpandFromEdge: {
-                fabState.expandWheel(pageID: "follow-\(followViewModel.segment.rawValue)")
-            },
-            onMinimizeToEdge: {
-                fabState.minimizeWheel(pageID: "follow-\(followViewModel.segment.rawValue)")
-            }
-        )
-    }
-
-    private func subCategoryWheel(
-        categories: [HomeSection],
-        for tab: HomeTabType,
-        proxy: ScrollViewProxy,
-        focusAbove: CGFloat,
-        focusBelow: CGFloat
-    ) -> some View {
-        CategoryWheelDock(
-            items: categories,
-            selection: viewModel.selectedSubCategoryByTab[tab],
-            titleProvider: \.title,
-            isEdgeMinimized: fabState.isWheelEdgeMinimized,
-            maxExpandedHeight: homeContainerHeight,
-            availableFocusAbove: focusAbove,
-            availableFocusBelow: focusBelow,
-            verticalRatio: wheelVerticalOffsetRatio,
-            onSelect: { item in
-                fabState.expandForScrollToTop(pageID: HomeDisplayTab.builtin(tab).id)
-                Task { await viewModel.selectSubCategory(item, for: tab, appState: appState) }
-            },
-            onReselect: { _ in
-                withAnimation(.snappy) {
-                    proxy.scrollTo("home-top-\(HomeDisplayTab.builtin(tab).id)", anchor: .top)
-                    fabState.expandForScrollToTop(pageID: HomeDisplayTab.builtin(tab).id)
-                }
-            },
-            onFocusChanged: { focused in
-                isWheelFocused = focused
-            },
-            onExpandFromEdge: {
-                fabState.expandWheel(pageID: HomeDisplayTab.builtin(tab).id)
-            },
-            onMinimizeToEdge: {
-                fabState.minimizeWheel(pageID: HomeDisplayTab.builtin(tab).id)
-            }
-        )
     }
 
     @ViewBuilder
@@ -835,7 +734,7 @@ public struct HomeView: View {
                 seg: activeSeg,
                 trailingRailInset: contentTrailingPad,
                 leadingExtra: columnExtra,
-                topSpacerHeight: capsuleBottom + 14,
+                topSpacerHeight: capsuleBottom + 14 + 46,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -854,7 +753,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: capsuleBottom + 16).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: capsuleBottom + 16 + ((viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1 ? 46 : 0)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
