@@ -597,6 +597,7 @@ public struct IconLinksScrollView: View {
 struct ImageTextSectionsView: View {
     let sections: [HomeSection]
     @Environment(AppState.self) private var appState
+    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var deckPhase: CGFloat = 0
     @State private var dragProgress: CGFloat = 0
