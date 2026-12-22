@@ -226,7 +226,7 @@ public struct PartitionHubView: View {
                 } else {
                     widgetGrid(placed: visiblePlaced, catalogByID: map)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 20)
+                        .padding(.leading, 16)
                         .padding(.trailing, railInset)
                         .padding(.top, 16)
                         .padding(.bottom, 28)
@@ -323,7 +323,7 @@ public struct PartitionHubView: View {
         // Single truth: derive from root usable width (outer 382 -> grid
         // 358, aligned with feed cards). Cached gridWidth measurement went
         // stale at 421 (> usable) after fold/background and oversized cards.
-        let derivedWidth = usableWidth > 0 ? usableWidth - 32 : gridWidth
+        let derivedWidth = usableWidth > 0 ? usableWidth - 28 : gridWidth
         let effectiveWidth = min(widthCap, max(260, derivedWidth))
         let layout = Self.computeGridLayout(
             items: placed,

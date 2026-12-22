@@ -21,7 +21,7 @@ public struct MessagesView: View {
             LazyHStack(spacing: 0) {
                 ForEach(MessagesSegment.allCases) { seg in
                     segmentContent(for: seg)
-                        .padding(.leading, 8)
+                        .padding(.leading, 4)
                         .padding(.trailing, railInset)
                         .containerRelativeFrame(.horizontal)
                         .frame(maxHeight: .infinity)

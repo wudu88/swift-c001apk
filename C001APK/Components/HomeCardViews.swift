@@ -166,7 +166,7 @@ struct BannerCarouselView: View {
             let activeIdx = currentNearestIndex
             // Align banner margins with feed cards (12pt); deck layers peek
             // within the stage instead of reserving extra outer margin.
-            let leftInset: CGFloat = 20
+            let leftInset: CGFloat = 16
             let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
             // Cached measured width goes stale across fold/unfold and background
@@ -520,7 +520,7 @@ public struct IconLinksScrollView: View {
             // Integer fit: first screen shows a whole number of icons with
             // equal end margins; spacing distributes the remainder.
             let columnWidth = min(usableWidth > 0 ? usableWidth : 382, C001LayoutForm.readableColumnWidth)
-            let innerWidth = columnWidth - 32 - 20
+            let innerWidth = columnWidth - 28 - 20
             let cellWidth = links.map { link -> CGFloat in
                 let ratio = aspectRatio(for: link)
                 let iconWidth = max(32, min(140, round(46 * ratio)))
@@ -670,7 +670,7 @@ struct ImageTextSectionsView: View {
             let activeIdx = currentNearestIndex
             // Align banner margins with feed cards (12pt); deck layers peek
             // within the stage instead of reserving extra outer margin.
-            let leftInset: CGFloat = 20
+            let leftInset: CGFloat = 16
             let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
             // Cached measured width goes stale across fold/unfold and background
