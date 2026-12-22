@@ -73,38 +73,31 @@ public struct HomeView: View {
             )
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .safeAreaInset(edge: .top, spacing: 0) {
-                // All forms: the system toolbar budget squeezed/dropped the
-                // category strip (outer rail double-count, inner portrait
-                // folding). Independent full-width row inside the safe area.
-                Group {
-                    GeometryReader { rowGeo in
-                        categoryStrip(
-                            displayTabs: displayTabs,
-                            activeDisplayTab: activeDisplayTab,
-                            proxy: proxy,
-                            maxWidth: rowGeo.size.width
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(height: 38)
-                    .padding(.leading, 20 + columnExtra)
-                    // safeAreaInset content already lives inside the safe
-                    // area (outer width 382, rail already deducted); adding
-                    // rail padding again double-deducted it and shrank the
-                    // capsule. Right margin is just 12 (+ centering extra),
-                    // right edge = usable-12 = card column right edge.
-                    .padding(.trailing, 12 + columnExtra)
-                    .padding(.vertical, 6)
-                    .background {
-                        // Whole-strip capsule background (build15口径);
-                        // title text floats on it, no selected pill block.
-                        Capsule()
-                            .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
-                            .padding(.leading, 20 + columnExtra)
-                            .padding(.trailing, 12 + columnExtra)
-                            .padding(.vertical, 6)
-                    }
-                }
+                // Clear reservation only: keeps the opening layout identical
+                // (content starts below the capsule) with NO title-bar
+                // background band. The capsule itself floats in the overlay.
+                Color.clear.frame(height: 50)
+            }
+            .overlay(alignment: .topLeading) {
+                // Floating category capsule: hug-content capsule background,
+                // selected title has no background block. Fixed overlay
+                // inside the safe area (below the nav bar on ordinary iPhone,
+                // clear of the top safe area), so it stays put while the
+                // feed scrolls and never moves/disappears.
+                categoryStrip(
+                    displayTabs: displayTabs,
+                    activeDisplayTab: activeDisplayTab,
+                    proxy: proxy,
+                    maxWidth: max(120, usableWidth - 32 - columnExtra * 2)
+                )
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .background(
+                    Capsule().fill(Color(uiColor: .secondarySystemBackground).opacity(0.92))
+                )
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+                .padding(.leading, 20 + columnExtra)
+                .padding(.top, 6)
             }
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)

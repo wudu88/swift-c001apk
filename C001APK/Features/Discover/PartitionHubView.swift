@@ -214,7 +214,8 @@ public struct PartitionHubView: View {
 
         GeometryReader { geo in
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .center, spacing: 16) {
+                Color.clear.frame(maxWidth: .infinity, height: 0)
                 if visiblePlaced.isEmpty {
                     ContentUnavailableView {
                         Label("暂无小组件", systemImage: "square.grid.2x2")
@@ -238,7 +239,7 @@ public struct PartitionHubView: View {
                     // content wider than the viewport on inner portrait and
                     // the wall sat left-skewed (probe grid 669 eff 500).
                     widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: geo.size)
-                        .frame(width: geo.size.width, alignment: .center)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 12)
                         .padding(.bottom, 20)
                 }
@@ -336,7 +337,7 @@ public struct PartitionHubView: View {
         // adds many widgets the unit floors at 40 and the page scrolls again
         // rather than crushing cards below a usable size.
         let rows = max(1, Self.computeGridLayout(items: placed, unitSize: 1, spacing: 0).rowCount)
-        let spacing = min(18, max(10, availSize.height * 0.025))
+        let spacing = min(16, max(10, availSize.height * 0.022))
         let widthUnit = (partitionGridWidth - spacing * 3) / 4
         let heightBudget = max(120, availSize.height - 34)
         let heightUnit = (heightBudget - spacing * CGFloat(rows - 1)) / CGFloat(rows)
@@ -349,7 +350,6 @@ public struct PartitionHubView: View {
         )
 
         ZStack(alignment: .topLeading) {
-            if gridWidth > 0 {
             ForEach(placed) { item in
                 if let def = catalogByID[item.id], let frame = layout.frames[item.id] {
                     let isDragging = (draggingWidgetID == item.id)
@@ -384,15 +384,13 @@ public struct PartitionHubView: View {
                     )
                     .zIndex(isDragging ? 100 : (isResizing ? 90 : 1))
                     .animation(
-                        (!isGridReady || isDragging || isResizing) ? nil : .spring(response: 0.34, dampingFraction: 0.82),
+                        (isEditing && !isDragging && !isResizing) ? .spring(response: 0.34, dampingFraction: 0.82) : nil,
                         value: frame
                     )
                     .animation(.spring(response: 0.25, dampingFraction: 0.82), value: isDragging)
                 }
             }
-
-            }
-            if gridWidth > 0 && isEditing && resizingWidgetID == nil {
+            if isEditing && resizingWidgetID == nil {
                 PartitionGridLongPressOverlay(
                     isEditing: isEditing,
                     frames: layout.frames,
@@ -465,7 +463,6 @@ public struct PartitionHubView: View {
         )
         .coordinateSpace(name: Self.gridSpaceName)
         .frame(width: effectiveWidth, height: layout.totalHeight, alignment: .topLeading)
-        .animation(.spring(response: 0.34, dampingFraction: 0.82), value: layout.totalHeight)
         .onGeometryChange(for: CGFloat.self) { geo in
             geo.size.width
         } action: { _, newWidth in
