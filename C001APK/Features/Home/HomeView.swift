@@ -286,13 +286,18 @@ public struct HomeView: View {
                 // grouping between the avatar and the trailing pair.
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        appState.push(.search)
-                    } label: {
-                        Image(systemName: "magnifyingglass")
+                // Top search button only when the tab bar has no
+                // search tab (build35): tabbar 搜索 selected -> top
+                // button hidden, otherwise shown.
+                if !appState.settings.rootTabConfig.visibleTabs.contains(.search) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            appState.push(.search)
+                        } label: {
+                            Image(systemName: "magnifyingglass")
+                        }
+                        .accessibilityLabel("搜索")
                     }
-                    .accessibilityLabel("搜索")
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
