@@ -18,7 +18,7 @@ public struct RootTabView: View {
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
     @State private var showBackToTop = false
-    /// Debug probe (build19-probe). Set false for formal builds; code retained.
+    /// Debug probe (build20-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -140,7 +140,7 @@ public struct RootTabView: View {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
-                        Text("build19-probe")
+                        Text("build20-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
@@ -374,6 +374,7 @@ public struct AppRouteDestinationView: View {
         case let .feed(id, initial, transitionID, scrollToComments):
             FeedDetailView(feedID: id, initialFeed: initial, scrollToComments: scrollToComments)
                 .c001NativeTopBar()
+                .modifier(TabBarHiddenRouteModifier())
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .user(uid, initialUsername, initialAvatar, transitionID, initialTab):
             UserDetailView(uid: uid, initialUsername: initialUsername, initialAvatar: initialAvatar, initialTab: initialTab)
@@ -500,21 +501,26 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         }
         }
-        // Messages handles its own full-width pager + 669 column centering;
-        // capping here shrank the feed frame and pulled the scrollbar in.
-        .c001ReadableWidth(route.isMessagesRoute ? .infinity : C001LayoutForm.readableColumnWidth)
+        // Messages and feed detail handle their own full-width scroll frame
+        // + 669 column centering; capping here shrank the frame and pulled
+        // the scrollbar in from the screen edge.
+        .c001ReadableWidth(route.handlesOwnScrollWidth ? .infinity : C001LayoutForm.readableColumnWidth)
     }
 }
 
 private extension AppRoute {
-    var isMessagesRoute: Bool {
-        if case .messages = self { return true }
-        return false
+    var handlesOwnScrollWidth: Bool {
+        switch self {
+        case .messages, .feed:
+            return true
+        default:
+            return false
+        }
     }
 
     var requiresHiddenTabBar: Bool {
         switch self {
-        case .messages, .chat, .web:
+        case .messages, .chat, .web, .feed:
             return true
         default:
             return false

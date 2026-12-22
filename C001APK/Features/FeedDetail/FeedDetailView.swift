@@ -10,7 +10,10 @@ public struct FeedDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    /// Extra side margin centering the 669 column in landscape usable width.
+    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
     @State private var viewModel: FeedDetailViewModel
     @State private var detailSeed = UUID().uuidString
     @State private var selectedReplyForThread: ReplyItem?
@@ -60,7 +63,6 @@ public struct FeedDetailView: View {
         mainContent
             .navigationTitle(viewModel.feed.map { $0.username.isEmpty ? "匿名酷友" : $0.username } ?? "")
             .navigationBarTitleDisplayMode(.inline)
-            .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
         .toolbar {
             if let feed = viewModel.feed {
@@ -429,7 +431,7 @@ public struct FeedDetailView: View {
                 .padding(16)
                 .c001CardStyle(cornerRadius: 22)
                 .padding(.horizontal, 12)
-                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: C001LayoutForm.readableColumnWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .id("feed-detail-top")
                 .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 6, trailing: 0))
@@ -467,7 +469,7 @@ public struct FeedDetailView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .frame(maxWidth: 760, alignment: .leading)
+                    .frame(maxWidth: C001LayoutForm.readableColumnWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 4, trailing: 0))
                     .listRowSeparator(.hidden)
@@ -492,7 +494,7 @@ public struct FeedDetailView: View {
                     } else {
                         ForEach(Array(viewModel.answers.enumerated()), id: \.element.id) { idx, row in
                             HomeRowRenderer(row: row)
-                                .frame(maxWidth: 760, alignment: .leading)
+                                .frame(maxWidth: C001LayoutForm.readableColumnWidth, alignment: .leading)
                                 .frame(maxWidth: .infinity)
                                 .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                                 .listRowSeparator(.hidden)
@@ -527,6 +529,9 @@ public struct FeedDetailView: View {
                 }
             }
             .listStyle(.plain)
+            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+            .contentMargins(.trailing, columnExtra + (railInset > 0 ? trailingSafeInset : 0), for: .scrollContent)
             .scrollContentBackground(.hidden)
             .listSectionSeparator(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) { geo in
@@ -570,7 +575,7 @@ public struct FeedDetailView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             floatingVerticalActionBar(for: feed)
-                .padding(.trailing, 16)
+                .padding(.trailing, 16 + railInset)
                 .padding(.bottom, 12)
         }
     }
@@ -906,7 +911,7 @@ public struct FeedDetailView: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 2)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: C001LayoutForm.readableColumnWidth)
         .frame(maxWidth: .infinity)
     }
 
@@ -931,7 +936,7 @@ public struct FeedDetailView: View {
             .padding(14)
             .c001CardStyle(cornerRadius: 16)
             .padding(.horizontal, 12)
-            .frame(maxWidth: 760)
+            .frame(maxWidth: C001LayoutForm.readableColumnWidth)
             .frame(maxWidth: .infinity)
             .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
             .listRowSeparator(.hidden)
@@ -950,7 +955,7 @@ public struct FeedDetailView: View {
         } else if normalReplies.isEmpty && coinOnlyReplies.isEmpty {
             ContentUnavailableView("暂无评论", systemImage: "bubble.right")
                 .padding(.vertical, 24)
-                .frame(maxWidth: 760)
+                .frame(maxWidth: C001LayoutForm.readableColumnWidth)
                 .frame(maxWidth: .infinity)
                 .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                 .listRowSeparator(.hidden)
@@ -966,7 +971,7 @@ public struct FeedDetailView: View {
             }
             ForEach(Array(normalReplies.enumerated()), id: \.element.id) { index, reply in
                 replyRow(reply, feed: feed)
-                    .frame(maxWidth: 760)
+                    .frame(maxWidth: C001LayoutForm.readableColumnWidth)
                     .frame(maxWidth: .infinity)
                     .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                     .listRowSeparator(.hidden)
@@ -1031,7 +1036,7 @@ public struct FeedDetailView: View {
             .buttonStyle(.borderedProminent)
         }
         .padding(.vertical, 20)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: C001LayoutForm.readableColumnWidth)
         .frame(maxWidth: .infinity)
         .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
         .listRowSeparator(.hidden)
