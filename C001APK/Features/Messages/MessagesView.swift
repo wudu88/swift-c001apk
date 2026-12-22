@@ -23,9 +23,10 @@ public struct MessagesView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 0) {
                 ForEach(MessagesSegment.allCases) { seg in
+                    // No padding around the page: it shrank the vertical
+                    // scroll frame and pulled the scrollbar off the edge.
+                    // Margins live inside each vertical ScrollView.
                     segmentContent(for: seg)
-                        .padding(.leading, 8 + columnExtra)
-                        .padding(.trailing, contentTrailingPad)
                         .containerRelativeFrame(.horizontal)
                         .frame(maxHeight: .infinity)
                         .id(seg)
@@ -280,6 +281,8 @@ public struct MessagesView: View {
                         .padding(.bottom, 16)
                     }
                 }
+                .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+                .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
                 .refreshable {
                     await viewModel.loadInitial(segment: .chat, appState: appState, force: true)
                 }
@@ -439,6 +442,8 @@ public struct MessagesView: View {
                         .padding(.bottom, 16)
                     }
                 }
+                .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+                .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
                 .refreshable {
                     await viewModel.loadInitial(segment: seg, appState: appState, force: true)
                 }
