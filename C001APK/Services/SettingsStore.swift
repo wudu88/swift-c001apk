@@ -28,6 +28,33 @@ public enum AppearanceMode: Int, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
+/// Bottom tab bar independent button (build36 user定版): one extra
+/// button beyond the 5 configurable tabs, search OR publish
+/// (either-or). Default none = current tab bar unchanged.
+public enum RootTabIndependentButton: Int, CaseIterable, Codable, Identifiable, Sendable {
+    case none = 0
+    case search = 1
+    case publish = 2
+
+    public var id: Int { rawValue }
+
+    public var label: String {
+        switch self {
+        case .none: return "无"
+        case .search: return "搜索"
+        case .publish: return "发布"
+        }
+    }
+
+    public var tab: RootTab? {
+        switch self {
+        case .none: return nil
+        case .search: return .search
+        case .publish: return .publish
+        }
+    }
+}
+
 public enum MediaDisplayStyle: Int, CaseIterable, Codable, Identifiable, Sendable {
     case stackedCards = 0
     case grid = 1
@@ -186,6 +213,9 @@ public final class SettingsStore {
             }
         }
     }
+    public var rootTabIndependentButton: RootTabIndependentButton {
+        didSet { defaults.set(rootTabIndependentButton.rawValue, forKey: "settings.rootTabIndependentButton") }
+    }
     public var hideHomePublishButton: Bool {
         didSet { defaults.set(hideHomePublishButton, forKey: "settings.hideHomePublishButton") }
     }
@@ -342,6 +372,7 @@ public final class SettingsStore {
             self.rootTabConfig = RootTabConfiguration()
         }
 
+        self.rootTabIndependentButton = RootTabIndependentButton(rawValue: defaults.integer(forKey: "settings.rootTabIndependentButton")) ?? .none
         self.hideHomePublishButton = defaults.bool(forKey: "settings.hideHomePublishButton")
         let savedScale = defaults.double(forKey: "settings.fontScale")
         self.fontScale = savedScale > 0 ? savedScale : 1.0

@@ -7,6 +7,7 @@ public struct SwipeDeckView: View {
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.oledPureBlack) private var oledPureBlack
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.c001LayoutForm) private var layoutForm
     @State private var viewModel = SwipeDeckViewModel()
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
@@ -66,7 +67,15 @@ public struct SwipeDeckView: View {
                 ContentUnavailableView("正在准备推荐卡片", systemImage: "rectangle.stack")
             } else {
                 GeometryReader { geo in
-                    let cardWidth = min(max(geo.size.width - 42, 272), 404)
+                    // Discover deck is fullscreen (build36 user定版):
+                    // no readable column width. Landscape card takes
+                    // the full usable width minus 16/16 margins
+                    // (867 -> 835). The old hard cap 404 inside the
+                    // 782 column sat at left ~270, the landscape
+                    // width abnormality. Other forms keep 404 cap.
+                    let cardWidth = layoutForm == .wide
+                        ? max(geo.size.width - 32, 272)
+                        : min(max(geo.size.width - 42, 272), 404)
                     let cardHeight = min(max(geo.size.height - 28, 430), max(450, geo.size.height * 0.90))
                     let mediaHeight = min(floor(cardHeight * 0.75), max(240, cardHeight - 136))
                     let maxIdx = max(0, viewModel.cards.count - 1)

@@ -314,15 +314,27 @@ public enum C001LayoutForm: String, Sendable {
         contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
-    /// Top title/capsule strip margins = card column margins, so the
-    /// glass centers on the content column (outer 14/0, Duo
-    /// landscape 97/20, inner portrait 16/16; build35).
+    /// Top capsule strip margins. Duo landscape (wide + right rail,
+    /// build36 user定版): the top capsule is full width, only the
+    /// system minimum margin 20 each side of the usable area
+    /// (867: glass 827, margins 20/20), no longer tied to the
+    /// 750 card column (97/20). Other forms keep card column
+    /// margins (outer 14/0, inner portrait 16/16; iPad wide
+    /// without a rail keeps the centered column margins).
     public static func stripLeadingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset)
+        if C001LayoutForm(usableWidth: usableWidth) == .wide,
+           railAvoidance(trailingInset: trailingInset) > 0 {
+            return 20
+        }
+        return contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset)
     }
 
     public static func stripTrailingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset)
+        if C001LayoutForm(usableWidth: usableWidth) == .wide,
+           railAvoidance(trailingInset: trailingInset) > 0 {
+            return 20
+        }
+        return contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset)
     }
 
     public static func stripWidth(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {

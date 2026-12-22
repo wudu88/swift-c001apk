@@ -22,9 +22,9 @@ public struct HomeView: View {
     /// itself hugs the capsule total length, left-aligned to the
     /// content column (user定版 build23).
     private var capsuleGlassWidth: CGFloat {
-        // Centered between the strip margins (user定版 build24/34):
-        // glass hugs the capsule total length, capped at usable minus
-        // strip margins = card margins (97/20 landscape, 14/0 outer).
+        // Centered between the strip margins: glass hugs the capsule
+        // total length, capped at usable minus strip margins (Duo
+        // landscape full width 20/20 build36, outer 14/0).
         max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
     @State private var viewModel = HomeFeedViewModel()
@@ -62,13 +62,25 @@ public struct HomeView: View {
     nonisolated(unsafe) private static var seenRailFormsShared: Set<C001LayoutForm> = []
     @State private var seenRailForms: Set<C001LayoutForm> = HomeView.seenRailFormsShared
     private var avatarInRail: Bool {
-        railInset > 0
+        // Inner portrait (regular) avatar always on the left
+        // (build36 user定版). The latch could poison regular:
+        // rotating landscape->portrait flips the form while the
+        // rail inset has not settled yet, and latchRailForm then
+        // recorded regular as a rail form for the whole session.
+        guard layoutForm != .regular else { return false }
+        return railInset > 0
             || seenRailForms.contains(layoutForm)
             || Self.seenRailFormsShared.contains(layoutForm)
             || abs(usableWidth - 382) < 2
             || abs(usableWidth - 867) < 2
     }
+    /// Avatar toolbar item generation (build36): bumped on foreground
+    /// return and form change to force the system to recreate the
+    /// avatar toolbar item (see toolbar id below).
+    @State private var avatarToolbarGeneration = 0
     private func latchRailForm(_ form: C001LayoutForm) {
+        // Never latch inner portrait (build36, see avatarInRail).
+        guard form != .regular else { return }
         Self.seenRailFormsShared.insert(form)
         if !seenRailForms.contains(form) { seenRailForms.insert(form) }
     }
@@ -139,7 +151,7 @@ public struct HomeView: View {
                         activeDisplayTab: activeDisplayTab,
                         proxy: proxy,
                         // -4: glass adds 2pt margin each side (build33),
-                        // glass outer edges stay on the card column.
+                        // glass outer edges stay on the strip margins.
                         maxWidth: capsuleGlassWidth - 4
                     )
                     // Glass base = capsule total length (hug), not full
@@ -171,8 +183,8 @@ public struct HomeView: View {
                     }
                 }
                 .animation(.snappy(duration: 0.24), value: showsSecondRow)
-                // Centered between the strip margins (= card column,
-                // build35); first capsule flush
+                // Centered between the strip margins (Duo landscape
+                // full width 20/20, build36); first capsule flush
                 // with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
@@ -224,6 +236,15 @@ public struct HomeView: View {
                     return
                 }
                 guard phase == .active else { return }
+                // Force avatar toolbar item recreation so the system
+                // re-places it in the rail (build36, see toolbar id).
+                if avatarInRail {
+                    avatarToolbarGeneration += 1
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        avatarToolbarGeneration += 1
+                    }
+                }
                 // Background return can leave the pager offset between pages
                 // (cards look enlarged/cropped). Re-align ONLY when the
                 // horizontal offset is actually misaligned: an unconditional
@@ -273,8 +294,22 @@ public struct HomeView: View {
                 // after a background-return toolbar relayout; the changing
                 // item id forces toolbar rebuild on form switch so it is
                 // resident in the rail without backgrounding.
+                // Build36 root cause (avatar occasionally top-right
+                // after background return, landscape): placement was
+                // already .topBarTrailing (avatar sat top-RIGHT by the
+                // clock, not top-left), so the build33/35 latch and
+                // geometry fixes could not cure it. On foreground
+                // return the system toolbar relayouts while the rail
+                // safe area is still settling: the spacer-separated
+                // first trailing item (avatar) lands in the top bar
+                // row while the grouped search/bell go to the rail,
+                // and the avatar item is not relaid out afterwards.
+                // Changing the item id forces the system to recreate
+                // and re-place it; generation bumps on foreground
+                // return (immediate + delayed, after safe area
+                // settles) and on form change.
                 ToolbarItem(
-                    id: avatarInRail ? "home-avatar-rail" : "home-avatar-leading",
+                    id: avatarInRail ? "home-avatar-rail-\(avatarToolbarGeneration)" : "home-avatar-leading-\(avatarToolbarGeneration)",
                     placement: avatarInRail ? .topBarTrailing : .topBarLeading
                 ) {
                     homeAvatarMenuButton
@@ -289,7 +324,8 @@ public struct HomeView: View {
                 // Top search button only when the tab bar has no
                 // search tab (build35): tabbar 搜索 selected -> top
                 // button hidden, otherwise shown.
-                if !appState.settings.rootTabConfig.visibleTabs.contains(.search) {
+                if !appState.settings.rootTabConfig.visibleTabs.contains(.search)
+                    && appState.settings.rootTabIndependentButton != .search {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             appState.push(.search)
@@ -322,6 +358,9 @@ public struct HomeView: View {
             }
             .onChange(of: layoutForm) { _, form in
                 if railInset > 0 { latchRailForm(form) }
+                // Same recreation on form switch (build36): returning
+                // to a rail form reuses the old item id otherwise.
+                avatarToolbarGeneration += 1
             }
             .onAppear {
                 seenRailForms = Self.seenRailFormsShared

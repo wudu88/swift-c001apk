@@ -27,7 +27,7 @@ public struct RootTabView: View {
 
     public var body: some View {
         @Bindable var state = appState
-        let visibleTabs = appState.settings.rootTabConfig.visibleTabs
+        let visibleTabs = displayTabs
 
         ZStack {
             // Full-window page background: per-page backgrounds are sized to
@@ -60,10 +60,14 @@ public struct RootTabView: View {
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
             .environment(\.oledPureBlack, appState.settings.useOledPureBlackDarkMode)
-            .onChange(of: appState.settings.rootTabConfig) { _, newConfig in
-                let newTabs = newConfig.visibleTabs
-                if !newTabs.contains(appState.selectedTab) {
-                    appState.selectedTab = newTabs.first ?? .home
+            .onChange(of: appState.settings.rootTabConfig) { _, _ in
+                if !displayTabs.contains(appState.selectedTab) {
+                    appState.selectedTab = displayTabs.first ?? .home
+                }
+            }
+            .onChange(of: appState.settings.rootTabIndependentButton) { _, _ in
+                if !displayTabs.contains(appState.selectedTab) {
+                    appState.selectedTab = displayTabs.first ?? .home
                 }
             }
             .sheet(isPresented: $state.showOnboarding) {
@@ -289,6 +293,17 @@ public struct RootTabView: View {
     }
 
     @ViewBuilder
+    /// Configured tabs (max 5) plus the independent button (build36:
+    /// search OR publish, either-or, not counted in the 5). The
+    /// independent tab is removed from the configured list first so
+    /// it never appears twice; it sits at the end of the bar.
+    private var displayTabs: [RootTab] {
+        let independent = appState.settings.rootTabIndependentButton.tab
+        var tabs = appState.settings.rootTabConfig.visibleTabs.filter { $0 != independent }
+        if let independent { tabs.append(independent) }
+        return tabs
+    }
+
     private func tabNavigationStack(for tab: RootTab, state: Bindable<AppState>) -> some View {
         Group {
             switch tab {
@@ -316,9 +331,10 @@ public struct RootTabView: View {
                 }
             case .swipe:
                 NavigationStack(path: state.swipeNavigationPath) {
+                    // Discover deck is fullscreen (build36 user定版):
+                    // no readable column width wrapper.
                     SwipeDeckView()
                         .c001NativeTopBar()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .profile:
