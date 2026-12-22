@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct RootTabView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var appZoomNamespace
     @State private var startupRelease: AppReleaseInfo?
     @State private var showStartupUpdateAlert = false
@@ -30,7 +31,14 @@ public struct RootTabView: View {
             // black bars below the floating tab bar on inner portrait
             // (win 835 = 951-82-34, feed 736 = 835-nav-strip: layout was
             // full, only the background did not reach the screen edges).
-            Color(.systemGroupedBackground)
+            // Match C001PageBackgroundModifier exactly (incl. OLED pure
+            // black): page backgrounds are sized to the tab content frame,
+            // so any top/bottom/side band outside it shows this layer.
+            // A different color here reads as a black/color-difference bar
+            // at the screen edges in all three forms.
+            ((colorScheme == .dark && appState.settings.useOledPureBlackDarkMode)
+                ? Color.black
+                : Color(.systemGroupedBackground))
                 .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
                 ForEach(visibleTabs, id: \.rawValue) { tab in
