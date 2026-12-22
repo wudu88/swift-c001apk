@@ -1480,64 +1480,75 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
         self.onReselect = onReselect
     }
 
-    private func stripWidth(_ geo: GeometryProxy) -> CGFloat {
-        usableWidth > 0 ? usableWidth : max(0, geo.size.width - trailingSafeInset)
+    /// Glass base width = post-card width, same derivation as the home
+    /// floating capsule (card layout pads; rail form card is 355).
+    private var glassWidth: CGFloat {
+        let leadingPad = 8 + columnExtra
+        let trailingPad = columnExtra > 0
+            ? columnExtra + trailingSafeInset
+            : C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset)
+        return max(120, usableWidth + trailingSafeInset - leadingPad - trailingPad - 24)
     }
+
+    @Namespace private var pillNamespace
 
     public var body: some View {
         if items.count > 1 {
-            GeometryReader { geo in
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(items) { item in
-                                let isSelected = item.id == selection?.id
-                                Button {
-                                    if isSelected {
-                                        onReselect?(item)
-                                    } else {
-                                        withAnimation(.snappy(duration: 0.24)) {
-                                            onSelect(item)
+            // Unified with the home floating capsule (user定版): one
+            // system liquid-glass base, selected item a distinct inner
+            // capsule, unselected titles bare on the glass. No per-item
+            // fills, no strip background band.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 2) {
+                        ForEach(items) { item in
+                            let isSelected = item.id == selection?.id
+                            Button {
+                                if isSelected {
+                                    onReselect?(item)
+                                } else {
+                                    withAnimation(.snappy(duration: 0.24)) {
+                                        onSelect(item)
+                                    }
+                                }
+                            } label: {
+                                Text(titleProvider(item))
+                                    .font(.callout.weight(isSelected ? .bold : .medium))
+                                    .foregroundStyle(isSelected ? Color(uiColor: .label) : Color(uiColor: .secondaryLabel))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 36)
+                                    .background {
+                                        if isSelected {
+                                            Capsule()
+                                                .fill(Color(uiColor: .tertiarySystemFill))
+                                                .matchedGeometryEffect(id: "selectedCapsule", in: pillNamespace)
                                         }
                                     }
-                                } label: {
-                                    Text(titleProvider(item))
-                                        .font(.subheadline.weight(isSelected ? .semibold : .medium))
-                                        .foregroundStyle(isSelected ? Color.white : Color.primary)
-                                        .padding(.horizontal, 14)
-                                        .frame(height: 32)
-                                        .background(
-                                            isSelected ? Color.accentColor : Color(.secondarySystemBackground),
-                                            in: Capsule()
-                                        )
-                                        .contentShape(Capsule())
-                                }
-                                .buttonStyle(.plain)
-                                .frame(height: 44)
-                                .id(item.id)
+                                    .contentShape(Capsule())
                             }
+                            .buttonStyle(.plain)
+                            .id(item.id)
                         }
-                        .padding(.leading, 16 + columnExtra)
-                        .padding(.trailing, 16)
-                        .frame(minWidth: stripWidth(geo), alignment: .leading)
                     }
-                    // Strip frame itself is the usable width, clipped:
-                    // capsules never scroll under the Duo rail (padding
-                    // at the content end alone let 问答/视频 hide under it).
-                    .frame(width: stripWidth(geo), height: 44, alignment: .leading)
-                    .clipped()
-                    .onChange(of: selection?.id) { _, newID in
-                        if let newID {
-                            withAnimation(.snappy(duration: 0.24)) {
-                                proxy.scrollTo(newID, anchor: .center)
-                            }
+                    .animation(.snappy(duration: 0.24), value: selection?.id)
+                }
+                .frame(width: glassWidth, height: 38, alignment: .leading)
+                .clipShape(Capsule())
+                .glassEffect(.regular, in: .capsule)
+                .padding(.leading, 20 + columnExtra)
+                .padding(.vertical, 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onChange(of: selection?.id) { _, newID in
+                    if let newID {
+                        withAnimation(.snappy(duration: 0.24)) {
+                            proxy.scrollTo(newID, anchor: .center)
                         }
                     }
                 }
             }
             .frame(height: 44)
-            // No strip background band (user定版): capsules float on the
-            // page background, capsule fills themselves stay.
         }
     }
 }
