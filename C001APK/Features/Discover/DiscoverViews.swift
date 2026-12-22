@@ -200,7 +200,20 @@ public struct TopicDetailView: View {
                                     .padding(.top, 8)
                             }
                         } tabStrip: {
-                            EmptyView()
+                            TopCategoryStrip(
+                                items: activeTabs,
+                                selection: selectedTabItem,
+                                titleProvider: \.title,
+                                onSelect: { option in
+                                    pagerAligner.clear()
+                                    activeTabID = option.id
+                                },
+                                onReselect: { option in
+                                    withAnimation(.snappy) {
+                                        proxy.scrollTo("topic-top-\(option.id)", anchor: .top)
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -226,28 +239,6 @@ public struct TopicDetailView: View {
                     .padding(.bottom, 12)
                 }
             }
-            .bottomCategoryWheel(
-                items: activeTabs,
-                selection: selectedTabItem,
-                titleProvider: \.title,
-                isEdgeMinimized: headerScroll.isWheelEdgeMinimized,
-                bottomInset: appState.settings.hideHomePublishButton ? 12 : 70,
-                onSelect: { option in
-                    pagerAligner.clear()
-                    activeTabID = option.id
-                },
-                onReselect: { option in
-                    withAnimation(.snappy) {
-                        proxy.scrollTo("topic-top-\(option.id)", anchor: .top)
-                    }
-                },
-                onExpandFromEdge: {
-                    headerScroll.expandWheel()
-                },
-                onMinimizeToEdge: {
-                    headerScroll.minimizeWheel()
-                }
-            )
             .c001PageBackground()
             .navigationTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag))
             .navigationBarTitleDisplayMode(.inline)
@@ -981,7 +972,20 @@ public struct ProductDetailView: View {
                                 .padding(.top, 8)
                             }
                         } tabStrip: {
-                            EmptyView()
+                            TopCategoryStrip(
+                                items: activeChips,
+                                selection: selectedChip,
+                                titleProvider: \.title,
+                                onSelect: { chip in
+                                    pagerAligner.clear()
+                                    activeTabID = chip.id
+                                },
+                                onReselect: { chip in
+                                    withAnimation(.snappy) {
+                                        proxy.scrollTo("product-top-\(chip.id)", anchor: .top)
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -1008,28 +1012,6 @@ public struct ProductDetailView: View {
                     .padding(.bottom, 12)
                 }
             }
-            .bottomCategoryWheel(
-                items: activeChips,
-                selection: selectedChip,
-                titleProvider: \.title,
-                isEdgeMinimized: headerScroll.isWheelEdgeMinimized,
-                bottomInset: appState.settings.hideHomePublishButton ? 12 : 70,
-                onSelect: { chip in
-                    pagerAligner.clear()
-                    activeTabID = chip.id
-                },
-                onReselect: { chip in
-                    withAnimation(.snappy) {
-                        proxy.scrollTo("product-top-\(chip.id)", anchor: .top)
-                    }
-                },
-                onExpandFromEdge: {
-                    headerScroll.expandWheel()
-                },
-                onMinimizeToEdge: {
-                    headerScroll.minimizeWheel()
-                }
-            )
             .c001PageBackground()
             .navigationTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""))
             .navigationBarTitleDisplayMode(.inline)
@@ -2866,27 +2848,19 @@ public struct CollectionDetailView: View {
                         .padding(.top, 8)
                     }
                                 } tabStrip: {
-                    EmptyView()
+                    TopCategoryStrip(
+                        items: activeTabs,
+                        selection: selectedTabItem,
+                        titleProvider: \.title,
+                        onSelect: { selectedTabID = $0.id },
+                        onReselect: { current in
+                            withAnimation(.snappy) {
+                                proxy.scrollTo("col-top-\(current.id)", anchor: .top)
+                            }
+                        }
+                    )
                 }
             }
-            .bottomCategoryWheel(
-                items: activeTabs,
-                selection: selectedTabItem,
-                titleProvider: \.title,
-                isEdgeMinimized: headerScroll.isWheelEdgeMinimized,
-                onSelect: { selectedTabID = $0.id },
-                onReselect: { current in
-                    withAnimation(.snappy) {
-                        proxy.scrollTo("col-top-\(current.id)", anchor: .top)
-                    }
-                },
-                onExpandFromEdge: {
-                    headerScroll.expandWheel()
-                },
-                onMinimizeToEdge: {
-                    headerScroll.minimizeWheel()
-                }
-            )
             .onChange(of: scrolledTabID) { _, next in
                 if let next, next != selectedTabID {
                     selectedTabID = next

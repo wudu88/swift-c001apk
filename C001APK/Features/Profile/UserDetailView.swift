@@ -174,30 +174,23 @@ public struct UserDetailView: View {
                         .padding(.top, 8)
                         .padding(.trailing, railInset)
                 } tabStrip: {
-                    EmptyView()
+                    TopCategoryStrip(
+                        items: visibleUserTabs,
+                        selection: tab,
+                        titleProvider: { $0.rawValue },
+                        onSelect: { selected in
+                            pendingInitialTab = nil
+                            tab = selected
+                        },
+                        onReselect: { current in
+                            withAnimation(.snappy) {
+                                proxy.scrollTo("user-top-\(current.rawValue)", anchor: .top)
+                            }
+                        }
+                    )
+                    .padding(.trailing, railInset)
                 }
             }
-            .bottomCategoryWheel(
-                items: visibleUserTabs,
-                selection: tab,
-                titleProvider: { $0.rawValue },
-                isEdgeMinimized: headerScroll.isWheelEdgeMinimized,
-                onSelect: { selected in
-                    pendingInitialTab = nil
-                    tab = selected
-                },
-                onReselect: { current in
-                    withAnimation(.snappy) {
-                        proxy.scrollTo("user-top-\(current.rawValue)", anchor: .top)
-                    }
-                },
-                onExpandFromEdge: {
-                    headerScroll.expandWheel()
-                },
-                onMinimizeToEdge: {
-                    headerScroll.minimizeWheel()
-                }
-            )
             .c001PageBackground()
             .navigationTitle(displayTitle)
             .navigationBarTitleDisplayMode(.inline)

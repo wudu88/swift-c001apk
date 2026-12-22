@@ -101,7 +101,6 @@ public struct FloatingCategoryWheel<Item: Identifiable & Hashable>: UIViewRepres
     public let availableFocusAbove: CGFloat?
     public let availableFocusBelow: CGFloat?
     public let verticalRatio: Double
-    public var dockWidth: CGFloat = 136
     public var onSelect: (Item) -> Void
     public var onReselect: ((Item) -> Void)?
     public var onFocusChanged: ((Bool) -> Void)?
@@ -1446,9 +1445,86 @@ public struct CategoryWheelDock<Item: Identifiable & Hashable>: View where Item.
             onExpandFromEdge: onExpandFromEdge,
             onMinimizeToEdge: onMinimizeToEdge
         )
-        .frame(width: dockWidth, height: compactHeight, alignment: .trailing)
+        .frame(width: 136, height: compactHeight, alignment: .trailing)
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: compactHeight)
         .accessibilityLabel(isEdgeMinimized ? "呼出分类滚轮" : "分类滚轮")
+    }
+}
+
+/// Secondary-page category switch: horizontal capsule strip pinned under the
+/// title/header (in PinnedEntityHeaderOverlay's tabStrip slot), right-aligned
+/// like the title row. Replaces the vertical wheel on secondary pages, which
+/// overlaid a third of the outer-screen content width. Home bottom wheel is
+/// a separate component and unchanged.
+public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.ID: Hashable {
+    public let items: [Item]
+    public let selection: Item?
+    public let titleProvider: (Item) -> String
+    public var onSelect: (Item) -> Void
+    public var onReselect: ((Item) -> Void)?
+
+    public init(
+        items: [Item],
+        selection: Item?,
+        titleProvider: @escaping (Item) -> String,
+        onSelect: @escaping (Item) -> Void,
+        onReselect: ((Item) -> Void)? = nil
+    ) {
+        self.items = items
+        self.selection = selection
+        self.titleProvider = titleProvider
+        self.onSelect = onSelect
+        self.onReselect = onReselect
+    }
+
+    public var body: some View {
+        if items.count > 1 {
+            GeometryReader { geo in
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(items) { item in
+                                let isSelected = item.id == selection?.id
+                                Button {
+                                    if isSelected {
+                                        onReselect?(item)
+                                    } else {
+                                        withAnimation(.snappy(duration: 0.24)) {
+                                            onSelect(item)
+                                        }
+                                    }
+                                } label: {
+                                    Text(titleProvider(item))
+                                        .font(.subheadline.weight(isSelected ? .semibold : .medium))
+                                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                        .padding(.horizontal, 14)
+                                        .frame(height: 32)
+                                        .background(
+                                            isSelected ? Color.accentColor : Color(.secondarySystemBackground),
+                                            in: Capsule()
+                                        )
+                                        .contentShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .frame(height: 44)
+                                .id(item.id)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minWidth: geo.size.width, alignment: .trailing)
+                    }
+                    .onChange(of: selection?.id) { _, newID in
+                        if let newID {
+                            withAnimation(.snappy(duration: 0.24)) {
+                                proxy.scrollTo(newID, anchor: .center)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(height: 44)
+            .background(.ultraThinMaterial)
+        }
     }
 }
 
@@ -1465,18 +1541,9 @@ private struct BottomCategoryWheelModifier<Item: Identifiable & Hashable>: ViewM
     let onMinimizeToEdge: (() -> Void)?
 
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var verticalOffsetRatio: Double = 0.0
-    @Environment(\.c001LayoutForm) private var layoutForm
     @State private var containerHeight: CGFloat = 680
     @State private var isWheelFocused = false
-    @State private var compactManuallyExpanded = false
 
-    /// Duo outer (compact, usable 382): the 136pt wheel dock overlays over a
-    /// third of the content width on secondary pages. Default to the upstream
-    /// edge-minimized hint pill there; edge-pan/tap still expands manually,
-    /// and the coordinator re-minimizes on scroll. Wider forms unchanged.
-    private var effectiveEdgeMinimized: Bool {
-        isEdgeMinimized || (layoutForm == .compact && !compactManuallyExpanded)
-    }
 
     func body(content: Content) -> some View {
         let shouldShow = isVisible && items.count > 1
@@ -1506,9 +1573,6 @@ private struct BottomCategoryWheelModifier<Item: Identifiable & Hashable>: ViewM
                     isWheelFocused = false
                 }
             }
-            .onChange(of: isEdgeMinimized) { _, minimized in
-                if minimized { compactManuallyExpanded = false }
-            }
             .onDisappear {
                 isWheelFocused = false
             }
@@ -1524,25 +1588,18 @@ private struct BottomCategoryWheelModifier<Item: Identifiable & Hashable>: ViewM
                             items: items,
                             selection: selection,
                             titleProvider: titleProvider,
-                            isEdgeMinimized: effectiveEdgeMinimized,
+                            isEdgeMinimized: isEdgeMinimized,
                             maxExpandedHeight: containerHeight,
                             availableFocusAbove: focusBounds.above,
                             availableFocusBelow: focusBounds.below,
                             verticalRatio: verticalOffsetRatio,
-                            dockWidth: layoutForm == .compact ? 104 : 136,
                             onSelect: onSelect,
                             onReselect: onReselect,
                             onFocusChanged: { focused in
                                 isWheelFocused = focused
                             },
-                            onExpandFromEdge: {
-                                compactManuallyExpanded = true
-                                onExpandFromEdge?()
-                            },
-                            onMinimizeToEdge: {
-                                compactManuallyExpanded = false
-                                onMinimizeToEdge?()
-                            }
+                            onExpandFromEdge: onExpandFromEdge,
+                            onMinimizeToEdge: onMinimizeToEdge
                         )
                         .padding(.trailing, 16)
                         .padding(.bottom, resolvedBottomPadding)
