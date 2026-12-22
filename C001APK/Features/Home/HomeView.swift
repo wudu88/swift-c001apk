@@ -4,6 +4,7 @@ import SwiftUI
 public struct HomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
+    @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
     @State private var selectedDisplayTab: HomeDisplayTab?
@@ -56,6 +57,32 @@ public struct HomeView: View {
                 activeDisplayTab: activeDisplayTab,
                 activeDisplayIndex: activeDisplayIndex
             )
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // Compact form (Duo outer usable 382pt): avatar/search/bell live in the
+                // system right rail, so the toolbar budget double-counted them and squeezed
+                // the strip to ~150pt, and the system toolbar could drop it after paging.
+                // Give the strip its own full-width row inside the safe area instead.
+                if layoutForm == .compact {
+                    GeometryReader { rowGeo in
+                        categoryStrip(
+                            displayTabs: displayTabs,
+                            activeDisplayTab: activeDisplayTab,
+                            proxy: proxy,
+                            maxWidth: rowGeo.size.width
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: 38)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .background {
+                        Capsule()
+                            .fill(Color(uiColor: .secondarySystemBackground).opacity(0.85))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                    }
+                }
+            }
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .onGeometryChange(for: CGFloat.self) { geo in
@@ -105,19 +132,41 @@ public struct HomeView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
+                // No floating publish button in this build (publish is a bottom tab),
+                // so the wheel does not reserve space for it.
+                let minWheelBottomInset = 12 + missingTabInset
+                let itemCount = wheelItemCount(for: activeDisplayTab)
+                let compactHeight = WheelHostView.compactWheelHeight(itemCount: itemCount, maxAvailableHeight: homeContainerHeight)
+                let wheelBottomInset = CategoryWheelLayout.bottomPadding(
+                    containerHeight: homeContainerHeight,
+                    wheelHeight: compactHeight,
+                    minBottomInset: minWheelBottomInset,
+                    verticalRatio: wheelVerticalOffsetRatio
+                )
+                let focusBounds = CategoryWheelLayout.focusVerticalBounds(
+                    containerHeight: homeContainerHeight,
+                    wheelHeight: compactHeight,
+                    bottomPadding: wheelBottomInset,
+                    minBottomInset: minWheelBottomInset
+                )
                 Group {
                     if !wheelKey.isEmpty {
-                        homeBottomWheel(for: activeDisplayTab, proxy: proxy)
-                            .transition(
-                                .opacity
-                                    .combined(with: .scale(scale: 0.84, anchor: .bottomTrailing))
-                                    .combined(with: .offset(y: 10))
-                            )
+                        homeBottomWheel(
+                            for: activeDisplayTab,
+                            proxy: proxy,
+                            focusAbove: focusBounds.above,
+                            focusBelow: focusBounds.below
+                        )
+                        .transition(
+                            .opacity
+                                .combined(with: .scale(scale: 0.84, anchor: .bottomTrailing))
+                                .combined(with: .offset(y: 10))
+                        )
                     }
                 }
                 .animation(.spring(response: 0.36, dampingFraction: 0.85), value: wheelKey)
                 .padding(.trailing, 16)
-                .padding(.bottom, 12 + missingTabInset)
+                .padding(.bottom, wheelBottomInset)
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -126,32 +175,17 @@ public struct HomeView: View {
                     homeAvatarMenuButton
                 }
 
-                ToolbarSpacer(.fixed, placement: .topBarLeading)
+                if layoutForm != .compact {
+                    ToolbarSpacer(.fixed, placement: .topBarLeading)
 
-                ToolbarItem(placement: .topBarLeading) {
-                    ToolbarCategoryStrip(
-                        items: displayTabs,
-                        selection: activeDisplayTab,
-                        titleProvider: \.title,
-                        budget: ToolbarStripBudget(
-                            hasBackButton: false,
-                            extraLeadingWidth: 66,
-                            trailingIconCount: 2,
-                            iPadMaxCap: 560
-                        ),
-                        onSelect: { tab in
-                            withAnimation(.snappy(duration: 0.24)) {
-                                pendingAlignmentTab = nil
-                                selectedDisplayTab = tab
-                            }
-                        },
-                        onReselect: { tab in
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("home-top-\(tab.id)", anchor: .top)
-                                fabState.expandForScrollToTop(pageID: tab.id)
-                            }
-                        }
-                    )
+                    ToolbarItem(placement: .topBarLeading) {
+                        categoryStrip(
+                            displayTabs: displayTabs,
+                            activeDisplayTab: activeDisplayTab,
+                            proxy: proxy,
+                            maxWidth: nil
+                        )
+                    }
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -399,26 +433,48 @@ public struct HomeView: View {
         return ""
     }
 
+    private func wheelItemCount(for displayTab: HomeDisplayTab) -> Int {
+        guard case let .builtin(builtinTab) = displayTab else { return 0 }
+        if builtinTab == .follow {
+            return FollowSegment.allCases.count
+        }
+        return viewModel.subCategoriesByTab[builtinTab]?.count ?? 0
+    }
+
     @ViewBuilder
-    private func homeBottomWheel(for displayTab: HomeDisplayTab, proxy: ScrollViewProxy) -> some View {
+    private func homeBottomWheel(
+        for displayTab: HomeDisplayTab,
+        proxy: ScrollViewProxy,
+        focusAbove: CGFloat,
+        focusBelow: CGFloat
+    ) -> some View {
         if case let .builtin(builtinTab) = displayTab {
             if builtinTab == .follow {
-                followSegmentWheel(proxy: proxy)
+                followSegmentWheel(proxy: proxy, focusAbove: focusAbove, focusBelow: focusBelow)
                     .id(builtinTab)
             } else if let subCategories = viewModel.subCategoriesByTab[builtinTab], subCategories.count > 1 {
-                subCategoryWheel(categories: subCategories, for: builtinTab, proxy: proxy)
-                    .id(builtinTab)
+                subCategoryWheel(
+                    categories: subCategories,
+                    for: builtinTab,
+                    proxy: proxy,
+                    focusAbove: focusAbove,
+                    focusBelow: focusBelow
+                )
+                .id(builtinTab)
             }
         }
     }
 
-    private func followSegmentWheel(proxy: ScrollViewProxy) -> some View {
+    private func followSegmentWheel(proxy: ScrollViewProxy, focusAbove: CGFloat, focusBelow: CGFloat) -> some View {
         CategoryWheelDock(
             items: FollowSegment.allCases,
             selection: followViewModel.segment,
             titleProvider: { $0.rawValue },
             isEdgeMinimized: fabState.isWheelEdgeMinimized,
-            maxExpandedHeight: max(220, homeContainerHeight - (appState.settings.hideHomePublishButton ? 0 : 58)),
+            maxExpandedHeight: homeContainerHeight,
+            availableFocusAbove: focusAbove,
+            availableFocusBelow: focusBelow,
+            verticalRatio: wheelVerticalOffsetRatio,
             onSelect: { seg in
                 withAnimation(.snappy(duration: 0.24)) {
                     followViewModel.segment = seg
@@ -442,13 +498,22 @@ public struct HomeView: View {
         )
     }
 
-    private func subCategoryWheel(categories: [HomeSection], for tab: HomeTabType, proxy: ScrollViewProxy) -> some View {
+    private func subCategoryWheel(
+        categories: [HomeSection],
+        for tab: HomeTabType,
+        proxy: ScrollViewProxy,
+        focusAbove: CGFloat,
+        focusBelow: CGFloat
+    ) -> some View {
         CategoryWheelDock(
             items: categories,
             selection: viewModel.selectedSubCategoryByTab[tab],
             titleProvider: \.title,
             isEdgeMinimized: fabState.isWheelEdgeMinimized,
-            maxExpandedHeight: max(220, homeContainerHeight - (appState.settings.hideHomePublishButton ? 0 : 58)),
+            maxExpandedHeight: homeContainerHeight,
+            availableFocusAbove: focusAbove,
+            availableFocusBelow: focusBelow,
+            verticalRatio: wheelVerticalOffsetRatio,
             onSelect: { item in
                 fabState.expandForScrollToTop(pageID: HomeDisplayTab.builtin(tab).id)
                 Task { await viewModel.selectSubCategory(item, for: tab, appState: appState) }
@@ -467,6 +532,41 @@ public struct HomeView: View {
             },
             onMinimizeToEdge: {
                 fabState.minimizeWheel(pageID: HomeDisplayTab.builtin(tab).id)
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func categoryStrip(
+        displayTabs: [HomeDisplayTab],
+        activeDisplayTab: HomeDisplayTab,
+        proxy: ScrollViewProxy,
+        maxWidth: CGFloat?
+    ) -> some View {
+        ToolbarCategoryStrip(
+            items: displayTabs,
+            selection: activeDisplayTab,
+            titleProvider: \.title,
+            maxWidth: maxWidth,
+            budget: maxWidth == nil
+                ? ToolbarStripBudget(
+                    hasBackButton: false,
+                    extraLeadingWidth: 66,
+                    trailingIconCount: 2,
+                    iPadMaxCap: 560
+                )
+                : nil,
+            onSelect: { tab in
+                withAnimation(.snappy(duration: 0.24)) {
+                    pendingAlignmentTab = nil
+                    selectedDisplayTab = tab
+                }
+            },
+            onReselect: { tab in
+                withAnimation(.snappy) {
+                    proxy.scrollTo("home-top-\(tab.id)", anchor: .top)
+                    fabState.expandForScrollToTop(pageID: tab.id)
+                }
             }
         )
     }
@@ -675,7 +775,6 @@ public struct HomeView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 8)
                     .padding(.bottom, 16)
                 }
                 .background {
@@ -750,7 +849,6 @@ public struct HomeView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 8)
                 .padding(.bottom, 16)
             }
             .background {

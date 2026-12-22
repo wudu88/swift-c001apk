@@ -2030,15 +2030,39 @@ public enum API: Sendable {
             "type": "feed",
             "status": "1",
             "publish_status": status,
-            "is_html_article": "0",
-            "original_type": String(request.originalType),
-            "targetType": targetType,
-            "targetId": targetID,
-            "extra_url": cleanExtraURL,
-            "dyhId": request.dyhID.trimmingCharacters(in: .whitespacesAndNewlines),
+            "location": "",
+            "long_location": "",
+            "latitude": "0.0",
+            "longitude": "0.0",
+            "media_url": "",
+            "media_type": "0",
+            "media_pic": "",
             "message_title": "",
+            "message_brief": "",
+            "extra_title": "",
+            "extra_url": cleanExtraURL,
+            "extra_key": "",
+            "extra_pic": "",
+            "extra_info": "",
             "message_cover": "",
-            "fid": ""
+            "original_type": String(request.originalType),
+            "is_editInDyh": "0",
+            "forwardid": "",
+            "fid": "",
+            "dyhId": request.dyhID.trimmingCharacters(in: .whitespacesAndNewlines),
+            "targetType": targetType,
+            "productId": targetType == "product_phone" ? targetID : "",
+            "targetId": targetID,
+            "location_city": "",
+            "location_country": "",
+            "disallow_reply": "0",
+            "vote_score": "0",
+            "replyWithForward": "0",
+            "media_info": "",
+            "insert_product_media": "0",
+            "is_ks_doc": "0",
+            "goods_list_id": "",
+            "is_html_article": "0"
         ]
 
         if !cleanPictures.isEmpty {
@@ -2098,22 +2122,95 @@ public enum API: Sendable {
                 throw APIError.message("请填写有效的二手价格")
             }
             form["type"] = "ershou"
+            form["message_title"] = pTitle
             form["product_title"] = pTitle
+            form["productTitle"] = pTitle
             form["ershou_product_title"] = pTitle
             form["product_price"] = cleanPrice
+            form["productPrice"] = cleanPrice
             form["ershou_price"] = cleanPrice
             form["is_face_deal"] = s.isFaceDeal ? "1" : "0"
+            form["isFaceDeal"] = s.isFaceDeal ? "1" : "0"
             form["deal_type"] = String(s.dealType)
+            form["dealType"] = String(s.dealType)
             let resolvedProductID = !s.ershouProductID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? s.ershouProductID.trimmingCharacters(in: .whitespacesAndNewlines)
                 : (targetType == "product_phone" ? targetID : "")
-            form["ershou_type_id"] = s.ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawErshouTypeID = s.ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedErshouTypeID = !rawErshouTypeID.isEmpty ? rawErshouTypeID : (resolvedProductID.isEmpty ? "" : "1000")
+            guard !resolvedErshouTypeID.isEmpty else {
+                throw APIError.message("请选择商品类型")
+            }
+            let cleanConfigData = s.productConfigData.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalizedLink = normalizedSecondHandTradeURL(from: s.linkURL)
+            let resolvedLinkSource = secondHandLinkSource(for: normalizedLink)
+            // Coolapk `/v6/feed/createFeed` and `/v6/erShou/config` validate `ershouTypeId` (camelCase),
+            // while serialized ershou feed records store `ershou_type_id` / `ershou_product_id`.
+            form["ershouTypeId"] = resolvedErshouTypeID
+            form["ershou_type_id"] = resolvedErshouTypeID
+            form["ershou_type"] = resolvedErshouTypeID
+            form["ershouProductId"] = resolvedProductID
             form["ershou_product_id"] = resolvedProductID
-            form["product_config_data"] = s.productConfigData.trimmingCharacters(in: .whitespacesAndNewlines)
-            form["link_url"] = s.linkURL.trimmingCharacters(in: .whitespacesAndNewlines)
-            form["city"] = s.city.trimmingCharacters(in: .whitespacesAndNewlines)
-            form["province"] = s.province.trimmingCharacters(in: .whitespacesAndNewlines)
-            if targetType == "product_phone", !targetID.isEmpty {
+            form["product_config_data"] = cleanConfigData
+            form["productConfigData"] = cleanConfigData
+            form["link_url"] = normalizedLink
+            form["linkUrl"] = normalizedLink
+            form["link"] = normalizedLink
+            form["ershou_link"] = normalizedLink
+            form["ershouLink"] = normalizedLink
+            form["is_link"] = normalizedLink.isEmpty ? "0" : "1"
+            form["isLink"] = normalizedLink.isEmpty ? "0" : "1"
+            if !resolvedLinkSource.isEmpty {
+                form["link_source"] = resolvedLinkSource
+                form["linkSource"] = resolvedLinkSource
+            }
+
+            let rawCity = s.city.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawProvince = s.province.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawLocation = s.location.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawLocationCity = s.locationCity.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawLocationCountry = s.locationCountry.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawLongLocation = s.longLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedCountry = rawLocationCountry.isEmpty ? "中国" : rawLocationCountry
+            let resolvedLocation = [rawLocation, rawLocationCity, rawCity].first { !$0.isEmpty } ?? ""
+            guard !resolvedLocation.isEmpty else {
+                throw APIError.message("请选择发布位置信息")
+            }
+            let normalizedCity: String
+            if !rawCity.isEmpty {
+                normalizedCity = rawCity
+            } else if resolvedLocation.count > 2 && resolvedLocation.hasSuffix("市") {
+                normalizedCity = String(resolvedLocation.dropLast())
+            } else {
+                normalizedCity = resolvedLocation
+            }
+            let resolvedLocationCity = !rawLocationCity.isEmpty ? rawLocationCity : resolvedLocation
+            let resolvedLongLocation: String
+            if !rawLongLocation.isEmpty {
+                resolvedLongLocation = rawLongLocation
+            } else {
+                let parts = [resolvedCountry, rawProvince, resolvedLocation].filter { !$0.isEmpty }
+                resolvedLongLocation = parts.joined(separator: " +")
+            }
+            let lat = s.latitude.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lon = s.longitude.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            form["city"] = normalizedCity
+            form["province"] = rawProvince
+            form["country"] = resolvedCountry
+            form["location"] = resolvedLocation
+            form["long_location"] = resolvedLongLocation
+            form["location_city"] = resolvedLocationCity
+            form["location_country"] = resolvedCountry
+            form["latitude"] = lat.isEmpty ? "0.0" : lat
+            form["longitude"] = lon.isEmpty ? "0.0" : lon
+            if !resolvedProductID.isEmpty {
+                if targetType.isEmpty || targetType == "product_phone" {
+                    form["targetType"] = "product_phone"
+                    form["targetId"] = resolvedProductID
+                }
+                form["productId"] = resolvedProductID
+            } else if targetType == "product_phone", !targetID.isEmpty {
                 form["productId"] = targetID
             }
         }
@@ -2202,13 +2299,333 @@ public enum API: Sendable {
         }
     }
 
+    public static func productMergedVersions(productID: String) async throws -> (detail: ProductItem?, variants: [ProductConfigVariant]) {
+        let cleanID = productID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanID.isEmpty else { return (nil, []) }
+        async let detailTask = try? productDetail(id: cleanID)
+        async let versionTask = try? productVersions(productID: cleanID)
+        let detail = await detailTask
+        let apiVersions = (await versionTask) ?? []
+        var merged: [ProductConfigVariant] = []
+        var seen = Set<String>()
+        for candidate in (detail?.configVariants ?? []) + apiVersions {
+            let key = candidate.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let dedupe = key.isEmpty ? candidate.id : key
+            if seen.insert(dedupe).inserted {
+                merged.append(candidate)
+            }
+        }
+        return (detail, merged)
+    }
+
+    public static func secondHandDigitalCategories() async throws -> [SecondHandDigitalCategory] {
+        let json = try await client.get("/v6/product/categoryList")
+        return parseSecondHandDigitalCategories(from: json.data.array)
+    }
+
+    public static func parseSecondHandDigitalCategories(from rawItems: [JSON]) -> [SecondHandDigitalCategory] {
+        var result: [SecondHandDigitalCategory] = []
+        var seenTop = Set<String>()
+
+        func parseCategoryNode(_ node: JSON, fallbackSecond: Bool) -> SecondHandDigitalCategory? {
+            let title = node.title.string.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else { return nil }
+            let url = node.url.string.trimmingCharacters(in: .whitespacesAndNewlines)
+            let urlParams = extractQueryParams(from: url)
+            let rawCatID = [
+                urlParams["id"] ?? "",
+                node.id.identifier,
+                node.entityId.identifier,
+                node.category_id.identifier,
+                node.second_category_id.identifier
+            ].first { !$0.isEmpty && $0 != "0" } ?? ""
+            guard !rawCatID.isEmpty, rawCatID != "0" else { return nil }
+            if !fallbackSecond && title == "热门" { return nil }
+            let isSecond = fallbackSecond
+                || urlParams["type"]?.lowercased() == "second_category"
+                || url.lowercased().contains("second_category")
+                || urlParams["isSecondCategory"] == "1"
+            let logo = coolapkNormalizedURL(node.logo.string.isEmpty ? node.pic.string : node.logo.string)
+            let nodeID = (fallbackSecond && (urlParams["filterOther"] == "true" || !url.isEmpty))
+                ? "\(rawCatID)-sub-\(title)"
+                : rawCatID
+            return SecondHandDigitalCategory(
+                id: nodeID,
+                title: title,
+                logo: logo,
+                url: url,
+                categoryID: rawCatID,
+                isSecondCategory: isSecond
+            )
+        }
+
+        for item in rawItems {
+            guard var top = parseCategoryNode(item, fallbackSecond: false) else { continue }
+            var subs: [SecondHandDigitalCategory] = []
+            var seenSub = Set<String>()
+            var rawSubs: [JSON] = []
+            rawSubs.append(contentsOf: item.secondCategoryRows.array)
+            rawSubs.append(contentsOf: item.entities.array)
+            for sub in rawSubs {
+                if !sub.entities.array.isEmpty {
+                    for nested in sub.entities.array {
+                        if let parsed = parseCategoryNode(nested, fallbackSecond: true),
+                           seenSub.insert(parsed.id + "|" + parsed.title).inserted {
+                            subs.append(parsed)
+                        }
+                    }
+                } else if let parsed = parseCategoryNode(sub, fallbackSecond: true),
+                          seenSub.insert(parsed.id + "|" + parsed.title).inserted {
+                    subs.append(parsed)
+                }
+            }
+            top.subCategories = subs
+            if seenTop.insert(top.categoryID + "|" + top.title).inserted {
+                result.append(top)
+            }
+        }
+        return result
+    }
+
+    public static func secondHandCategoryDetail(
+        categoryID: String,
+        isSecondCategory: Bool,
+        brandID: String = "",
+        customURL: String = "",
+        currentTitle: String = "",
+        page: Int = 1
+    ) async throws -> SecondHandCategoryDetailResult {
+        let cleanCat = categoryID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanBrand = brandID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedURL = customURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetURL: String
+        var extraParams: [String: String] = [:]
+        if !trimmedURL.isEmpty && (trimmedURL.hasPrefix("/") || trimmedURL.hasPrefix("#/")) {
+            let parsed = parsePageLink(trimmedURL)
+            targetURL = parsed.url.isEmpty ? (trimmedURL.hasPrefix("#") ? String(trimmedURL.dropFirst()) : trimmedURL) : parsed.url
+            extraParams = parsed.extra
+        } else if !cleanBrand.isEmpty {
+            targetURL = "/product/seriesList?showTab=1&type=brand&id=\(cleanBrand)&category_id=\(cleanCat)&showMode=0"
+        } else {
+            let listType = isSecondCategory ? "second_category" : "category"
+            targetURL = "/product/categoryDetailList?type=\(listType)&id=\(cleanCat)&showMode=0"
+        }
+        let items = try await dataListFollowingFlexList(url: targetURL, page: page, extra: extraParams)
+        let isSeriesSubpage = extractQueryParams(from: targetURL)["type"]?.lowercased() == "series"
+        return parseSecondHandCategoryDetail(
+            from: items,
+            categoryID: cleanCat,
+            currentBrandID: cleanBrand,
+            currentTitle: currentTitle,
+            includeSeries: !isSeriesSubpage
+        )
+    }
+
+    public static func parseSecondHandCategoryDetail(
+        from rawItems: [JSON],
+        categoryID: String,
+        currentBrandID: String = "",
+        currentTitle: String = "",
+        includeSeries: Bool = true
+    ) -> SecondHandCategoryDetailResult {
+        var brands: [SecondHandCategoryItem] = []
+        var series: [SecondHandCategoryItem] = []
+        var products: [SecondHandCategoryItem] = []
+        var seenBrands = Set<String>()
+        var seenSeries = Set<String>()
+        var seenProducts = Set<String>()
+        let cleanCurrentTitle = currentTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        func collect(from item: JSON) {
+            let eType = item.entityType.string.lowercased()
+            let eTemplate = item.entityTemplate.string.lowercased()
+
+            if eType == "product" {
+                var parsed = SecondHandCategoryItem(json: item)
+                if parsed.categoryID.isEmpty {
+                    parsed.categoryID = categoryID
+                }
+                if parsed.typeID.isEmpty, let catNum = Int(categoryID), catNum >= 1000 {
+                    parsed.typeID = categoryID
+                }
+                if !parsed.title.isEmpty && !parsed.productID.isEmpty && seenProducts.insert(parsed.productID).inserted {
+                    products.append(parsed)
+                }
+                return
+            }
+
+            if !item.entities.array.isEmpty {
+                for child in item.entities.array {
+                    let childURL = child.url.string
+                    let params = extractQueryParams(from: childURL)
+                    let childType = child.entityType.string.lowercased()
+                    if childType == "product" {
+                        collect(from: child)
+                    } else if childType == "productseries" || eTemplate == "icontablinkgridcard" {
+                        guard includeSeries else { continue }
+                        let title = child.title.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let seriesID = [params["id"] ?? "", child.id.identifier, child.entityId.identifier]
+                            .first { !$0.isEmpty && $0 != "0" } ?? ""
+                        guard !title.isEmpty, !seriesID.isEmpty, title != "全部" else { continue }
+                        if params["type"]?.lowercased() == "brand" { continue }
+                        if !currentBrandID.isEmpty && seriesID == currentBrandID
+                            && (cleanCurrentTitle.isEmpty || title.caseInsensitiveCompare(cleanCurrentTitle) == .orderedSame) {
+                            continue
+                        }
+                        if !cleanCurrentTitle.isEmpty && title.caseInsensitiveCompare(cleanCurrentTitle) == .orderedSame {
+                            continue
+                        }
+                        let logo = coolapkNormalizedURL(child.logo.string.isEmpty ? child.pic.string : child.logo.string)
+                        let resolvedCat = (params["category_id"] ?? "").isEmpty ? categoryID : (params["category_id"] ?? categoryID)
+                        let seriesItem = SecondHandCategoryItem(
+                            id: seriesID,
+                            title: title,
+                            logo: logo,
+                            url: childURL,
+                            typeID: resolvedCat,
+                            productID: "",
+                            categoryID: resolvedCat,
+                            isSecondCategory: false,
+                            isCategoryType: false
+                        )
+                        if seenSeries.insert(seriesItem.id + "|" + seriesItem.title).inserted {
+                            series.append(seriesItem)
+                        }
+                    } else if eTemplate.contains("icongrid") || params["type"] == "brand" {
+                        if params["type"] == "category" || params["type"] == "second_category" { continue }
+                        let title = child.title.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let brandID = [params["id"] ?? "", child.id.identifier, child.entityId.identifier]
+                            .first { !$0.isEmpty && $0 != "0" } ?? ""
+                        guard !title.isEmpty, !brandID.isEmpty else { continue }
+                        if !currentBrandID.isEmpty && brandID == currentBrandID { continue }
+                        if !cleanCurrentTitle.isEmpty && title.caseInsensitiveCompare(cleanCurrentTitle) == .orderedSame { continue }
+                        let logo = coolapkNormalizedURL(child.logo.string.isEmpty ? child.pic.string : child.logo.string)
+                        let resolvedCat = (params["category_id"] ?? "").isEmpty ? categoryID : (params["category_id"] ?? categoryID)
+                        let brand = SecondHandCategoryItem(
+                            id: brandID,
+                            title: title,
+                            logo: logo,
+                            url: childURL,
+                            typeID: resolvedCat,
+                            productID: "",
+                            categoryID: resolvedCat,
+                            isSecondCategory: false,
+                            isCategoryType: false
+                        )
+                        if seenBrands.insert(brand.id + "|" + brand.title).inserted {
+                            brands.append(brand)
+                        }
+                    } else {
+                        collect(from: child)
+                    }
+                }
+            }
+        }
+
+        for item in rawItems {
+            collect(from: item)
+        }
+        return SecondHandCategoryDetailResult(brands: brands, series: series, products: products)
+    }
+
+    public static func secondHandTypeConfigs(ershouTypeID: String) async throws -> [SecondHandConfigOptionGroup] {
+        let cleanTypeID = ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTypeID.isEmpty else { return [] }
+        let json = try await client.get("/v6/erShou/config", ["ershouTypeId": cleanTypeID])
+        return parseSecondHandTypeConfigs(from: json.data.array)
+    }
+
+    public static func normalizedSecondHandTradeURL(from raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let trailingSet = CharacterSet(charactersIn: ".,;)]}>\"'」】")
+        let pattern = #"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+"#
+        if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+           let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..<trimmed.endIndex, in: trimmed)),
+           let range = Range(match.range, in: trimmed) {
+            return String(trimmed[range]).trimmingCharacters(in: trailingSet)
+        }
+        return coolapkNormalizedGoodsURL(trimmed).trimmingCharacters(in: trailingSet)
+    }
+
+    public static func secondHandLinkSource(for url: String) -> String {
+        let lower = url.lowercased()
+        guard !lower.isEmpty else { return "" }
+        if lower.contains("tb.cn")
+            || lower.contains("taobao.com")
+            || lower.contains("goofish.com")
+            || lower.contains("idlefish") {
+            return "闲鱼"
+        }
+        if lower.contains("jiaoyimao.com") || lower.contains("jymall.com") {
+            return "交易猫"
+        }
+        if lower.contains("zhuanzhuan.com") || lower.contains("58.com") {
+            return "转转"
+        }
+        return ""
+    }
+
+    public static func parseSecondHandTypeConfigs(from rawItems: [JSON]) -> [SecondHandConfigOptionGroup] {
+        var groups: [SecondHandConfigOptionGroup] = []
+        var seen = Set<String>()
+        for item in rawItems {
+            let key = item.key.string.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = item.title.string.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawOptions: [String] = {
+                let optArr = item.option.array.map { $0.string.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+                if !optArr.isEmpty { return optArr }
+                let arr = item.data.array.map { $0.string.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+                if !arr.isEmpty { return arr }
+                return (item.dictionary["value"]?.array ?? []).map { $0.string.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            }()
+            guard !key.isEmpty, !title.isEmpty, !rawOptions.isEmpty, seen.insert(key).inserted else { continue }
+            let isSingle = item.checkBox.int == 1 || item.checkBox.bool
+            groups.append(SecondHandConfigOptionGroup(
+                key: key,
+                title: title,
+                options: rawOptions,
+                isSingleSelect: isSingle
+            ))
+        }
+        return groups
+    }
+
     public static func secondHandBrands() async throws -> [SecondHandCategoryItem] {
         let json = try await client.get("/v6/erShou/brandList")
-        let expanded = expandListEntities(from: json.data.array)
+        return parseSecondHandBrands(from: json.data.array)
+    }
+
+    public static func parseSecondHandBrands(from rawItems: [JSON]) -> [SecondHandCategoryItem] {
         var result: [SecondHandCategoryItem] = []
         var seen = Set<String>()
-        for item in expanded {
+        for item in rawItems {
             let eType = item.entityType.string.lowercased()
+            let itemType = item.type.string.lowercased()
+            let parsedTitle = item.title.string.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if (itemType == "ershoutype" || eType == "ershoubrand") && item.entities.isObject {
+                let dictChildren = item.entities.dictionary.values
+                    .map { SecondHandCategoryItem(json: $0) }
+                    .filter { !$0.title.isEmpty }
+                    .sorted { (Int($0.id) ?? 0) < (Int($1.id) ?? 0) }
+                if !dictChildren.isEmpty {
+                    let groupTitle = parsedTitle.isEmpty ? "商品类型" : parsedTitle
+                    let typeGroup = SecondHandCategoryItem(
+                        id: "ershouType-\(groupTitle)",
+                        title: groupTitle,
+                        logo: coolapkNormalizedURL(item.logo.string),
+                        typeID: item.ershouTypeId.identifier,
+                        isCategoryType: true,
+                        children: dictChildren
+                    )
+                    if seen.insert(typeGroup.id + "|" + typeGroup.title).inserted {
+                        result.append(typeGroup)
+                    }
+                }
+                continue
+            }
+
             if eType == "card" && !item.entities.array.isEmpty { continue }
             let parsed = SecondHandCategoryItem(json: item)
             guard !parsed.title.isEmpty, seen.insert(parsed.id + "|" + parsed.title).inserted else { continue }
@@ -2217,16 +2634,65 @@ public enum API: Sendable {
         return result
     }
 
-    public static func secondHandProducts(brandID: String, listType: String = "hot", page: Int = 1) async throws -> [SecondHandCategoryItem] {
+    public static func secondHandProducts(brandID: String, listType: String = "recommend", page: Int = 1) async throws -> [SecondHandCategoryItem] {
         let json = try await client.get("/v6/erShou/productList", [
             "id": brandID,
             "listType": listType,
             "page": String(page)
         ])
-        let expanded = expandListEntities(from: json.data.array)
+        return parseSecondHandProducts(from: json.data.array)
+    }
+
+    public static func fetchSecondHandAgreement() async throws -> SecondHandAgreementInfo {
+        let json = try await client.get("/v6/erShou/agreement")
+        let data = json.data
+        let rawTitle = [data.title.string, data.name.string]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? "酷安二手交易协议"
+        let rawBody = [
+            data.content.string,
+            data.agreement.string,
+            data.text.string,
+            data.description.string,
+            data.message.string,
+            json.message.string
+        ]
+        .map { FeedHTMLParser.plainText($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { !$0.isEmpty }
+            ?? "发布二手闲置信息前，需阅读并同意酷安二手交易协议：请如实描述商品成色、配件、维修及瑕疵情况，遵守平台交易规范与法律法规，严禁发布违禁或虚假交易信息。"
+        let rawURL = coolapkNormalizedGoodsURL([data.url.string, data.agreement_url.string].first { !$0.isEmpty } ?? "")
+        let agreed = data.is_agree.bool
+            || data.is_agree.int > 0
+            || data.isAgreed.bool
+            || data.isAgreed.int > 0
+            || data.agree.int > 0
+        return SecondHandAgreementInfo(
+            title: rawTitle,
+            content: rawBody,
+            url: rawURL.isEmpty ? "https://www.coolapk.com" : rawURL,
+            isAgreed: agreed
+        )
+    }
+
+    public static func acceptSecondHandAgreement() async throws {
+        do {
+            let json = try await client.post("/v6/erShou/agreement", ["agree": "1"])
+            try assertMutationSucceeded(json, fallbackMessage: "同意二手交易协议失败")
+        } catch let err as APIError {
+            if case .captchaRequired = err { throw err }
+            let retryJSON = try await client.post("/v6/erShou/agreement", [:])
+            try assertMutationSucceeded(retryJSON, fallbackMessage: "同意二手交易协议失败")
+        }
+    }
+
+    public static func parseSecondHandProducts(from rawItems: [JSON]) -> [SecondHandCategoryItem] {
+        let expanded = expandListEntities(from: rawItems)
         var result: [SecondHandCategoryItem] = []
         var seen = Set<String>()
         for item in expanded {
+            let eType = item.entityType.string.lowercased()
+            let eTemplate = item.entityTemplate.string.lowercased()
+            if eType == "card" || eTemplate == "productgrouptitle" { continue }
             let parsed = SecondHandCategoryItem(json: item)
             guard !parsed.title.isEmpty, seen.insert(parsed.id + "|" + parsed.title).inserted else { continue }
             result.append(parsed)
@@ -2249,16 +2715,23 @@ public enum API: Sendable {
     }
 
     public static func prepareGoods(url: String) async throws -> FeedGoodsPreparedItem {
-        let clean = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clean = coolapkNormalizedGoodsURL(url)
         guard !clean.isEmpty else { throw APIError.message("商品链接不能为空") }
-        let json = try await client.post("/v6/goods/addGoods", [:], query: ["url": clean])
-        var item = FeedGoodsPreparedItem(json: json.data)
+        let formJSON = try await client.post("/v6/goods/addGoods", ["url": clean])
+        var item = FeedGoodsPreparedItem(json: formJSON.data)
+        var latestMessage = formJSON.message.string.trimmingCharacters(in: .whitespacesAndNewlines)
         if item.url.isEmpty {
-            let postFormJSON = try await client.post("/v6/goods/addGoods", ["url": clean])
-            item = FeedGoodsPreparedItem(json: postFormJSON.data)
+            let queryJSON = try await client.post("/v6/goods/addGoods", [:], query: ["url": clean])
+            let fallbackItem = FeedGoodsPreparedItem(json: queryJSON.data)
+            if !fallbackItem.url.isEmpty {
+                item = fallbackItem
+            } else {
+                let qMsg = queryJSON.message.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !qMsg.isEmpty { latestMessage = qMsg }
+            }
         }
         guard !item.url.isEmpty else {
-            throw APIError.message(json.message.string.isEmpty ? "添加商品失败" : json.message.string)
+            throw APIError.message(latestMessage.isEmpty ? "添加商品失败" : latestMessage)
         }
         return item
     }
@@ -2269,8 +2742,45 @@ public enum API: Sendable {
     }
 
     public static func editableDyhs(page: Int = 1) async throws -> [DyhItem] {
-        let json = try await client.get("/v6/user/dyhEditorList", ["page": String(page)])
-        return json.data.array.map { DyhItem(json: $0) }.filter { !$0.id.isEmpty && !$0.title.isEmpty }
+        var result: [DyhItem] = []
+        var seen = Set<String>()
+
+        func appendParsed(from raw: [JSON]) {
+            let expanded = expandListEntities(from: raw)
+            for entry in expanded {
+                let eType = entry.entityType.string.lowercased()
+                if !eType.isEmpty && eType != "dyh" && !entry.dyh_id.exists && !entry.dyhId.exists {
+                    continue
+                }
+                let dyh = DyhItem(json: entry)
+                guard !dyh.id.isEmpty, dyh.id != "0", !dyh.title.isEmpty, seen.insert(dyh.id).inserted else {
+                    continue
+                }
+                result.append(dyh)
+            }
+        }
+
+        if let editorJSON = try? await client.get("/v6/user/editorDyhList", [
+            "showNews": "1",
+            "showType": "0",
+            "page": String(page)
+        ]) {
+            appendParsed(from: editorJSON.data.array)
+        }
+
+        if let shareJSON = try? await client.get("/v6/dyh/list", [
+            "type": "",
+            "shareType": "1",
+            "page": String(page)
+        ]) {
+            appendParsed(from: shareJSON.data.array)
+        }
+
+        if page == 1, let subJSON = try? await client.get("/v6/user/dyhSubscribe", ["page": "1"]) {
+            appendParsed(from: subJSON.data.array)
+        }
+
+        return result
     }
 
     public static func forwardFeed(id: String, message: String) async throws {
@@ -2499,7 +3009,7 @@ public enum API: Sendable {
             }
         }
         let json = try await client.get("/v6/search", query)
-        return json.data.array
+        return expandListEntities(from: json.data.array)
     }
 
     public static func suggestWords(keyword: String) async throws -> [String] {

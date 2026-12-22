@@ -338,8 +338,13 @@ public struct AppItem: Identifiable, Hashable, Sendable {
     public var allowRating: Bool
 
     public init(json: JSON) {
-        id = [json.id.identifier, json.entityId.identifier, json.aid.identifier]
-            .first { !$0.isEmpty && $0 != "0" } ?? ""
+        id = [
+            json.targetId.identifier,
+            json.id.identifier,
+            json.entityId.identifier,
+            json.aid.identifier,
+            json.target_id.identifier
+        ].first { !$0.isEmpty && $0 != "0" } ?? ""
         title = json.title.string.isEmpty ? json.shorttitle.string : json.title.string
         subtitle = json.shorttitle.string.isEmpty ? json.subtitle.string : json.shorttitle.string
         logo = coolapkNormalizedURL(json.logo.string)
@@ -554,6 +559,8 @@ public struct ProductConfigVariant: Identifiable, Hashable, Sendable {
     public var releaseTime: String
     public var keywords: String
     public var description: String
+    public var ram: String
+    public var rom: String
     public var specs: [ProductSpecEntry]
 
     public init(
@@ -563,6 +570,8 @@ public struct ProductConfigVariant: Identifiable, Hashable, Sendable {
         releaseTime: String = "",
         keywords: String = "",
         description: String = "",
+        ram: String = "",
+        rom: String = "",
         specs: [ProductSpecEntry] = []
     ) {
         self.id = id
@@ -571,14 +580,17 @@ public struct ProductConfigVariant: Identifiable, Hashable, Sendable {
         self.releaseTime = releaseTime
         self.keywords = keywords
         self.description = description
+        self.ram = ram
+        self.rom = rom
         self.specs = specs
     }
 
     public init(json: JSON, index: Int) {
         let rawID = json.id.exists ? json.id.identifier : json.config_id.identifier
         id = rawID.isEmpty ? "cfg-\(index)" : rawID
-        title = [json.title.string, json.version_name.string, json.config_name.string, json.name.string]
+        let resolvedTitle = [json.title.string, json.version_name.string, json.config_name.string, json.name.string]
             .first { !$0.isEmpty } ?? "版本 \(index + 1)"
+        title = resolvedTitle
         if json.price.double > 0 {
             priceText = "¥\(Int(json.price.double))"
         } else {
@@ -588,6 +600,51 @@ public struct ProductConfigVariant: Identifiable, Hashable, Sendable {
         keywords = json.keywords.string
         description = json.description.string
         specs = Self.extractSpecEntries(from: json, prefix: id)
+
+        func normalizedMemory(_ raw: String) -> String {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed != "0" else { return "" }
+            if trimmed.allSatisfy(\.isNumber) {
+                return "\(trimmed)GB"
+            }
+            return trimmed
+        }
+
+        var parsedRAM = normalizedMemory(json.ram.string.isEmpty ? json.ram.identifier : json.ram.string)
+        var parsedROM = normalizedMemory(json.rom.string.isEmpty ? json.rom.identifier : json.rom.string)
+        if (parsedRAM.isEmpty || parsedROM.isEmpty) && resolvedTitle.contains("+") {
+            let parts = resolvedTitle.split(separator: "+", maxSplits: 1).map {
+                String($0).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if parts.count == 2 {
+                if parsedRAM.isEmpty { parsedRAM = parts[0] }
+                if parsedROM.isEmpty { parsedROM = parts[1] }
+            }
+        }
+        ram = parsedRAM
+        rom = parsedROM
+    }
+
+    public func serializedConfigDataJSON() -> String {
+        var payload: [String: String] = [:]
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanTitle.isEmpty {
+            payload["configTitle"] = cleanTitle
+        }
+        let cleanRAM = ram.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanRAM.isEmpty {
+            payload["ram"] = cleanRAM
+        }
+        let cleanROM = rom.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanROM.isEmpty {
+            payload["rom"] = cleanROM
+        }
+        guard !payload.isEmpty,
+              let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+              let str = String(data: data, encoding: .utf8) else {
+            return ""
+        }
+        return str
     }
 
     public static func extractSpecEntries(from json: JSON, prefix: String) -> [ProductSpecEntry] {
@@ -698,9 +755,17 @@ public struct ProductItem: Identifiable, Hashable, Sendable {
     public var isWished: Bool
     public var subTabs: [ProductSubTabMetadata]
     public var allowRate: Bool
+    public var categoryID: String
+    public var secondCategoryID: String
 
     public init(json: JSON) {
-        id = json.id.exists ? json.id.identifier : json.entityId.identifier
+        id = [
+            json.targetId.identifier,
+            json.id.identifier,
+            json.entityId.identifier,
+            json.product_id.identifier,
+            json.target_id.identifier
+        ].first { !$0.isEmpty && $0 != "0" } ?? ""
         title = json.title.string
         subtitle = json.sub_title.string.isEmpty ? json.description.string : json.sub_title.string
         logo = coolapkNormalizedURL(json.logo.string.isEmpty ? json.pic.string : json.logo.string)
@@ -794,6 +859,10 @@ public struct ProductItem: Identifiable, Hashable, Sendable {
         } else {
             allowRate = true
         }
+        let rawCat = json.category_id.identifier
+        categoryID = (rawCat.isEmpty || rawCat == "0") ? "" : rawCat
+        let rawSecCat = json.second_category_id.identifier
+        secondCategoryID = (rawSecCat.isEmpty || rawSecCat == "0") ? "" : rawSecCat
     }
 }
 
@@ -1597,6 +1666,25 @@ public struct TopicRecommendationConfig: Hashable, Sendable, Codable {
     }
 }
 
+public struct SecondHandAgreementInfo: Hashable, Sendable {
+    public let title: String
+    public let content: String
+    public let url: String
+    public let isAgreed: Bool
+
+    public init(
+        title: String = "二手交易协议",
+        content: String = "",
+        url: String = "https://www.coolapk.com",
+        isAgreed: Bool = false
+    ) {
+        self.title = title
+        self.content = content
+        self.url = url
+        self.isAgreed = isAgreed
+    }
+}
+
 public struct SecondHandCategoryItem: Identifiable, Hashable, Sendable {
     public let id: String
     public var title: String
@@ -1604,19 +1692,170 @@ public struct SecondHandCategoryItem: Identifiable, Hashable, Sendable {
     public var url: String
     public var typeID: String
     public var productID: String
+    public var categoryID: String
+    public var isSecondCategory: Bool
+    public var isCategoryType: Bool
+    public var children: [SecondHandCategoryItem]
+
+    public init(
+        id: String,
+        title: String,
+        logo: String = "",
+        url: String = "",
+        typeID: String = "",
+        productID: String = "",
+        categoryID: String = "",
+        isSecondCategory: Bool = false,
+        isCategoryType: Bool = false,
+        children: [SecondHandCategoryItem] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.logo = logo
+        self.url = url
+        self.typeID = typeID
+        self.productID = productID
+        self.categoryID = categoryID
+        self.isSecondCategory = isSecondCategory
+        self.isCategoryType = isCategoryType
+        self.children = children
+    }
 
     public init(json: JSON) {
-        let rawID = [json.id.identifier, json.entityId.identifier, json.product_id.identifier, json.ershou_product_id.identifier]
-            .first { !$0.isEmpty && $0 != "0" } ?? ""
+        let eType = json.entityType.string.lowercased()
+        let categoryFlag = eType == "mainershoutype" || json.type.string.lowercased() == "ershoutype"
+        let rawID = [
+            json.id.identifier,
+            json.entityId.identifier,
+            json.product_id.identifier,
+            json.ershou_product_id.identifier
+        ].first { !$0.isEmpty && $0 != "0" } ?? ""
         title = json.title.string.isEmpty ? json.name.string : json.title.string
         logo = coolapkNormalizedURL(json.logo.string.isEmpty ? json.pic.string : json.logo.string)
-        url = json.url.string
-        typeID = [json.ershou_type_id.identifier, json.type_id.identifier, json.type.identifier]
-            .first { !$0.isEmpty && $0 != "0" } ?? ""
-        productID = [json.ershou_product_id.identifier, json.product_id.identifier, rawID]
-            .first { !$0.isEmpty && $0 != "0" } ?? ""
+        let resolvedURL = json.url.string
+        url = resolvedURL
+        let resolvedTypeID = [
+            json.ershouTypeId.identifier,
+            json.ershou_type_id.identifier,
+            json.type_id.identifier,
+            json.type.identifier
+        ].first { !$0.isEmpty && $0 != "0" } ?? ""
+        typeID = categoryFlag && !rawID.isEmpty ? rawID : resolvedTypeID
+        productID = categoryFlag
+            ? ""
+            : ([json.ershou_product_id.identifier, json.product_id.identifier, rawID]
+                .first { !$0.isEmpty && $0 != "0" } ?? "")
+        categoryID = [
+            json.second_category_id.identifier,
+            json.category_id.identifier,
+            json.cat_id.identifier
+        ].first { !$0.isEmpty && $0 != "0" } ?? ""
+        isSecondCategory = resolvedURL.lowercased().contains("second_category") || !json.second_category_id.identifier.isEmpty
+        isCategoryType = categoryFlag
+        children = []
         id = rawID.isEmpty ? "es-\(title)-\(url)" : rawID
     }
+}
+
+public struct SecondHandDigitalCategory: Identifiable, Hashable, Sendable {
+    public let id: String
+    public var title: String
+    public var logo: String
+    public var url: String
+    public var categoryID: String
+    public var isSecondCategory: Bool
+    public var subCategories: [SecondHandDigitalCategory]
+
+    public init(
+        id: String,
+        title: String,
+        logo: String = "",
+        url: String = "",
+        categoryID: String = "",
+        isSecondCategory: Bool = false,
+        subCategories: [SecondHandDigitalCategory] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.logo = logo
+        self.url = url
+        self.categoryID = categoryID.isEmpty ? id : categoryID
+        self.isSecondCategory = isSecondCategory
+        self.subCategories = subCategories
+    }
+}
+
+public struct SecondHandCategoryDetailResult: Hashable, Sendable {
+    public var brands: [SecondHandCategoryItem]
+    public var series: [SecondHandCategoryItem]
+    public var products: [SecondHandCategoryItem]
+
+    public init(
+        brands: [SecondHandCategoryItem] = [],
+        series: [SecondHandCategoryItem] = [],
+        products: [SecondHandCategoryItem] = []
+    ) {
+        self.brands = brands
+        self.series = series
+        self.products = products
+    }
+}
+
+public struct SecondHandConfigOptionGroup: Identifiable, Hashable, Sendable {
+    public let id: String
+    public var key: String
+    public var title: String
+    public var options: [String]
+    public var isSingleSelect: Bool
+
+    public init(
+        key: String,
+        title: String,
+        options: [String],
+        isSingleSelect: Bool
+    ) {
+        self.id = key
+        self.key = key
+        self.title = title
+        self.options = options
+        self.isSingleSelect = isSingleSelect
+    }
+
+    public static func serializedConfigDataJSON(purity: String, extras: [String]) -> String {
+        var payload: [String: String] = [:]
+        let cleanPurity = purity.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanPurity.isEmpty {
+            payload["purity"] = cleanPurity.hasPrefix("成色：") ? cleanPurity : "成色：\(cleanPurity)"
+        }
+        let cleanExtras = extras
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !cleanExtras.isEmpty {
+            payload["extra"] = cleanExtras.joined(separator: ",")
+        }
+        guard !payload.isEmpty,
+              let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+              let str = String(data: data, encoding: .utf8) else {
+            return ""
+        }
+        return str
+    }
+}
+
+public func coolapkNormalizedGoodsURL(_ raw: String) -> String {
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return "" }
+    let lower = trimmed.lowercased()
+    if lower.hasPrefix("https://") || lower.hasPrefix("http://") {
+        return trimmed
+    }
+    if trimmed.hasPrefix("//") {
+        return "https:" + trimmed
+    }
+    if trimmed.contains(".") || trimmed.contains("/") {
+        return "https://" + trimmed
+    }
+    return trimmed
 }
 
 public struct FeedGoodsPreparedItem: Identifiable, Hashable, Sendable {
@@ -1636,8 +1875,10 @@ public struct FeedGoodsPreparedItem: Identifiable, Hashable, Sendable {
         let p = json.goods_price.string.isEmpty ? json.goods_promo_price.string : json.goods_price.string
         price = p
         cover = coolapkNormalizedURL(json.goods_pic.string.isEmpty ? json.pic.string : json.goods_pic.string)
-        let directURL = json.url.string
-        let fallbackMallURL = [json.goods_url.string, json.goods_buy_url.string].first { !$0.isEmpty } ?? ""
+        let directURL = coolapkNormalizedGoodsURL(json.url.string)
+        let fallbackMallURL = [json.goods_url.string, json.goods_buy_url.string]
+            .map(coolapkNormalizedGoodsURL)
+            .first { !$0.isEmpty } ?? ""
         mallURL = fallbackMallURL
         url = directURL.isEmpty ? fallbackMallURL : directURL
         isMallGoods = json.entityType.string.lowercased() == "pear_goods" || directURL.isEmpty
@@ -1687,18 +1928,30 @@ public struct FeedSecondHandDraft: Hashable, Sendable, Codable {
     public var linkURL: String
     public var city: String
     public var province: String
+    public var location: String
+    public var longLocation: String
+    public var locationCity: String
+    public var locationCountry: String
+    public var latitude: String
+    public var longitude: String
 
     public init(
         productTitle: String = "",
         price: String = "",
         isFaceDeal: Bool = false,
-        dealType: Int = 1,
+        dealType: Int = 0,
         ershouTypeID: String = "",
         ershouProductID: String = "",
         productConfigData: String = "",
         linkURL: String = "",
         city: String = "",
-        province: String = ""
+        province: String = "",
+        location: String = "",
+        longLocation: String = "",
+        locationCity: String = "",
+        locationCountry: String = "中国",
+        latitude: String = "0.0",
+        longitude: String = "0.0"
     ) {
         self.productTitle = productTitle
         self.price = price
@@ -1710,6 +1963,12 @@ public struct FeedSecondHandDraft: Hashable, Sendable, Codable {
         self.linkURL = linkURL
         self.city = city
         self.province = province
+        self.location = location
+        self.longLocation = longLocation
+        self.locationCity = locationCity
+        self.locationCountry = locationCountry
+        self.latitude = latitude
+        self.longitude = longitude
     }
 }
 

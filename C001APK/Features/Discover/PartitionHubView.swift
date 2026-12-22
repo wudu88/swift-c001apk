@@ -231,7 +231,10 @@ public struct PartitionHubView: View {
             }
         }
         .onChange(of: layoutForm) { _, _ in
-            gridWidth = 0
+            // Keep the last measured width: zeroing it races geometry delivery
+            // (no size change may follow), leaving the grid blank or stale-sized
+            // after fold/unfold. Geometry updates overwrite it on resize, and
+            // effectiveWidth is clamped to the cap below.
             isGridReady = false
             resetInteractionState()
         }
@@ -309,7 +312,7 @@ public struct PartitionHubView: View {
         catalogByID: [String: PartitionWidgetDefinition]
     ) -> some View {
         let spacing: CGFloat = 18
-        let effectiveWidth = max(260, gridWidth)
+        let effectiveWidth = min(500, max(260, gridWidth))
         let layout = Self.computeGridLayout(
             items: placed,
             totalWidth: effectiveWidth,

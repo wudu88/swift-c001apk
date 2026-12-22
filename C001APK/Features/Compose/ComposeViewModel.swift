@@ -104,10 +104,10 @@ public final class ComposeViewModel {
     public var threeDMarkScoreInput = ""
     public var feedbackLevel = "2"
 
-    // Rich article state
+    // Rich article state (primary paragraph shares `text` so editor never unmounts on mode switches)
     public var articleTitle = ""
     public var articleCover: PickedImage?
-    public var articleBlocks: [ArticleBlock] = [ArticleBlock()]
+    public var articleBlocks: [ArticleBlock] = []
 
     // Rating state
     public var ratingScore = 5
@@ -120,17 +120,37 @@ public final class ComposeViewModel {
     public var ershouProductTitle = ""
     public var ershouPrice = ""
     public var ershouIsFaceDeal = false
-    public var ershouDealType = 1
+    public var ershouDealType = 0
     public var ershouTypeID = ""
+    public var ershouTypeTitle = ""
     public var ershouProductID = ""
     public var ershouConfigData = ""
+    public var ershouVersionOptions: [ProductConfigVariant] = []
+    public var ershouVersionsLoadedProductID = ""
+    public var ershouSelectedVersionID = ""
+    public var ershouSelectedVersionTitle = ""
+    public var ershouTypeConfigGroups: [SecondHandConfigOptionGroup] = []
+    public var ershouTypeConfigsLoadedID = ""
+    public var ershouSelectedPurity = ""
+    public var ershouSelectedExtras: [String] = []
+    public var isLoadingErshouDetails = false
     public var ershouLinkURL = ""
     public var ershouCity = ""
     public var ershouProvince = ""
+    public var ershouLocation = ""
+    public var ershouLongLocation = ""
+    public var ershouLocationCity = ""
+    public var ershouLocationCountry = "中国"
+    public var ershouLatitude = "0.0"
+    public var ershouLongitude = "0.0"
     public var secondHandBrands: [SecondHandCategoryItem] = []
+    public var secondHandDigitalCategories: [SecondHandDigitalCategory] = []
     public var secondHandProducts: [SecondHandCategoryItem] = []
     public var selectedSecondHandBrandID = ""
     public var isLoadingSecondHand = false
+    public var showErshouAgreementPrompt = false
+    public var ershouAgreementInfo: SecondHandAgreementInfo?
+    public var isAcceptingErshouAgreement = false
 
     // Extras (goods / dyh / topic recommendations)
     public var selectedGoodsURL = ""
@@ -140,6 +160,9 @@ public final class ComposeViewModel {
     public var editableDyhs: [DyhItem] = []
     public var isLoadingDyhs = false
     public var recommendConfig: TopicRecommendationConfig?
+    public var hotRecommendedTopics: [String] = []
+    private var didLoadRecommendTopics = false
+    private var cachedKeywordTopics: [String] = []
 
     private var didApplyInitialContext = false
 
@@ -227,6 +250,11 @@ public final class ComposeViewModel {
             }
             if kind == .product {
                 ershouProductID = id
+                ershouVersionsLoadedProductID = ""
+                ershouVersionOptions = []
+                ershouSelectedVersionID = ""
+                ershouSelectedVersionTitle = ""
+                ershouConfigData = ""
                 if ershouProductTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ershouProductTitle = title
                 }
@@ -294,14 +322,34 @@ public final class ComposeViewModel {
     }
 
     public func loadRecommendTagsIfNeeded() async {
-        guard recommendConfig == nil else { return }
-        recommendConfig = try? await API.feedRecommendTags()
+        guard !didLoadRecommendTopics else { return }
+        didLoadRecommendTopics = true
+        async let cfgTask: TopicRecommendationConfig? = try? await API.feedRecommendTags()
+        async let hotTask: [TopicItem]? = try? await API.searchTags(keyword: "", page: 1)
+        let (cfg, hot) = await (cfgTask, hotTask)
+        if let cfg {
+            recommendConfig = cfg
+        }
+        if let hot {
+            var seen = Set<String>()
+            hotRecommendedTopics = hot.map { TopicItem.cleanTitle($0.title) }
+                .filter { !$0.isEmpty && seen.insert($0).inserted }
+        }
     }
 
-    public func recommendedTopicSuggestions() -> [String] {
-        guard let config = recommendConfig else { return [] }
-        let excluded = Set(extractHashtags(in: text) + (targetKind == .tag ? [TopicItem.cleanTitle(targetTitle)] : []))
-        let lowerText = text.lowercased()
+    public func recommendedTopicSuggestions(isComposing: Bool = false) -> [String] {
+        let activeSourceText: String
+        if publishKind == .article {
+            let blockText = articleBlocks.filter { !$0.isImage }.map(\.text).joined(separator: "\n")
+            activeSourceText = [articleTitle, text, blockText]
+                .filter { !$0.isEmpty }
+                .joined(separator: "\n")
+        } else {
+            activeSourceText = text
+        }
+
+        let excluded = Set(extractHashtags(in: activeSourceText) + (targetKind == .tag ? [TopicItem.cleanTitle(targetTitle)] : []))
+        let lowerText = activeSourceText.lowercased()
         let nodeType: String
         switch targetKind {
         case .tag: nodeType = "3"
@@ -311,22 +359,42 @@ public final class ComposeViewModel {
         }
         let nodeNameLower = targetTitle.lowercased()
 
+        let matchedKeywordTopics: [String]
+        if isComposing {
+            matchedKeywordTopics = cachedKeywordTopics
+        } else if let config = recommendConfig {
+            var matched: [String] = []
+            var seenMatched = Set<String>()
+            for rule in config.rules {
+                let matchesNode = rule.nodeType == "0"
+                    || (rule.nodeType == nodeType && (rule.nodeName.isEmpty || nodeNameLower.isEmpty || rule.nodeName.lowercased() == nodeNameLower))
+                guard matchesNode else { continue }
+                let trimmedKw = rule.keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmedKw.isEmpty else { continue }
+                guard lowerText.contains(trimmedKw.lowercased()) else { continue }
+                for topic in rule.topics where seenMatched.insert(topic).inserted {
+                    matched.append(topic)
+                }
+            }
+            cachedKeywordTopics = matched
+            matchedKeywordTopics = matched
+        } else {
+            matchedKeywordTopics = []
+        }
+
         var candidates: [String] = []
         var seen = Set<String>()
 
-        for rule in config.rules {
-            let matchesNode = rule.nodeType == "0"
-                || (rule.nodeType == nodeType && (rule.nodeName.isEmpty || nodeNameLower.isEmpty || rule.nodeName.lowercased() == nodeNameLower))
-            guard matchesNode else { continue }
-            guard !rule.keyword.isEmpty, lowerText.contains(rule.keyword.lowercased()) else { continue }
-            for topic in rule.topics where !excluded.contains(topic) && seen.insert(topic).inserted {
-                candidates.append(topic)
-            }
-        }
-        for topic in config.recommended where !excluded.contains(topic) && seen.insert(topic).inserted {
+        for topic in matchedKeywordTopics where !excluded.contains(topic) && seen.insert(topic).inserted {
             candidates.append(topic)
         }
-        return Array(candidates.prefix(10))
+        for topic in (recommendConfig?.recommended ?? []) where !excluded.contains(topic) && seen.insert(topic).inserted {
+            candidates.append(topic)
+        }
+        for topic in hotRecommendedTopics where !excluded.contains(topic) && seen.insert(topic).inserted {
+            candidates.append(topic)
+        }
+        return Array(candidates.prefix(12))
     }
 
     private func extractHashtags(in input: String) -> [String] {
@@ -345,30 +413,186 @@ public final class ComposeViewModel {
         versionsError = nil
         defer { isLoadingVersions = false }
         do {
-            let fetched = try await API.productVersions(productID: targetID)
-            productVersions = fetched
+            let result = try await API.productMergedVersions(productID: targetID)
+            productVersions = result.variants
             versionsLoadedProductID = targetID
+            if publishKind == .ershou {
+                ershouVersionOptions = result.variants
+                ershouVersionsLoadedProductID = targetID
+                if let detail = result.detail {
+                    if !detail.secondCategoryID.isEmpty {
+                        ershouTypeID = detail.secondCategoryID
+                    } else if !detail.categoryID.isEmpty && ershouTypeID.isEmpty {
+                        ershouTypeID = detail.categoryID
+                    }
+                }
+            }
         } catch {
             versionsError = error.localizedDescription
         }
     }
 
     public func loadSecondHandBrandsIfNeeded() async {
-        guard secondHandBrands.isEmpty, !isLoadingSecondHand else { return }
+        guard (secondHandBrands.isEmpty || secondHandDigitalCategories.isEmpty), !isLoadingSecondHand else { return }
         isLoadingSecondHand = true
         defer { isLoadingSecondHand = false }
-        secondHandBrands = (try? await API.secondHandBrands()) ?? []
+        async let brandsTask = try? API.secondHandBrands()
+        async let categoriesTask = try? API.secondHandDigitalCategories()
+        let (brands, categories) = await (brandsTask, categoriesTask)
+        if let brands, !brands.isEmpty {
+            secondHandBrands = brands
+        }
+        if let categories, !categories.isEmpty {
+            secondHandDigitalCategories = categories
+        }
+    }
+
+    public func loadErshouDetailsIfNeeded() async {
+        let cleanPID = ershouProductID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTypeID = ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanPID.isEmpty {
+            guard ershouVersionsLoadedProductID != cleanPID else { return }
+            isLoadingErshouDetails = true
+            defer { isLoadingErshouDetails = false }
+            if let result = try? await API.productMergedVersions(productID: cleanPID) {
+                ershouVersionOptions = result.variants
+                ershouVersionsLoadedProductID = cleanPID
+                if let detail = result.detail {
+                    if !detail.secondCategoryID.isEmpty {
+                        ershouTypeID = detail.secondCategoryID
+                    } else if !detail.categoryID.isEmpty && (cleanTypeID.isEmpty || (Int(cleanTypeID) ?? 0) < 1000) {
+                        ershouTypeID = detail.categoryID
+                    }
+                }
+            }
+            if ershouVersionOptions.isEmpty && !ershouTypeID.isEmpty && ershouTypeConfigsLoadedID != ershouTypeID {
+                ershouTypeConfigGroups = (try? await API.secondHandTypeConfigs(ershouTypeID: ershouTypeID)) ?? []
+                ershouTypeConfigsLoadedID = ershouTypeID
+            }
+        } else if !cleanTypeID.isEmpty {
+            guard ershouTypeConfigsLoadedID != cleanTypeID else { return }
+            isLoadingErshouDetails = true
+            defer { isLoadingErshouDetails = false }
+            ershouTypeConfigGroups = (try? await API.secondHandTypeConfigs(ershouTypeID: cleanTypeID)) ?? []
+            ershouTypeConfigsLoadedID = cleanTypeID
+        }
     }
 
     public func selectSecondHandBrand(_ brand: SecondHandCategoryItem) async {
         selectedSecondHandBrandID = brand.id
-        if !brand.typeID.isEmpty {
-            ershouTypeID = brand.typeID
+        if !brand.children.isEmpty {
+            secondHandProducts = brand.children
+            return
         }
+        secondHandProducts = []
         isLoadingSecondHand = true
         defer { isLoadingSecondHand = false }
         let lookupID = brand.productID.isEmpty ? brand.id : brand.productID
-        secondHandProducts = (try? await API.secondHandProducts(brandID: lookupID)) ?? []
+        secondHandProducts = (try? await API.secondHandProducts(brandID: lookupID, listType: "recommend", page: 1)) ?? []
+    }
+
+    public func resolveErshouSelection(item: SecondHandCategoryItem, fallbackCategoryID: String = "") async {
+        ershouVersionOptions = []
+        ershouVersionsLoadedProductID = ""
+        ershouSelectedVersionID = ""
+        ershouSelectedVersionTitle = ""
+        ershouTypeConfigGroups = []
+        ershouTypeConfigsLoadedID = ""
+        ershouSelectedPurity = ""
+        ershouSelectedExtras = []
+        ershouConfigData = ""
+
+        if item.isCategoryType {
+            let resolvedType = [item.typeID, item.categoryID, item.id, fallbackCategoryID]
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty } ?? ""
+            ershouTypeID = resolvedType
+            ershouTypeTitle = item.title
+            ershouProductID = ""
+            ershouProductTitle = item.title
+            if !resolvedType.isEmpty {
+                isLoadingErshouDetails = true
+                defer { isLoadingErshouDetails = false }
+                ershouTypeConfigGroups = (try? await API.secondHandTypeConfigs(ershouTypeID: resolvedType)) ?? []
+                ershouTypeConfigsLoadedID = resolvedType
+            }
+            return
+        }
+
+        ershouProductTitle = item.title
+        let resolvedPID = item.productID.isEmpty ? item.id : item.productID
+        ershouProductID = resolvedPID
+
+        var resolvedType = [item.typeID, item.categoryID, fallbackCategoryID]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
+        let typeInt = Int(resolvedType) ?? 0
+
+        if !resolvedPID.isEmpty {
+            isLoadingErshouDetails = true
+            defer { isLoadingErshouDetails = false }
+            if let result = try? await API.productMergedVersions(productID: resolvedPID) {
+                ershouVersionOptions = result.variants
+                ershouVersionsLoadedProductID = resolvedPID
+                if let detail = result.detail, (resolvedType.isEmpty || typeInt < 1000) {
+                    if !detail.secondCategoryID.isEmpty {
+                        resolvedType = detail.secondCategoryID
+                    } else if !detail.categoryID.isEmpty {
+                        resolvedType = detail.categoryID
+                    }
+                }
+            }
+        }
+        if !resolvedType.isEmpty {
+            ershouTypeID = resolvedType
+        } else if ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ershouTypeID = resolvedPID.isEmpty ? "100" : "1000"
+        }
+
+        if ershouVersionOptions.isEmpty, !ershouTypeID.isEmpty {
+            ershouTypeConfigGroups = (try? await API.secondHandTypeConfigs(ershouTypeID: ershouTypeID)) ?? []
+            ershouTypeConfigsLoadedID = ershouTypeID
+        }
+    }
+
+    public func selectErshouVersion(_ variant: ProductConfigVariant?) {
+        guard let variant else {
+            ershouSelectedVersionID = ""
+            ershouSelectedVersionTitle = ""
+            syncErshouConfigData()
+            return
+        }
+        ershouSelectedVersionID = variant.id
+        ershouSelectedVersionTitle = variant.title
+        ershouConfigData = variant.serializedConfigDataJSON()
+    }
+
+    public func selectErshouPurity(_ value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        ershouSelectedPurity = (ershouSelectedPurity == trimmed) ? "" : trimmed
+        syncErshouConfigData()
+    }
+
+    public func toggleErshouExtra(_ value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let idx = ershouSelectedExtras.firstIndex(of: trimmed) {
+            ershouSelectedExtras.remove(at: idx)
+        } else {
+            ershouSelectedExtras.append(trimmed)
+        }
+        syncErshouConfigData()
+    }
+
+    private func syncErshouConfigData() {
+        if let variant = ershouVersionOptions.first(where: { $0.id == ershouSelectedVersionID }) {
+            ershouConfigData = variant.serializedConfigDataJSON()
+            return
+        }
+        ershouConfigData = SecondHandConfigOptionGroup.serializedConfigDataJSON(
+            purity: ershouSelectedPurity,
+            extras: ershouSelectedExtras
+        )
     }
 
     public func loadEditableDyhsIfNeeded() async {
@@ -400,9 +624,6 @@ public final class ComposeViewModel {
 
     public func removeArticleBlock(id: UUID) {
         articleBlocks.removeAll { $0.id == id }
-        if !articleBlocks.contains(where: { !$0.isImage }) {
-            articleBlocks.append(ArticleBlock())
-        }
     }
 
     public func removeImage(id: UUID) {
@@ -514,6 +735,12 @@ public final class ComposeViewModel {
 
     private func buildArticleJSONPayload() async throws -> String {
         var models: [[String: String]] = []
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            models.append([
+                "type": "text",
+                "message": text
+            ])
+        }
         for idx in articleBlocks.indices {
             if articleBlocks[idx].isImage {
                 guard let img = articleBlocks[idx].image else { continue }
@@ -533,12 +760,6 @@ public final class ComposeViewModel {
                     ])
                 }
             }
-        }
-        if models.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            models.append([
-                "type": "text",
-                "message": text
-            ])
         }
         guard !models.isEmpty else {
             throw APIError.message("请填写图文正文或插入图片")
@@ -576,6 +797,22 @@ public final class ComposeViewModel {
                     appState.showToast("请填写有效的二手价格")
                     return false
                 }
+                let resolvedPID = ershouProductID.isEmpty ? (targetKind == .product ? targetID.trimmingCharacters(in: .whitespacesAndNewlines) : "") : ershouProductID
+                if resolvedPID.isEmpty && ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    appState.showToast("请选择商品类型")
+                    return false
+                }
+                if ershouCity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && ershouLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    appState.showToast("请选择发布位置")
+                    return false
+                }
+                let normalizedLink = API.normalizedSecondHandTradeURL(from: ershouLinkURL)
+                if normalizedLink.isEmpty {
+                    appState.showToast("请填写商品的闲鱼/交易猫链接")
+                    return false
+                }
+                ershouLinkURL = normalizedLink
             case .answer:
                 if trimmed.isEmpty && pickedImages.isEmpty {
                     appState.showToast("请输入回答内容")
@@ -605,7 +842,21 @@ public final class ComposeViewModel {
             switch mode {
             case .newFeed, .contextualFeed:
                 let resolvedTargetType = targetKind?.rawValue ?? ""
-                let resolvedTargetID = targetKind != nil ? targetID.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+                var resolvedTargetID = targetKind != nil ? targetID.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+                if targetKind == .tag {
+                    let cleanTagTitle = TopicItem.cleanTitle(targetTitle.isEmpty ? resolvedTargetID : targetTitle)
+                    if resolvedTargetID.isEmpty || !resolvedTargetID.allSatisfy(\.isNumber) {
+                        let lookupTitle = cleanTagTitle.isEmpty ? resolvedTargetID : cleanTagTitle
+                        if !lookupTitle.isEmpty,
+                           let fetchedTopic = try? await API.topicDetail(tag: lookupTitle),
+                           !fetchedTopic.id.isEmpty,
+                           !fetchedTopic.id.hasPrefix("topic-"),
+                           fetchedTopic.id.allSatisfy(\.isNumber) {
+                            resolvedTargetID = fetchedTopic.id
+                            targetID = fetchedTopic.id
+                        }
+                    }
+                }
 
                 switch publishKind {
                 case .article:
@@ -652,6 +903,27 @@ public final class ComposeViewModel {
                     )
                     try await API.createFeed(request: req)
                 case .ershou:
+                    var resolvedTypeID = ershouTypeID.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let resolvedPID = ershouProductID.isEmpty ? (targetKind == .product ? resolvedTargetID : "") : ershouProductID
+                    if !resolvedPID.isEmpty && (resolvedTypeID.isEmpty || (Int(resolvedTypeID) ?? 0) < 1000) {
+                        if let detail = try? await API.productDetail(id: resolvedPID) {
+                            if !detail.secondCategoryID.isEmpty {
+                                resolvedTypeID = detail.secondCategoryID
+                            } else if !detail.categoryID.isEmpty {
+                                resolvedTypeID = detail.categoryID
+                            }
+                        }
+                    }
+                    if resolvedTypeID.isEmpty {
+                        if targetKind == .product {
+                            resolvedTypeID = "1000"
+                        } else {
+                            appState.showToast("请选择商品类型")
+                            return false
+                        }
+                    }
+                    ershouTypeID = resolvedTypeID
+
                     let priceNum = FeedItem.parseNumericPriceString(ershouPrice)
                     let normalizedPrice = priceNum.truncatingRemainder(dividingBy: 1) == 0
                         ? String(Int(priceNum))
@@ -671,13 +943,19 @@ public final class ComposeViewModel {
                             productTitle: ershouProductTitle.trimmingCharacters(in: .whitespacesAndNewlines),
                             price: normalizedPrice,
                             isFaceDeal: ershouIsFaceDeal,
-                            dealType: ershouIsFaceDeal ? 2 : ershouDealType,
-                            ershouTypeID: ershouTypeID,
-                            ershouProductID: ershouProductID.isEmpty ? (targetKind == .product ? resolvedTargetID : "") : ershouProductID,
+                            dealType: ershouDealType,
+                            ershouTypeID: resolvedTypeID,
+                            ershouProductID: resolvedPID,
                             productConfigData: ershouConfigData,
-                            linkURL: ershouLinkURL,
+                            linkURL: API.normalizedSecondHandTradeURL(from: ershouLinkURL),
                             city: ershouCity,
-                            province: ershouProvince
+                            province: ershouProvince,
+                            location: ershouLocation,
+                            longLocation: ershouLongLocation,
+                            locationCity: ershouLocationCity,
+                            locationCountry: ershouLocationCountry,
+                            latitude: ershouLatitude,
+                            longitude: ershouLongitude
                         )
                     )
                     try await API.createFeed(request: req)
@@ -728,6 +1006,11 @@ public final class ComposeViewModel {
             return true
         } catch {
             if let apiError = error as? APIError, case let .message(msg) = apiError {
+                if mode.isNewFeed && publishKind == .ershou && (msg.contains("二手交易协议") || msg.contains("交易协议")) {
+                    ershouAgreementInfo = (try? await API.fetchSecondHandAgreement()) ?? SecondHandAgreementInfo()
+                    showErshouAgreementPrompt = true
+                    return false
+                }
                 appState.showToast(msg)
                 return false
             }
@@ -737,5 +1020,20 @@ public final class ComposeViewModel {
             }
             return false
         }
+    }
+
+    public func confirmErshouAgreementAndSubmit(mode: ComposeMode, appState: AppState) async -> Bool {
+        guard !isAcceptingErshouAgreement else { return false }
+        isAcceptingErshouAgreement = true
+        do {
+            try await API.acceptSecondHandAgreement()
+        } catch {
+            isAcceptingErshouAgreement = false
+            appState.showToast(error.localizedDescription)
+            return false
+        }
+        isAcceptingErshouAgreement = false
+        showErshouAgreementPrompt = false
+        return await submit(mode: mode, appState: appState)
     }
 }

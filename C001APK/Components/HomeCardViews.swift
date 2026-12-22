@@ -119,6 +119,7 @@ public struct HomeRowRenderer: View {
 struct BannerCarouselView: View {
     let banners: [HomeBanner]
     @Environment(AppState.self) private var appState
+    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var deckPhase: CGFloat = 0
@@ -161,10 +162,22 @@ struct BannerCarouselView: View {
             let count = banners.count
             let visibleLayers = min(count, 3)
             let activeIdx = currentNearestIndex
-            let leftInset: CGFloat = visibleLayers > 2 ? 24 : 12
-            let rightInset: CGFloat = visibleLayers > 1 ? 24 : 12
+            // Align banner margins with feed cards (12pt); deck layers peek
+            // within the stage instead of reserving extra outer margin.
+            let leftInset: CGFloat = 12
+            let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            let stageWidth = max(180, availableWidth - leftInset - rightInset)
+            // Measured width can go stale across fold/unfold when this row sits in an
+            // offscreen pager page (inner-screen width surviving on the outer screen
+            // cropped the banner). Clamp by the form's usable-width upper bound and
+            // reset on form change so geometry re-measures for the current form.
+            let formWidthCap: CGFloat = switch layoutForm {
+            case .compact: 500
+            case .regular: 760
+            case .wide: 840
+            }
+            let effectiveAvailableWidth = min(availableWidth, formWidthCap)
+            let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 184
             let centerSlot = Int((deckPhase + dragProgress).rounded())
@@ -367,6 +380,9 @@ struct BannerCarouselView: View {
                 if newWidth > 80, abs(newWidth - availableWidth) > 2 {
                     availableWidth = newWidth
                 }
+            }
+            .onChange(of: layoutForm) { _, _ in
+                availableWidth = 360
             }
             .padding(.vertical, 2)
         }
@@ -623,10 +639,22 @@ struct ImageTextSectionsView: View {
             let count = sections.count
             let visibleLayers = min(count, 3)
             let activeIdx = currentNearestIndex
-            let leftInset: CGFloat = visibleLayers > 2 ? 24 : 12
-            let rightInset: CGFloat = visibleLayers > 1 ? 24 : 12
+            // Align banner margins with feed cards (12pt); deck layers peek
+            // within the stage instead of reserving extra outer margin.
+            let leftInset: CGFloat = 12
+            let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            let stageWidth = max(180, availableWidth - leftInset - rightInset)
+            // Measured width can go stale across fold/unfold when this row sits in an
+            // offscreen pager page (inner-screen width surviving on the outer screen
+            // cropped the banner). Clamp by the form's usable-width upper bound and
+            // reset on form change so geometry re-measures for the current form.
+            let formWidthCap: CGFloat = switch layoutForm {
+            case .compact: 500
+            case .regular: 760
+            case .wide: 840
+            }
+            let effectiveAvailableWidth = min(availableWidth, formWidthCap)
+            let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 176
             let centerSlot = Int((deckPhase + dragProgress).rounded())
@@ -829,6 +857,9 @@ struct ImageTextSectionsView: View {
                 if newWidth > 80, abs(newWidth - availableWidth) > 2 {
                     availableWidth = newWidth
                 }
+            }
+            .onChange(of: layoutForm) { _, _ in
+                availableWidth = 360
             }
             .padding(.vertical, 2)
         }
