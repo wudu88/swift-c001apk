@@ -271,13 +271,13 @@ public enum C001LayoutForm: String, Sendable {
     public static func columnLeadingExtra(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         guard C001LayoutForm(usableWidth: usableWidth) == .wide else { return 0 }
         let total = max(0, usableWidth - wideReadableColumnWidth)
-        return railAvoidance(trailingInset: trailingInset) > 0 ? max(0, total - 4) : total / 2
+        return railAvoidance(trailingInset: trailingInset) > 0 ? total : total / 2 // build39: content right 4 (101/16), capsule strip margins unchanged
     }
 
     public static func columnTrailingExtra(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         guard C001LayoutForm(usableWidth: usableWidth) == .wide else { return 0 }
         let total = max(0, usableWidth - wideReadableColumnWidth)
-        return railAvoidance(trailingInset: trailingInset) > 0 ? min(4, total) : total / 2
+        return railAvoidance(trailingInset: trailingInset) > 0 ? 0 : total / 2
     }
 
     /// Content trailing avoidance for the Duo right rail: full rail inset

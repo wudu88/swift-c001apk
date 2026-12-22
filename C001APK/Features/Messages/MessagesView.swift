@@ -39,7 +39,10 @@ public struct MessagesView: View {
         .scrollPosition(id: $scrolledSegment)
         .clipped()
         .id(layoutForm) // form switch rebuilds pager (build37): stale page width/offset displaced or blanked the page on rotation
-        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
+        // Bottom too (build39): tab bar is hidden on this route,
+        // so the pager stopping at the bottom safe area left a
+        // visible bottom edge/band.
+        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
         // Gradient frost below the floating capsule (build37,
         // same口径 as home; route uses frost:false).
         .c001TopGradientFrost(height: capsuleBottom + 44)
@@ -60,7 +63,7 @@ public struct MessagesView: View {
                         viewModel.unreadCount(for: seg, appState: appState)
                     },
                     badgeRevision: appState.readStateRevision,
-                    maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4 - (appState.accounts.isLoggedIn ? 104 : 0)),
+                    maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4 - (appState.accounts.isLoggedIn ? 112 : 0)),
                     onSelect: { seg in
                         withAnimation(.snappy(duration: 0.24)) {
                             viewModel.segment = seg
@@ -82,6 +85,7 @@ public struct MessagesView: View {
                             .font(.callout.weight(.medium))
                             .foregroundStyle(totalUnread > 0 || appState.hasUnreadMessages ? Color.primary : Color.secondary)
                             .padding(.horizontal, 12)
+                            .fixedSize(horizontal: true, vertical: false)
                             .frame(height: 36)
                             .contentShape(Capsule())
                     }

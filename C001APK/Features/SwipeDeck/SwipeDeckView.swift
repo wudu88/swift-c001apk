@@ -8,6 +8,8 @@ public struct SwipeDeckView: View {
     @Environment(\.oledPureBlack) private var oledPureBlack
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railForm: Bool { trailingSafeInset >= 60 }
     @State private var viewModel = SwipeDeckViewModel()
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
@@ -218,6 +220,7 @@ public struct SwipeDeckView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
+          if !railForm {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
                     Picker("聚合范围", selection: $viewModel.sourceMode) {
@@ -262,6 +265,69 @@ public struct SwipeDeckView: View {
                     .frame(width: 22, height: 22)
                 }
                 .accessibilityLabel("换一批")
+            }
+          }
+        }
+        // Rail forms (build39): top buttons fixed in the right
+        // rail below the signal, vertical glass column -- the
+        // system toolbar kept re-placing them (position would
+        // not stay put on outer/landscape).
+        .overlay(alignment: .topTrailing) {
+            if railForm {
+                VStack(spacing: 12) {
+                    Menu {
+                        Picker("聚合范围", selection: $viewModel.sourceMode) {
+                            ForEach(SwipeDeckSourceMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(viewModel.sourceMode != .all ? Color.accentColor : Color.primary)
+                            .frame(width: 48, height: 48)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .contentShape(.circle)
+                    }
+                    .accessibilityLabel("筛选聚合范围：\(viewModel.sourceMode.rawValue)")
+
+                    Button {
+                        stepDeck(by: -1)
+                    } label: {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: 48, height: 48)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(viewModel.currentIndex == 0)
+                    .opacity(viewModel.currentIndex > 0 ? 1 : 0.35)
+                    .accessibilityLabel("上一条")
+
+                    Button {
+                        Task { await reloadDeck(force: true) }
+                    } label: {
+                        ZStack {
+                            if viewModel.isLoading || viewModel.isLoadingMore {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "shuffle")
+                                    .font(.system(size: 17, weight: .semibold))
+                            }
+                        }
+                        .frame(width: 48, height: 48)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("换一批")
+                }
+                .padding(.top, 150)
+                // Center in the 84pt rail: usable right edge + 42,
+                // button 48 wide -> shift right 42+24=66 from the
+                // trailing-aligned position.
+                .offset(x: 66)
             }
         }
         .sheet(item: Binding(

@@ -48,7 +48,15 @@ public struct RootTabView: View {
                 : Color(.systemGroupedBackground))
                 .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
-                ForEach(visibleTabs, id: \.rawValue) { tab in
+                // Independent publish (build39) is NOT a Tab: it
+                // borrowed the system .search role (build37), but
+                // the bar already contains the real search tab, so
+                // the system kept publish joined in the bar
+                // (user screenshot: independent publish did not
+                // separate). It renders as its own floating glass
+                // button below; independent search keeps the
+                // system .search role separation.
+                ForEach(visibleTabs.filter { !($0 == .publish && appState.settings.rootTabIndependentButton == .publish) }, id: \.rawValue) { tab in
                     // Independent button (build37): the chosen tab
                     // (search OR publish) gets the system .search
                     // role, which the tab bar renders separated from
@@ -127,6 +135,12 @@ public struct RootTabView: View {
             .fullScreenCover(item: $state.videoPlayer) { presentation in
                 NativeVideoPlayerSheet(presentation: presentation)
                     .applyZoomTransition(sourceID: presentation.sourceID, in: appZoomNamespace)
+            }
+
+            if appState.settings.rootTabIndependentButton == .publish,
+               !appState.settings.hideHomePublishButton,
+               appState.hiddenTabBarSeed == nil {
+                independentPublishButton
             }
 
             ComposeFloatingOverlayHost(composeMode: $state.composeMode)
@@ -312,6 +326,36 @@ public struct RootTabView: View {
                 showStartupUpdateAlert = true
             }
         }
+    }
+
+    /// Independent publish floating button (build39): separated
+    /// from the tab bar like the system search button. Portrait:
+    /// bottom-trailing circle beside the floating bar. Rail forms
+    /// (outer/landscape): centered in the right rail below the
+    /// vertical bar (trailing margin negative into the rail).
+    private var independentPublishButton: some View {
+        let railForm = trailingSafeInset >= 60
+        return Button {
+            if appState.accounts.isLoggedIn {
+                appState.composeMode = .newFeed
+            } else {
+                appState.showLoginSheet = true
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .frame(width: 60, height: 60)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("发布")
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .padding(.trailing, 20)
+        .padding(.bottom, railForm ? 20 : 12)
+        // Rail center is usable+42; normal right edge is
+        // usable-20, so shift +92 to center in the rail.
+        .offset(x: railForm ? 92 : 0)
     }
 
     private func fmt(_ value: CGFloat) -> String {
