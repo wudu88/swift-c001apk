@@ -1445,7 +1445,12 @@ private struct C001CapsuleGlassModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     func body(content: Content) -> some View {
         content
-            .padding(1) // build32: glass frame 1pt larger all around
+            // build33: 2pt glass margin all around the selected
+            // capsule. Items are 36 high in a 38 frame (1pt top/
+            // bottom already), so pad horizontal 2 / vertical 1;
+            // padding(1) left only 1pt on the sides (build32).
+            .padding(.horizontal, 2)
+            .padding(.vertical, 1)
             .glassEffect(
                 .regular.tint(colorScheme == .dark ? Color.black.opacity(0.18) : .clear),
                 in: .capsule

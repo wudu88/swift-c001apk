@@ -3728,7 +3728,7 @@ public struct PageFeedView: View {
                         items: subTabs,
                         selection: activeTab,
                         titleProvider: \.title,
-                        maxWidth: max(120, usableWidth - 32),
+                        maxWidth: max(120, usableWidth - 36), // -4 glass side margins (build33)
                         onSelect: { item in
                             pagerAligner.clear()
                             withAnimation(.snappy(duration: 0.24)) {

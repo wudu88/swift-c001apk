@@ -217,14 +217,17 @@ public struct RootTabView: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel("返回顶部")
-                // Overlay already sits inside the safe area (rail excluded):
-                // adding railAvoidance again double-deducted the rail and
-                // pushed the button to mid-screen (outer right edge 287).
-                .padding(.trailing, 16)
-                // Above the publish button and the detail vertical
-                // action column: bottom 124 still overlapped it, up
-                // two more icon heights (build31).
-                .padding(.bottom, 236)
+                // Same column center as the detail action column's
+                // lowest button (build33): rail form center on the
+                // rail icons (window width - 48) via negative trailing
+                // padding out of the usable-width overlay, exactly the
+                // detail bar口径; ordinary forms keep trailing 16,
+                // which already matches the detail column there.
+                .padding(.trailing, C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) > 0 ? -(trailingSafeInset - 24) : 16)
+                // Above the detail vertical action column with the
+                // same 10pt spacing as between its buttons (build33):
+                // column = bottom 12 + 4*48 + 3*10 = 234 top, +10 gap.
+                .padding(.bottom, 244)
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }

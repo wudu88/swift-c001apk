@@ -1485,7 +1485,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
     /// (user定版 build23, same as home).
     @State private var measuredContentWidth: CGFloat = 0
     private var glassWidth: CGFloat {
-        let cap = max(120, usableWidth - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) // centered, symmetric safety margins (build24)
+        let cap = max(120, usableWidth - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4) // centered symmetric margins (build24); -4 glass side margins (build33)
         return measuredContentWidth > 0 ? min(measuredContentWidth, cap) : cap
     }
 
@@ -1555,7 +1555,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                     }
                 }
             }
-            .frame(height: 38) // same as home capsule (build25 unify)
+            .frame(height: 40) // 38 strip + 1pt glass margin top/bottom (build33)
         }
     }
 }

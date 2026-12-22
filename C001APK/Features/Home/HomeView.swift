@@ -47,6 +47,15 @@ public struct HomeView: View {
     @State private var pagerBox = HomePagerBox()
     /// Capsule glass bottom (global y), guarded: only form switches move it.
     @State private var capsuleBottom: CGFloat = 68
+    /// Forms in which the Duo right rail has been seen (build33).
+    /// Form switch / foreground return can transiently report a zero
+    /// trailing inset; flipping the avatar toolbar placement on that
+    /// transient occasionally left it top-left because the system
+    /// toolbar did not relayout when the inset came back. Once a form
+    /// has shown the rail, the avatar stays in the rail for that form
+    /// (ordinary iPhone / inner portrait never see a rail, unchanged).
+    @State private var seenRailForms: Set<C001LayoutForm> = []
+    private var avatarInRail: Bool { railInset > 0 || seenRailForms.contains(layoutForm) }
 
     public init() {}
 
@@ -113,10 +122,12 @@ public struct HomeView: View {
                         displayTabs: displayTabs,
                         activeDisplayTab: activeDisplayTab,
                         proxy: proxy,
-                        maxWidth: capsuleGlassWidth
+                        // -4: glass adds 2pt margin each side (build33),
+                        // glass outer edges stay on the card column.
+                        maxWidth: capsuleGlassWidth - 4
                     )
                     // Glass base = capsule total length (hug), not full
-                    // width; first capsule flush with the glass left edge.
+                    // width; 2pt glass margin around capsules (build33).
                     .frame(height: 38, alignment: .leading)
                     // System liquid glass only, single layer: no drawn
                     // background color under the glass.
@@ -223,8 +234,8 @@ public struct HomeView: View {
                 // item id forces toolbar rebuild on form switch so it is
                 // resident in the rail without backgrounding.
                 ToolbarItem(
-                    id: railInset > 0 ? "home-avatar-rail" : "home-avatar-leading",
-                    placement: railInset > 0 ? .topBarTrailing : .topBarLeading
+                    id: avatarInRail ? "home-avatar-rail" : "home-avatar-leading",
+                    placement: avatarInRail ? .topBarTrailing : .topBarLeading
                 ) {
                     homeAvatarMenuButton
                 }
@@ -260,6 +271,12 @@ public struct HomeView: View {
                     }
                     .accessibilityLabel("消息")
                 }
+            }
+            .onChange(of: railInset) { _, inset in
+                if inset > 0 { seenRailForms.insert(layoutForm) }
+            }
+            .onChange(of: layoutForm) { _, form in
+                if railInset > 0 { seenRailForms.insert(form) }
             }
             .sheet(isPresented: $showTabEditor) {
                 HomeTabsEditorSheet()
