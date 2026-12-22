@@ -271,7 +271,6 @@ public struct RootTabView: View {
                 NavigationStack(path: state.searchNavigationPath) {
                     SearchView()
                         .c001NativeTopBar()
-                        .c001ReadableWidth()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             }
@@ -511,7 +510,7 @@ public struct AppRouteDestinationView: View {
 private extension AppRoute {
     var handlesOwnScrollWidth: Bool {
         switch self {
-        case .messages, .feed:
+        case .messages, .feed, .search:
             return true
         default:
             return false

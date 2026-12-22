@@ -3,6 +3,17 @@ import SwiftUI
 
 public struct SearchView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @FocusState private var searchFieldFocused: Bool
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
+    /// Search field width = content card width (same derivation as the
+    /// home capsule), so field and content column align in all forms.
+    private var searchFieldWidth: CGFloat {
+        let trailingPad = columnExtra > 0 ? columnExtra + trailingSafeInset : railInset
+        return max(120, usableWidth + trailingSafeInset - (8 + columnExtra) - trailingPad - 24)
+    }
     @State private var viewModel = SearchViewModel()
     @State private var scrolledCategory: SearchCategory? = .all
     @State private var frozenSuggestionQuery = ""
@@ -37,12 +48,42 @@ public struct SearchView: View {
         .c001PageBackground()
         .navigationTitle(isShowingResults ? "" : "搜索")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(
-            text: $state.searchQuery,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: searchPrompt
-        )
-        .searchPresentationToolbarBehavior(.avoidHidingContent)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField(searchPrompt, text: $state.searchQuery)
+                    .focused($searchFieldFocused)
+                    .onSubmit {
+                        Task {
+                            await viewModel.submitSearch(
+                                appState.searchQuery,
+                                category: viewModel.category,
+                                appState: appState,
+                                force: true
+                            )
+                        }
+                    }
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                if !state.searchQuery.isEmpty {
+                    Button {
+                        state.searchQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清除搜索")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(width: searchFieldWidth, height: 40)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.leading, 20 + columnExtra)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .onSubmit(of: .search) {
             Task {
                 await viewModel.submitSearch(
@@ -329,6 +370,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .modifier(C001RailListExpansion(railInset: railInset, columnExtra: columnExtra))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -470,7 +512,8 @@ public struct SearchView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledCategory)
-        .scrollClipDisabled()
+        .clipped()
+        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             if scrolledCategory != viewModel.category {
@@ -536,6 +579,8 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
+        .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+        .contentMargins(.trailing, columnExtra > 0 ? columnExtra + trailingSafeInset : railInset, for: .scrollContent)
         .refreshable {
             await viewModel.submitSearch(viewModel.submittedKeyword, category: cat, appState: appState, force: true)
         }
@@ -928,6 +973,8 @@ private struct SearchStageContainer<Landing: View, Suggestions: View, Results: V
 }
 
 private struct SearchSuggestionsListView: View {
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     let query: String
     let suggestions: [String]
     let onSearchCurrent: () -> Void
@@ -963,6 +1010,10 @@ private struct SearchSuggestionsListView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .modifier(C001RailListExpansion(
+            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset),
+            columnExtra: max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2)
+        ))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .scrollEdgeEffectStyle(.soft, for: .top)
