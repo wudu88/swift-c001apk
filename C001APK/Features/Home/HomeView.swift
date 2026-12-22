@@ -80,8 +80,8 @@ public struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(height: 38)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 16 + railInset)
+                    .padding(.leading, 20)
+                    .padding(.trailing, 12 + railInset)
                     .padding(.vertical, 6)
                     // No capsule background: category text floats; the
                     // selected pill inside the strip stays identifiable.
@@ -784,6 +784,7 @@ public struct HomeView: View {
                     }
                     .padding(.bottom, 16)
                 }
+                .padding(.leading, 8)
                 .padding(.trailing, railInset)
                 .background {
                     ActiveContentScrollViewBinder(
@@ -859,6 +860,7 @@ public struct HomeView: View {
                 }
                 .padding(.bottom, 16)
             }
+            .padding(.leading, 8)
             .padding(.trailing, railInset)
             .background {
                 ActiveContentScrollViewBinder(

@@ -207,7 +207,7 @@ public struct C001RailListExpansion: ViewModifier {
         if railInset > 0 {
             content
                 .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.leading, 12, for: .scrollContent)
+                .contentMargins(.leading, 20, for: .scrollContent)
                 .contentMargins(.trailing, railInset + 12, for: .scrollContent)
         } else {
             content
