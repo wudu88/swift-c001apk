@@ -2025,6 +2025,28 @@ struct HorizontalDeckPanOverlay: UIViewRepresentable {
         var onDragChanged: (CGFloat) -> Void
         var onDragEnded: (CGFloat, CGFloat, Bool) -> Void
         var isPreviewMenuActive = false
+        private var disabledAncestorScrollViews: [UIScrollView] = []
+
+        /// While a deck swipe is active, ancestor horizontal scroll views
+        /// (the feed category pager) must not steal the gesture when the
+        /// finger slides outside the image bounds.
+        private func setAncestorHorizontalScrollEnabled(_ enabled: Bool) {
+            if enabled {
+                disabledAncestorScrollViews.forEach { $0.isScrollEnabled = true }
+                disabledAncestorScrollViews = []
+                return
+            }
+            var view = overlayView?.superview
+            while let current = view {
+                if let scroll = current as? UIScrollView,
+                   scroll.contentSize.width > scroll.bounds.width + 1,
+                   scroll.isScrollEnabled {
+                    scroll.isScrollEnabled = false
+                    disabledAncestorScrollViews.append(scroll)
+                }
+                view = current.superview
+            }
+        }
         weak var panRecognizer: UIPanGestureRecognizer?
         weak var overlayView: OverlayView?
         weak var activePreviewController: MediaContextMenuPreviewController?
@@ -2082,6 +2104,7 @@ struct HorizontalDeckPanOverlay: UIViewRepresentable {
             let dx = recognizer.translation(in: recognizer.view).x
             switch recognizer.state {
             case .began:
+                setAncestorHorizontalScrollEnabled(false)
                 isPreviewMenuActive = false
                 overlayView?.cardBackingView.allowsVisibility = false
                 previewConfig?.onPreviewLiftedChanged(false)
@@ -2089,10 +2112,12 @@ struct HorizontalDeckPanOverlay: UIViewRepresentable {
             case .changed:
                 onDragChanged(dx)
             case .ended:
+                setAncestorHorizontalScrollEnabled(true)
                 let vx = recognizer.velocity(in: recognizer.view).x
                 let predicted = dx + vx * 0.18
                 onDragEnded(dx, predicted, false)
             case .cancelled, .failed:
+                setAncestorHorizontalScrollEnabled(true)
                 onDragEnded(dx, dx, true)
             default:
                 break
@@ -2106,7 +2131,7 @@ struct HorizontalDeckPanOverlay: UIViewRepresentable {
             }
             guard isEnabled else { return false }
             let velocity = pan.velocity(in: pan.view)
-            return abs(velocity.x) > abs(velocity.y) * 1.15 && abs(velocity.x) > 12
+            return abs(velocity.x) > abs(velocity.y) && abs(velocity.x) > 8
         }
 
         func gestureRecognizer(
