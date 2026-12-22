@@ -1436,3 +1436,23 @@ public struct C001TopGradientFrost: View {
             .allowsHitTesting(false)
     }
 }
+
+/// Top category capsule glass (build29): plain `.regular` glass reads
+/// whitish over the dark/OLED page at night. Dark gets a black tint so
+/// the capsule sits darker; light stays clear system glass. One口径
+/// for the home capsule and every TopCategoryStrip.
+private struct C001CapsuleGlassModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    func body(content: Content) -> some View {
+        content.glassEffect(
+            .regular.tint(colorScheme == .dark ? Color.black.opacity(0.45) : .clear),
+            in: .capsule
+        )
+    }
+}
+
+public extension View {
+    func c001CapsuleGlass() -> some View {
+        modifier(C001CapsuleGlassModifier())
+    }
+}

@@ -120,7 +120,7 @@ public struct HomeView: View {
                     .frame(height: 38, alignment: .leading)
                     // System liquid glass only, single layer: no drawn
                     // background color under the glass.
-                    .glassEffect(.regular, in: .capsule)
+                    .c001CapsuleGlass() // dark-tinted at night (build29)
                     .onGeometryChange(for: CGRect.self) { geo in
                         geo.frame(in: .global)
                     } action: { _, frame in

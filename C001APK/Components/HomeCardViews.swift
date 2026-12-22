@@ -121,6 +121,7 @@ struct BannerCarouselView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
@@ -165,9 +166,19 @@ struct BannerCarouselView: View {
             let visibleLayers = min(count, 3)
             let activeIdx = currentNearestIndex
             // Banner row shifted 4pt left as a whole (user定版): left
-            // 20->16, right 12->16, stage width unchanged.
-            let leftInset: CGFloat = 16
-            let rightInset: CGFloat = 16
+            // 20->16, right 12->16, stage width unchanged. Outer rail
+            // form only: the row container is 392 wide (card 368 + 12x2)
+            // while the stage clamp caps at usable 382, so the padded
+            // stage centers with a 5pt offset and the front card landed
+            // at x16 vs the post-card left edge x7. Shift the whole row
+            // 9pt left (7/25, stage width unchanged) so the banner left
+            // edge aligns with the card below; inner forms unchanged
+            // (user: inner already aligned).
+            let isOuterRailForm = usableWidth > 0
+                && usableWidth < C001LayoutForm.readableColumnWidth
+                && C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) > 0
+            let leftInset: CGFloat = isOuterRailForm ? 7 : 16
+            let rightInset: CGFloat = isOuterRailForm ? 25 : 16
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
             // Cached measured width goes stale across fold/unfold and background
             // return (geometry events may not re-fire), and the old form cap

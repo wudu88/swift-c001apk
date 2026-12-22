@@ -3558,8 +3558,19 @@ public struct PageFeedView: View {
     @State private var pageMetadataByTab: [String: PagePublishMetadata] = [:]
     /// Floating strip bottom (global y), home capsule口径 (build28):
     /// opening spacer derives from it, no fixed 52/104 margins that
-    /// drifted per form.
-    @State private var stripBottom: CGFloat = 88
+    /// drifted per form. Seeded/reset per form (build29): the fixed
+    /// 88 seed was far from the real bottom (outer/landscape 112,
+    /// inner portrait 170), so the opening spacer and frost height
+    /// jumped once geometry landed and went stale on form switches.
+    @State private var stripBottom: CGFloat = 112
+    /// Nav-row bottom (global y): rail forms overlay top sits 24pt
+    /// down (home capsule probe y30 = 24 + 6 margin), plus the 44pt
+    /// inline-title row; non-rail top safe inset already ends at the
+    /// nav row. Strip = nav bottom + 6 margin + 38 height.
+    private var expectedNavBottom: CGFloat {
+        railInset > 0 ? topSafeInset + 68 : topSafeInset + 44
+    }
+    private var expectedStripBottom: CGFloat { expectedNavBottom + 44 }
 
     private struct CachedSubTabRecord: Codable {
         let id: String
@@ -3709,7 +3720,7 @@ public struct PageFeedView: View {
             // Frost below the floating strip (build28), not over it;
             // height = strip bottom + tail per form, central口径
             // when there is no strip.
-            .c001TopGradientFrost(height: subTabs.isEmpty ? topSafeInset + 88 : stripBottom + 44)
+            .c001TopGradientFrost(height: (subTabs.isEmpty ? expectedNavBottom : stripBottom) + 44)
             .c001NativeTopBar(frost: false)
             .overlay(alignment: .top) {
                 if !subTabs.isEmpty {
@@ -3731,7 +3742,7 @@ public struct PageFeedView: View {
                         }
                     )
                     .frame(height: 38, alignment: .leading)
-                    .glassEffect(.regular, in: .capsule)
+                    .c001CapsuleGlass() // dark-tinted at night (build29)
                     .onGeometryChange(for: CGRect.self) { geo in
                         geo.frame(in: .global)
                     } action: { _, frame in
@@ -3743,9 +3754,15 @@ public struct PageFeedView: View {
                     // overlay already sits below the nav bar, the old
                     // fixed 52 double-counted it per form.
                     .padding(.top, 6)
+                    // Center on the usable width, not the full window
+                    // incl. the rail (home/TopCategoryStrip口径);
+                    // full-window centering shifted the strip right.
+                    .frame(width: usableWidth, alignment: .center)
                 }
             }
             .c001PageBackground()
+            .onChange(of: topSafeInset) { _, _ in stripBottom = expectedStripBottom }
+            .onChange(of: usableWidth) { _, _ in stripBottom = expectedStripBottom }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .c001MinimalBackButton(isActive: !subTabs.isEmpty)
@@ -3894,7 +3911,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: subTabs.isEmpty ? 10 : stripBottom + 16).id("page-top-\(tabID)")
+                        Color.clear.frame(height: (subTabs.isEmpty ? expectedNavBottom : stripBottom) + 16).id("page-top-\(tabID)")
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)

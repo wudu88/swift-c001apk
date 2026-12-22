@@ -1542,7 +1542,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 }
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
-                .glassEffect(.regular, in: .capsule)
+                .c001CapsuleGlass() // dark-tinted at night (build29)
                 // Centered on the content column centerline (build24);
                 // frame is the usable width even when the overlay
                 // parent spans the full window incl. the rail.

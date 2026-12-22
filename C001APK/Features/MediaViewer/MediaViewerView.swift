@@ -144,19 +144,30 @@ public struct MediaViewerView: View {
         let bottomTint: Color = currentContrast.bottomIsLight ? .black : .white
         let effectiveTop = max(resolvedTopSafeInset(from: safeInsets), 44)
         let effectiveBottom = max(resolvedBottomSafeInset(from: safeInsets), 20)
+        // Duo right rail (build29): overlay ignores all safe areas, so
+        // the right-side buttons (HDR/Live top, save/link bottom) sat
+        // under the rail. Same avoidance口径 as content (rail - 5).
+        let railAvoidance = C001LayoutForm.railAvoidance(trailingInset: safeInsets.trailing)
 
         return VStack {
             GlassEffectContainer(spacing: 4) {
                 HStack {
+                    // System glass button口径 (build29): system
+                    // .glass button style + circle border shape and
+                    // system label color, not hand-drawn glass with a
+                    // custom contrast tint. Viewer is always on black,
+                    // so pin dark scheme for system white-on-glass.
                     Button {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
                             .font(.body.weight(.semibold))
                             .frame(width: 38, height: 38)
-                            .glassEffect(.regular.interactive(), in: .circle)
                     }
-                    .foregroundStyle(topTint)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .foregroundStyle(.primary)
+                    .environment(\.colorScheme, .dark)
 
                     Spacer()
 
@@ -217,7 +228,8 @@ public struct MediaViewerView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.leading, 16)
+            .padding(.trailing, 16 + railAvoidance)
             .padding(.top, effectiveTop + 6)
 
             Spacer()
@@ -285,6 +297,10 @@ public struct MediaViewerView: View {
                     .foregroundStyle(bottomTint)
                 }
             }
+            // Centered in the usable area, clear of the right rail.
+            .frame(maxWidth: .infinity)
+            .padding(.leading, 16)
+            .padding(.trailing, 16 + railAvoidance)
             .padding(.bottom, effectiveBottom + 8)
         }
         .ignoresSafeArea(.all)
