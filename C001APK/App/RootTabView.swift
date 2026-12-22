@@ -48,23 +48,14 @@ public struct RootTabView: View {
                 : Color(.systemGroupedBackground))
                 .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
-                // Independent publish (build39) is NOT a Tab: it
-                // borrowed the system .search role (build37), but
-                // the bar already contains the real search tab, so
-                // the system kept publish joined in the bar
-                // (user screenshot: independent publish did not
-                // separate). It renders as its own floating glass
-                // button below; independent search keeps the
-                // system .search role separation.
-                ForEach(visibleTabs.filter { !($0 == .publish && appState.settings.rootTabIndependentButton == .publish) }, id: \.rawValue) { tab in
-                    // Independent button (build37): the chosen tab
-                    // (search OR publish) gets the system .search
-                    // role, which the tab bar renders separated from
-                    // the other five as its own floating button.
-                    // Appending it as a plain 6th Tab (build36) left
-                    // it joined in the bar, so the setting looked
-                    // ineffective.
-                    if tab == appState.settings.rootTabIndependentButton.tab {
+                ForEach(visibleTabs, id: \.rawValue) { tab in
+                    // Independent search (build40 user定版): only
+                    // the search tab separates, via the system
+                    // .search role; independent publish is deleted
+                    // (it borrowed this role in build37 and never
+                    // separated, then floated as its own button in
+                    // build39). Total stays the configured count.
+                    if tab == .search && independentSearchActive {
                         Tab(
                             tab.title,
                             systemImage: tab.systemImage,
@@ -84,13 +75,11 @@ public struct RootTabView: View {
                     }
                 }
             }
-            // Rebuild the tab bar when the independent button
-            // changes (build38): moving the system .search role
-            // from publish to search in-place crashed UIKit's
-            // tab diffing (user: independent publish -> search
-            // crashed immediately). Navigation paths live in
-            // AppState, so stacks restore after the rebuild.
-            .id(appState.settings.rootTabIndependentButton.rawValue)
+            // Rebuild the tab bar when search separation toggles
+            // (build38 lesson): moving the system .search role
+            // in-place crashed UIKit's tab diffing. Navigation
+            // paths live in AppState, so stacks restore.
+            .id(independentSearchActive)
             .tabViewStyle(.tabBarOnly)
             .tabBarMinimizeBehavior(appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
@@ -101,7 +90,7 @@ public struct RootTabView: View {
                     appState.selectedTab = displayTabs.first ?? .home
                 }
             }
-            .onChange(of: appState.settings.rootTabIndependentButton) { _, _ in
+            .onChange(of: independentSearchActive) { _, _ in
                 if !displayTabs.contains(appState.selectedTab) {
                     appState.selectedTab = displayTabs.first ?? .home
                 }
@@ -135,12 +124,6 @@ public struct RootTabView: View {
             .fullScreenCover(item: $state.videoPlayer) { presentation in
                 NativeVideoPlayerSheet(presentation: presentation)
                     .applyZoomTransition(sourceID: presentation.sourceID, in: appZoomNamespace)
-            }
-
-            if appState.settings.rootTabIndependentButton == .publish,
-               !appState.settings.hideHomePublishButton,
-               appState.hiddenTabBarSeed == nil {
-                independentPublishButton
             }
 
             ComposeFloatingOverlayHost(composeMode: $state.composeMode)
@@ -328,36 +311,6 @@ public struct RootTabView: View {
         }
     }
 
-    /// Independent publish floating button (build39): separated
-    /// from the tab bar like the system search button. Portrait:
-    /// bottom-trailing circle beside the floating bar. Rail forms
-    /// (outer/landscape): centered in the right rail below the
-    /// vertical bar (trailing margin negative into the rail).
-    private var independentPublishButton: some View {
-        let railForm = trailingSafeInset >= 60
-        return Button {
-            if appState.accounts.isLoggedIn {
-                appState.composeMode = .newFeed
-            } else {
-                appState.showLoginSheet = true
-            }
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 22, weight: .semibold))
-                .frame(width: 60, height: 60)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("发布")
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .padding(.trailing, 20)
-        .padding(.bottom, railForm ? 20 : 12)
-        // Rail center is usable+42; normal right edge is
-        // usable-20, so shift +92 to center in the rail.
-        .offset(x: railForm ? 92 : 0)
-    }
-
     private func fmt(_ value: CGFloat) -> String {
         String(format: "%.1f", value)
     }
@@ -398,33 +351,28 @@ public struct RootTabView: View {
         }
     }
 
-    /// Configured tabs (max 5) with the independent button separated
-    /// from within the 5 (build37 user定版): total stays 5, never 6.
-    /// If the chosen tab (search OR publish) is already configured,
-    /// it is moved to the end and role-separated there; if not, it
-    /// replaces the last non-mandatory configured tab.
+    /// Independent search is active only when the switch is on AND
+    /// 搜索 is in the configured bottom tabs (build40 user定版):
+    /// without a search tab the switch is greyed out in settings
+    /// and inert here — it never injects search into the bar.
+    private var independentSearchActive: Bool {
+        appState.settings.independentSearchTab
+            && appState.settings.rootTabConfig.visibleTabs.contains(.search)
+    }
+
+    /// Configured tabs (max 5). When independent search is active,
+    /// 搜索 moves to the end where the system .search role renders
+    /// it separated; the total never changes.
     private var displayTabs: [RootTab] {
         var tabs = appState.settings.rootTabConfig.visibleTabs
-        // 隐藏发布按钮 (build37): the toggle only hid floating
-        // publish buttons; the bottom 发布 tab stayed. Remove it
-        // from the bar too, and suppress a publish independent
-        // button while hidden.
+        // 隐藏发布按钮 (build37): remove the bottom 发布 tab too.
         if appState.settings.hideHomePublishButton {
             tabs.removeAll { $0 == .publish }
         }
-        guard let independent = appState.settings.rootTabIndependentButton.tab,
-              !(appState.settings.hideHomePublishButton && independent == .publish) else {
-            return tabs
+        if independentSearchActive {
+            tabs.removeAll { $0 == .search }
+            tabs.append(.search)
         }
-        tabs.removeAll { $0 == independent }
-        while tabs.count >= 5 {
-            if let dropIndex = tabs.lastIndex(where: { $0 != .home && $0 != .profile }) {
-                tabs.remove(at: dropIndex)
-            } else {
-                tabs.removeLast()
-            }
-        }
-        tabs.append(independent)
         return tabs
     }
 

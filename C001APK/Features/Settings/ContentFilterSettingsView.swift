@@ -119,7 +119,5 @@ public struct ContentFilterSettingsView: View {
                 }
             }
         }
-        .navigationTitle("屏蔽傻逼内容")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

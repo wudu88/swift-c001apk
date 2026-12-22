@@ -51,8 +51,6 @@ public struct SearchView: View {
             resultsView
         }
         .c001PageBackground()
-        .navigationTitle(isShowingResults ? "" : "搜索")
-        .navigationBarTitleDisplayMode(.inline)
         // Frost below the glass search field (build28).
         .c001TopGradientFrost(height: topSafeInset + 96) // field bottom + tail (build28)
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -672,8 +670,6 @@ public struct ScopedSearchView: View {
             resultsView
         }
         .c001PageBackground()
-        .navigationTitle(isShowingResults ? "" : (context.title.isEmpty ? "搜索\(context.kind.scopeLabel)" : "\(context.kind.scopeLabel)：\(context.title)"))
-        .navigationBarTitleDisplayMode(.inline)
         .c001MinimalBackButton(isActive: isShowingResults)
         .searchable(
             text: $viewModel.query,

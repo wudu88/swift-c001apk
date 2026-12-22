@@ -60,14 +60,6 @@ public struct SettingsView: View {
                     showRootTabEditor = true
                 }
 
-                // Independent button beyond the 5 configurable tabs
-                // (build36): search OR publish, either-or.
-                Picker("底部独立按钮", selection: $settings.rootTabIndependentButton) {
-                    ForEach(RootTabIndependentButton.allCases) { option in
-                        Text(option.label).tag(option)
-                    }
-                }
-
                 // Tab bar shrink-on-scroll switch (build36: renamed
                 // for findability, same setting/key as before).
                 Toggle("底栏滑动时缩回", isOn: $settings.autoMinimizeTabBarOnScroll)
@@ -233,8 +225,6 @@ public struct SettingsView: View {
                 }
             }
         }
-        .navigationTitle("设置")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showTabEditor) {
             HomeTabsEditorSheet()
         }

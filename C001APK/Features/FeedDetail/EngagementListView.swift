@@ -73,8 +73,6 @@ public struct EngagementListView: View {
             }
             .c001PageBackground()
             .c001NativeTopBar()
-            .navigationTitle(mode.title)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }

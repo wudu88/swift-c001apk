@@ -1498,7 +1498,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
             // fills, no strip background band.
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 2) {
+                    HStack(spacing: 0) { // build40: no gap between capsule items (only one selected capsule shows)
                         ForEach(items) { item in
                             let isSelected = item.id == selection?.id
                             Button {
@@ -2014,7 +2014,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
         let font = UIFont.preferredFont(forTextStyle: .callout)
         let boldFont = UIFont.systemFont(ofSize: font.pointSize, weight: .semibold)
         let itemPadding: CGFloat = style == .plainText ? 4 : 24
-        let spacing: CGFloat = style == .plainText ? 18 : 2
+        let spacing: CGFloat = style == .plainText ? 18 : 0 // capsule items flush (build40), matches HStack
         var total: CGFloat = 0
         for (index, item) in items.enumerated() {
             if index > 0 { total += spacing }
@@ -2108,7 +2108,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
         let currentSelectionID = model.selectionID
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: model.style == .plainText ? 18 : 2) {
+                HStack(spacing: model.style == .plainText ? 18 : 0) { // capsule items flush (build40); plain-text tabs keep 18
                     ForEach(Array(model.items.enumerated()), id: \.element.id) { itemIndex, item in
                         let isSelected = (currentSelectionID == item.id)
                         let unreadCount = model.badgeProvider?(item) ?? 0
@@ -2570,29 +2570,19 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     /// Discrete collapsed flag with hysteresis for top-bar `CollapsedNavEntityToolbar`.
     public private(set) var isNavCollapsed: Bool = false
 
-    /// Large-title collapse for secondary pages: the horizontal pager is
-    /// the outermost scroll view, so the system never links the nested
-    /// vertical feeds to the nav bar and .large never collapses on its
-    /// own. Wide hysteresis (collapse >=64, expand <=10): switching to
-    /// .inline shrinks the nav bar and drops the measured offset by the
-    /// height delta, which must not flip it straight back.
-    public private(set) var isTitleCollapsed: Bool = false
-
-    /// Title state latched on resign-active (build27): background
-    /// return makes scroll views report a transient 0 offset, which
-    /// expanded the title and it never re-collapsed.
-    @ObservationIgnored
-    private var titleCollapsedBeforeBackground: Bool?
+    // build40: large-title collapse state deleted with the titles
+    // themselves (no navigation titles anywhere, user定版); the
+    // shrink/fade/background-restore mechanism went with it.
 
     /// Latched overlay bottom (global Y) for the current form. The feed
     /// pager extends to the screen top so content scrolls under the
-    /// transparent title zone (build23, home口径); the opening spacer
+    /// transparent top zone (build23, home口径); the opening spacer
     /// must then reach from the screen top to below the header card.
-    /// Latch only grows within a form: title collapse moves the overlay
-    /// up, and shrinking the spacer mid-scroll would jump the feed.
+    /// Shrinking the spacer mid-scroll would jump the feed.
     public private(set) var overlayBottomLatch: CGFloat = 0
-    /// Current overlay bottom (global Y), moves with title collapse;
-    /// frost height derives from it (build28).
+    /// Current overlay bottom (global Y); frost height derives from
+    /// it (build28). With no title (build40) the strip sits directly
+    /// under the toolbar row, so this is already the no-title height.
     public private(set) var overlayBottomCurrent: CGFloat = 0
     @ObservationIgnored
     private var overlayLatchByUsableWidth: [Int: CGFloat] = [:]
@@ -2602,12 +2592,9 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         if abs(bottom - overlayBottomCurrent) > 0.5 {
             overlayBottomCurrent = bottom
         }
-        // Fixed gap, not nav-state dependent (build24): the latch used
-        // to only grow, so returning with a large title left a bigger
-        // spacer than first entry. Record the CURRENT overlay bottom
-        // per form, but only while at the top (opening state): title
-        // collapse mid-scroll moves the overlay up and resizing the
-        // spacer then would jump the feed, so freeze while scrolled.
+        // Record the CURRENT overlay bottom per form, but only while
+        // at the top (opening state): resizing the spacer mid-scroll
+        // would jump the feed, so freeze while scrolled.
         guard scrollOffset <= 10 else { return }
         let bucket = Int(usableWidth.rounded())
         overlayLatchByUsableWidth[bucket] = bottom
@@ -2649,26 +2636,6 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         self.stripHeight = initialStripHeight
         self.autoExpandWheelOnScroll = autoExpand
         self.isWheelEdgeMinimized = !autoExpand
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.willResignActiveNotification,
-            object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.titleCollapsedBeforeBackground = self?.isTitleCollapsed }
-        }
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification,
-            object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let saved = self.titleCollapsedBeforeBackground else { return }
-                self.titleCollapsedBeforeBackground = nil
-                if saved && !self.isTitleCollapsed {
-                    withAnimation(.easeInOut(duration: 0.38)) {
-                        self.isTitleCollapsed = true
-                    }
-                }
-            }
-        }
     }
 
     public func activateInitialTab(_ tab: TabKey, replacingPlaceholder: Bool = false) {
@@ -2744,7 +2711,6 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
             }
         }
         updateNavCollapsed(for: newOffset, animated: true)
-        updateTitleCollapsed(for: newOffset)
         updateWheelEdgeMinimized(offset: newOffset, delta: newOffset - prevOffset, isAtBottom: metrics.isAtBottom)
     }
 
@@ -2765,7 +2731,6 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         withAnimation(.snappy(duration: 0.24)) {
             scrollOffset = visualTarget
             updateNavCollapsed(for: saved, animated: false)
-            updateTitleCollapsed(for: saved)
             if autoExpandWheelOnScroll {
                 isWheelEdgeMinimized = (saved > 60) && !savedAtBottom
             }
@@ -2834,20 +2799,6 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
             if !isWheelEdgeMinimized, let floor = wheelManualExpandFloorOffset {
                 wheelManualExpandFloorOffset = min(floor, offset)
             }
-        }
-    }
-
-    private func updateTitleCollapsed(for offset: CGFloat) {
-        let next: Bool
-        if !isTitleCollapsed && offset >= 64 {
-            next = true
-        } else if isTitleCollapsed && offset <= 10 {
-            next = false
-        } else {
-            return
-        }
-        withAnimation(.easeInOut(duration: 0.38)) {
-            isTitleCollapsed = next
         }
     }
 
@@ -2943,7 +2894,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
     }
 
     public var body: some View {
-        // Strip pinned directly under the nav title (user定版); the info
+        // Strip pinned at the top under the toolbar row; the info
         // card sits below it and collapses up behind the strip on scroll.
         VStack(spacing: 0) {
             tabStrip

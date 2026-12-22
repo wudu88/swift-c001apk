@@ -60,8 +60,6 @@ public struct FeedDetailView: View {
 
     public var body: some View {
         mainContent
-            .navigationTitle(viewModel.feed.map { $0.username.isEmpty ? "匿名酷友" : $0.username } ?? "")
-            .navigationBarTitleDisplayMode(.inline)
             .c001PageBackground()
         .toolbar {
             if let feed = viewModel.feed {

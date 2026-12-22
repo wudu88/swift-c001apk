@@ -197,8 +197,6 @@ public struct HistoryListView: View {
             }
         }
         .c001PageBackground()
-        .navigationTitle("浏览历史")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !appState.historyAndFav.history.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -587,8 +585,6 @@ public struct FavoritesListView: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
                 .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
-        .navigationTitle("收藏")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
@@ -992,8 +988,6 @@ public struct FavoritesListView: View {
                     Text("同名本机收藏夹与云端收藏夹会在列表中自动合并为一个统一入口，并同时展示本地与云端角标。")
                 }
             }
-            .navigationTitle("新建收藏夹")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") {
@@ -1372,8 +1366,6 @@ public struct LocalFollowListView: View {
             }
         }
         .c001PageBackground()
-        .navigationTitle("关注列表")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !localEmpty || !uniqueCloudUsers.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1558,8 +1550,6 @@ public struct UserRepliesListView: View {
         .id(layoutForm) // form switch rebuilds pager (build37)
         .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .c001PageBackground()
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .c001MinimalBackButton(isActive: true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -1596,8 +1586,6 @@ private struct LoggedInPagedActivityView: View {
     var body: some View {
         LoggedInPagedActivityPage(emptyTitle: emptyTitle, emptyIcon: emptyIcon, loader: loader)
             .c001PageBackground()
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -81,8 +81,6 @@ public struct LoginSheet: View {
                     }
                 }
             }
-            .navigationTitle("登录酷安")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("取消") { dismiss() }

@@ -137,8 +137,6 @@ public struct OnboardingView: View {
                     .padding(.vertical, 2)
                 }
             }
-            .navigationTitle("初始设置")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("开始使用") {

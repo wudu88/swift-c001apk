@@ -108,8 +108,6 @@ public struct MessagesView: View {
             .padding(.top, 6)
         }
         .c001PageBackground()
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .c001MinimalBackButton(isActive: true)
         .onChange(of: scrolledSegment) { _, newSeg in
             if let newSeg, newSeg != viewModel.segment {

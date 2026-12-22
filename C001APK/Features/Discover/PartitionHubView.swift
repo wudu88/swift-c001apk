@@ -271,8 +271,6 @@ public struct PartitionHubView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .c001PageBackground()
-        .navigationTitle("分区")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
@@ -1034,8 +1032,6 @@ private struct PartitionWidgetPickerSheet: View {
                     }
                 }
             }
-            .navigationTitle("添加小组件")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") {

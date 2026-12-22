@@ -291,8 +291,6 @@ public struct HomeView: View {
                 holdReleaseTask?.cancel()
                 holdReleaseTask = nil
             }
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
             // Glass capsule floats over transparent space: no nav-bar
             // background band at all, page background/content shows
             // through under the glass (user定版). The earlier black band
@@ -336,8 +334,7 @@ public struct HomeView: View {
                 // Top search button only when the tab bar has no
                 // search tab (build35): tabbar 搜索 selected -> top
                 // button hidden, otherwise shown.
-                if !appState.settings.rootTabConfig.visibleTabs.contains(.search)
-                    && appState.settings.rootTabIndependentButton != .search {
+                if !appState.settings.rootTabConfig.visibleTabs.contains(.search) {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             appState.push(.search)
@@ -353,7 +350,7 @@ public struct HomeView: View {
                         appState.push(.messages)
                     } label: {
                         ZStack(alignment: .topTrailing) {
-                            Image(systemName: "bell")
+                            Image(systemName: "message") // build40: message bubble, not bell (user定版); unread badge retained
                             if appState.hasUnreadMessages {
                                 Circle()
                                     .fill(.red)
@@ -1261,8 +1258,6 @@ struct HomeTabsEditorSheet: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("编辑主页分类")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("取消") { dismiss() }
@@ -1357,6 +1352,7 @@ struct RootTabsEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draftOrder: [RootTab] = []
     @State private var draftHidden: Set<RootTab> = []
+    @State private var draftIndependentSearch = false
 
     private func isPinned(_ tab: RootTab) -> Bool {
         RootTabConfiguration.requiredTabs.contains(tab)
@@ -1405,16 +1401,26 @@ struct RootTabsEditorSheet: View {
                 }
 
                 Section {
+                    // Independent search (build40 user定版): lives
+                    // here in the bottom-bar editor, nowhere else.
+                    // Selectable only when 搜索 is chosen in the
+                    // bar above — otherwise greyed out and inert.
+                    Toggle("独立搜索", isOn: $draftIndependentSearch)
+                        .disabled(draftHidden.contains(.search))
+                } footer: {
+                    Text("开启后搜索从底栏分开独立显示；底栏没有搜索时不可选。")
+                }
+
+                Section {
                     Button("恢复默认底部栏布局") {
                         let def = RootTabConfiguration()
                         draftOrder = def.order
                         draftHidden = def.hidden
+                        draftIndependentSearch = false
                     }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("编辑底部导航栏")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("取消") { dismiss() }
@@ -1422,6 +1428,7 @@ struct RootTabsEditorSheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") {
                         appState.settings.rootTabConfig = RootTabConfiguration(order: draftOrder, hidden: draftHidden)
+                        appState.settings.independentSearchTab = draftIndependentSearch
                         dismiss()
                     }
                     .fontWeight(.semibold)
@@ -1430,6 +1437,7 @@ struct RootTabsEditorSheet: View {
             .onAppear {
                 draftOrder = appState.settings.rootTabConfig.order
                 draftHidden = appState.settings.rootTabConfig.hidden
+                draftIndependentSearch = appState.settings.independentSearchTab
             }
         }
     }

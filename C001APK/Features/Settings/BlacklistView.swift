@@ -60,7 +60,5 @@ public struct BlacklistView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(isTopic ? "话题黑名单" : "用户黑名单")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

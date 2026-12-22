@@ -51,7 +51,5 @@ public struct AboutView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("关于")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

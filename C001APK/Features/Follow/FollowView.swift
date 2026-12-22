@@ -45,8 +45,6 @@ public struct FollowView: View {
             .id(layoutForm) // form switch rebuilds pager (build37)
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .c001PageBackground()
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
             .c001MinimalBackButton(isActive: showsBackButton)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

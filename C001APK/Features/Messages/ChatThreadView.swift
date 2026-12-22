@@ -637,8 +637,6 @@ public struct ChatThreadView: View {
             }
         }
         .c001PageBackground()
-        .navigationTitle(peerName.isEmpty ? "私信" : peerName)
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

@@ -3455,8 +3455,6 @@ private struct ComposeErshouAgreementSheet: View {
                 }
                 .padding(16)
             }
-            .navigationTitle(info.title)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消", action: onCancel)

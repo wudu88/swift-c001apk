@@ -227,8 +227,6 @@ public struct ProfileTabView: View {
         // grouped margin (20) plus the rail width. No rail -> untouched.
         .modifier(C001RailListExpansion(railInset: railInset))
         .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
-        .navigationTitle("我的")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

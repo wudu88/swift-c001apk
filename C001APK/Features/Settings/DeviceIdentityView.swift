@@ -71,8 +71,6 @@ public struct DeviceIdentityView: View {
                 Text("请在官方酷安同一设置页面累计点击“复制 OAID”5 次后，将完整复制文本粘贴到上方。")
             }
         }
-        .navigationTitle("设备标识")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func acquire() async {

@@ -25,8 +25,6 @@ public struct WebLoginSheet: View {
                     dismiss()
                 }
             }
-            .navigationTitle("网页登录")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }

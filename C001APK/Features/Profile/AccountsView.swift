@@ -91,7 +91,5 @@ public struct AccountsView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("账号管理")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

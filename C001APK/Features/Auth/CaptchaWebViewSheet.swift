@@ -28,8 +28,6 @@ public struct CaptchaWebViewSheet: View {
                 onComplete(token)
                 dismiss()
             }
-            .navigationTitle("人机验证")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("取消") {

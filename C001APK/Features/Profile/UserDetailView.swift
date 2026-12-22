@@ -13,6 +13,7 @@ public struct UserDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
     @State private var profile: UserProfile?
@@ -153,7 +154,7 @@ public struct UserDetailView: View {
                     .scrollPosition(id: $scrolledTab)
                     .id(layoutForm) // form switch rebuilds pager (home口径)
                     .clipped()
-                    .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // content under transparent title zone; soft scroll edge = gradient frosted
+                    .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // content under transparent top zone; soft scroll edge = gradient frosted
                     .onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in
                         HorizontalPagerGeometry(
                             containerWidth: geo.containerSize.width,
@@ -166,7 +167,7 @@ public struct UserDetailView: View {
                 }
 
                 // Frost below the pinned strip (build28).
-                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : topSafeInset + 96) + 44) // build40 no-title seed
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -191,7 +192,6 @@ public struct UserDetailView: View {
                 }
             }
             .c001PageBackground()
-            .c001CollapsingTitle(displayTitle, collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {

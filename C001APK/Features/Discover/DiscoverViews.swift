@@ -48,6 +48,7 @@ public struct TopicDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
     @State private var activeTabID = "lastupdate_desc"
@@ -194,7 +195,7 @@ public struct TopicDetailView: View {
                         // Strip floats; header card lives in the feed
                         // content flow, same column width (build25).
                         // Frost below the pinned strip (build28).
-                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : topSafeInset + 96) + 44) // build40 no-title seed: topSafe + 44 toolbar row + 52 strip; measured overlay bottom takes over
 
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
@@ -242,7 +243,6 @@ public struct TopicDetailView: View {
                 }
             }
             .c001PageBackground()
-            .c001CollapsingTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag), collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -766,6 +766,7 @@ public struct ProductDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
     @State private var apiTabs: [HomeSection] = []
@@ -937,7 +938,7 @@ public struct ProductDetailView: View {
                         }
 
                         // Frost below the pinned strip (build28).
-                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+                        C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : topSafeInset + 96) + 44) // build40 no-title seed: topSafe + 44 toolbar row + 52 strip; measured overlay bottom takes over
 
                         PinnedEntityHeaderOverlay(
                             coordinator: headerScroll,
@@ -986,7 +987,6 @@ public struct ProductDetailView: View {
                 }
             }
             .c001PageBackground()
-            .c001CollapsingTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""), collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -1873,8 +1873,6 @@ public struct AppDetailView: View {
             .scrollClipDisabled()
             .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
-            .navigationTitle(app?.title.isEmpty == false ? app!.title : (initialTitle ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let app, showCollapsedNavToolbar {
                     let primaryText = !app.score.isEmpty ? "\(app.score) 分" : (app.version.isEmpty ? app.title : app.version)
@@ -2195,8 +2193,6 @@ public struct DyhDetailView: View {
             .scrollClipDisabled()
             .modifier(C001RailScrollExpansion(railInset: railInset))
             .c001PageBackground()
-            .navigationTitle(dyh?.title.isEmpty == false ? dyh!.title : (initialTitle ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let dyh, showCollapsedNavToolbar {
                     CollapsedNavEntityToolbar(
@@ -2470,6 +2466,7 @@ public struct CollectionDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
     @State private var serverTabs: [CollectionDynamicTab] = []
@@ -2762,7 +2759,7 @@ public struct CollectionDetailView: View {
                 .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
 
                 // Frost below the pinned strip (build28).
-                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : 126) + 44)
+                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : topSafeInset + 96) + 44) // build40 no-title seed: topSafe + 44 toolbar row + 52 strip; measured overlay bottom takes over
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -2803,7 +2800,6 @@ public struct CollectionDetailView: View {
                 }
             }
             .c001PageBackground()
-            .c001CollapsingTitle(effectiveTitle, collapsed: headerScroll.isTitleCollapsed)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .onAppear {
                 if !isLocalOnlyRoute, collection == nil, let cached = appState.cachedCollectionDetail(id: collectionID) {
@@ -3279,8 +3275,6 @@ public struct AlbumDetailView: View {
         }
         .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
-        .navigationTitle(album?.title.isEmpty == false ? album!.title : (initialTitle ?? "应用集"))
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: albumID) {
             await loadInitial()
         }
@@ -3478,8 +3472,6 @@ public struct EventDetailView: View {
         }
         .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
-        .navigationTitle(event?.title.isEmpty == false ? event!.title : "活动详情")
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: eventID) {
             await reload()
         }
@@ -3763,8 +3755,6 @@ public struct PageFeedView: View {
             .c001PageBackground()
             .onChange(of: topSafeInset) { _, _ in stripBottom = expectedStripBottom }
             .onChange(of: usableWidth) { _, _ in stripBottom = expectedStripBottom }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
             .c001MinimalBackButton(isActive: !subTabs.isEmpty)
             .animation(.snappy(duration: 0.24), value: subTabs.isEmpty)
             .toolbar {
@@ -4336,8 +4326,6 @@ public struct CoolPicView: View {
             .scrollPosition(id: $scrolledSort)
             .clipped() // adjacent pager page must not leak outside the centered column
             .c001PageBackground()
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
             .c001MinimalBackButton(isActive: true)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -4728,8 +4716,6 @@ public struct ProductCompareSheet: View {
                 }
             }
             .c001PageBackground()
-            .navigationTitle("\(productTitle) 参数对比")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") { dismiss() }
@@ -4988,8 +4974,6 @@ public struct ProductCategoryBrowserView: View {
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .c001PageBackground()
-            .navigationTitle(!isSearching && !groups.isEmpty ? "" : "数码品牌分类库")
-            .navigationBarTitleDisplayMode(.inline)
             .c001MinimalBackButton(isActive: !isSearching && !groups.isEmpty)
             .animation(.snappy(duration: 0.24), value: !isSearching && !groups.isEmpty)
             .toolbar {

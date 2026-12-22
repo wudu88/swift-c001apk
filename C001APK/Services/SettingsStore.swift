@@ -28,33 +28,6 @@ public enum AppearanceMode: Int, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
-/// Bottom tab bar independent button (build36 user定版): one extra
-/// button beyond the 5 configurable tabs, search OR publish
-/// (either-or). Default none = current tab bar unchanged.
-public enum RootTabIndependentButton: Int, CaseIterable, Codable, Identifiable, Sendable {
-    case none = 0
-    case search = 1
-    case publish = 2
-
-    public var id: Int { rawValue }
-
-    public var label: String {
-        switch self {
-        case .none: return "无"
-        case .search: return "搜索"
-        case .publish: return "发布"
-        }
-    }
-
-    public var tab: RootTab? {
-        switch self {
-        case .none: return nil
-        case .search: return .search
-        case .publish: return .publish
-        }
-    }
-}
-
 public enum MediaDisplayStyle: Int, CaseIterable, Codable, Identifiable, Sendable {
     case stackedCards = 0
     case grid = 1
@@ -213,8 +186,12 @@ public final class SettingsStore {
             }
         }
     }
-    public var rootTabIndependentButton: RootTabIndependentButton {
-        didSet { defaults.set(rootTabIndependentButton.rawValue, forKey: "settings.rootTabIndependentButton") }
+    /// Independent search tab (build40 user定版): only the search
+    /// tab may separate from the bar (system .search role); the
+    /// independent-publish option/button is deleted. Only takes
+    /// effect when 搜索 is in the configured bottom tabs.
+    public var independentSearchTab: Bool {
+        didSet { defaults.set(independentSearchTab, forKey: "settings.independentSearchTab") }
     }
     public var hideHomePublishButton: Bool {
         didSet { defaults.set(hideHomePublishButton, forKey: "settings.hideHomePublishButton") }
@@ -372,7 +349,13 @@ public final class SettingsStore {
             self.rootTabConfig = RootTabConfiguration()
         }
 
-        self.rootTabIndependentButton = RootTabIndependentButton(rawValue: defaults.integer(forKey: "settings.rootTabIndependentButton")) ?? .none
+        // Migrate build36-39 three-way setting: only 搜索 (1) carries
+        // over as the toggle on; 无/发布 become off.
+        if let savedIndependentSearch = defaults.object(forKey: "settings.independentSearchTab") as? Bool {
+            self.independentSearchTab = savedIndependentSearch
+        } else {
+            self.independentSearchTab = defaults.integer(forKey: "settings.rootTabIndependentButton") == 1
+        }
         self.hideHomePublishButton = defaults.bool(forKey: "settings.hideHomePublishButton")
         let savedScale = defaults.double(forKey: "settings.fontScale")
         self.fontScale = savedScale > 0 ? savedScale : 1.0

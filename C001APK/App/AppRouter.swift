@@ -196,18 +196,12 @@ public extension View {
         }
     }
 
-    /// Secondary-page title, one口径 for topic/product/collection/user:
-    /// system large title at top; once scrolled past the collapse
-    /// threshold the title shrinks away entirely (empty inline title,
-    /// user定版 build25) and only the floating category strip stays.
-    func c001CollapsingTitle(_ title: String, collapsed: Bool) -> some View {
-        // Shrink + fade, not instant vanish (build27): animating the
-        // collapsed flag lets the system large title scale down into
-        // the inline slot while its text fades out.
-        navigationTitle(collapsed ? "" : title)
-            .navigationBarTitleDisplayMode(collapsed ? .inline : .large)
-            .animation(.easeInOut(duration: 0.38), value: collapsed)
-    }
+    /// build40: no navigation titles anywhere (user定版 — tab bar +
+    /// floating capsule already say where you are; a title only
+    /// duplicated them and cost a whole shrink/fade/background-restore
+    /// mechanism). No empty-title placeholders either: pages set no
+    /// title at all, the bar is just the toolbar-button row, and
+    /// secondary pages' floating strip sits directly under it.
 
     /// Single-column readable width, centered. Nil = the form column
     /// (landscape card 750, inner portrait 637, outer below cap).

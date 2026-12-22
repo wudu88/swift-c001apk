@@ -148,8 +148,6 @@ public struct ReplyThreadSheet: View {
                 await loadInitial()
             }
             .c001NativeTopBar()
-            .navigationTitle("评论详情")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }

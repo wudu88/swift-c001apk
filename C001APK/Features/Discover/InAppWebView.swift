@@ -94,8 +94,6 @@ public struct InAppWebView: View {
                     .tint(.accentColor)
             }
         }
-        .navigationTitle(pageTitle)
-        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(
             autoThemeColorEnabled ? (sampledNavColor ?? Color(.systemBackground)) : Color(.systemBackground),

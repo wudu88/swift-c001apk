@@ -8,8 +8,6 @@ public struct SwipeDeckView: View {
     @Environment(\.oledPureBlack) private var oledPureBlack
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.c001LayoutForm) private var layoutForm
-    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    private var railForm: Bool { trailingSafeInset >= 60 }
     @State private var viewModel = SwipeDeckViewModel()
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
@@ -81,7 +79,11 @@ public struct SwipeDeckView: View {
                     case .regular: min(max(geo.size.width - 42, 272), 540)
                     case .compact: min(max(geo.size.width - 42, 272), 404)
                     }
-                    let cardHeight = min(max(geo.size.height - 28, 430), max(450, geo.size.height * 0.90))
+                    // build40: title gone, card grows into the freed
+                    // title-row height — was capped at 90% of the
+                    // content height, now nearly full height with
+                    // only an 8pt breathing gap top/bottom.
+                    let cardHeight = max(430, geo.size.height - 16)
                     let mediaHeight = min(floor(cardHeight * 0.75), max(240, cardHeight - 136))
                     let maxIdx = max(0, viewModel.cards.count - 1)
                     let currentCard = viewModel.cards[safe: viewModel.currentIndex]
@@ -216,11 +218,11 @@ public struct SwipeDeckView: View {
                 }
             }
         }
-        .navigationTitle("刷动态")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
+        // build40 user定版: 筛选/上一条/换一批 are system toolbar
+        // buttons in every form; the build39 self-drawn rail column
+        // is deleted, position is the system's to place.
         .toolbar {
-          if !railForm {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
                     Picker("聚合范围", selection: $viewModel.sourceMode) {
@@ -265,69 +267,6 @@ public struct SwipeDeckView: View {
                     .frame(width: 22, height: 22)
                 }
                 .accessibilityLabel("换一批")
-            }
-          }
-        }
-        // Rail forms (build39): top buttons fixed in the right
-        // rail below the signal, vertical glass column -- the
-        // system toolbar kept re-placing them (position would
-        // not stay put on outer/landscape).
-        .overlay(alignment: .topTrailing) {
-            if railForm {
-                VStack(spacing: 12) {
-                    Menu {
-                        Picker("聚合范围", selection: $viewModel.sourceMode) {
-                            ForEach(SwipeDeckSourceMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(viewModel.sourceMode != .all ? Color.accentColor : Color.primary)
-                            .frame(width: 48, height: 48)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                            .contentShape(.circle)
-                    }
-                    .accessibilityLabel("筛选聚合范围：\(viewModel.sourceMode.rawValue)")
-
-                    Button {
-                        stepDeck(by: -1)
-                    } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(width: 48, height: 48)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(viewModel.currentIndex == 0)
-                    .opacity(viewModel.currentIndex > 0 ? 1 : 0.35)
-                    .accessibilityLabel("上一条")
-
-                    Button {
-                        Task { await reloadDeck(force: true) }
-                    } label: {
-                        ZStack {
-                            if viewModel.isLoading || viewModel.isLoadingMore {
-                                ProgressView()
-                            } else {
-                                Image(systemName: "shuffle")
-                                    .font(.system(size: 17, weight: .semibold))
-                            }
-                        }
-                        .frame(width: 48, height: 48)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                        .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("换一批")
-                }
-                .padding(.top, 150)
-                // Center in the 84pt rail: usable right edge + 42,
-                // button 48 wide -> shift right 42+24=66 from the
-                // trailing-aligned position.
-                .offset(x: 66)
             }
         }
         .sheet(item: Binding(

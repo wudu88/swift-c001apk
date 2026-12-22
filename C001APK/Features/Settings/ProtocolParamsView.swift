@@ -105,8 +105,6 @@ public struct ProtocolParamsView: View {
                 }
             }
         }
-        .navigationTitle("协议参数")
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: draft.appVersion) { _, _ in syncDerivedUserAgent() }
         .onChange(of: draft.appCode) { _, _ in syncDerivedUserAgent() }
         .onChange(of: draft.sdkInt) { _, _ in syncDerivedUserAgent() }
