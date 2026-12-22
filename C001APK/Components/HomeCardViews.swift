@@ -488,6 +488,7 @@ struct SingleImageLinkCardView: View {
 public struct IconLinksScrollView: View {
     public let links: [HomeIconLink]
     @Environment(AppState.self) private var appState
+    @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var detectedRatios: [String: CGFloat] = [:]
@@ -517,8 +518,22 @@ public struct IconLinksScrollView: View {
                 targetURL: single.url
             )
         } else if !links.isEmpty {
+            // Integer fit: first screen shows a whole number of icons with
+            // equal end margins; spacing distributes the remainder.
+            let columnWidth = min(usableWidth > 0 ? usableWidth : 382, C001LayoutForm.readableColumnWidth)
+            let innerWidth = columnWidth - 24 - 20
+            let cellWidth = links.map { link -> CGFloat in
+                let ratio = aspectRatio(for: link)
+                let iconWidth = max(32, min(140, round(46 * ratio)))
+                return max(62, iconWidth) + 8
+            }.max() ?? 70
+            let fitCount = max(1, Int((innerWidth + 14) / (cellWidth + 14)))
+            let shownCount = min(fitCount, links.count)
+            let rowSpacing: CGFloat = shownCount > 1
+                ? max(8, (innerWidth - CGFloat(shownCount) * cellWidth) / CGFloat(shownCount - 1))
+                : 14
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 14) {
+                LazyHStack(spacing: rowSpacing) {
                     ForEach(links) { link in
                         let ratio = aspectRatio(for: link)
                         let iconHeight: CGFloat = 46
@@ -577,6 +592,7 @@ public struct IconLinksScrollView: View {
                                         .frame(width: labelWidth)
                                 }
                             }
+                            .frame(width: cellWidth)
                             .padding(.top, 5)
                             .padding(.bottom, 2)
                             .padding(.horizontal, 4)

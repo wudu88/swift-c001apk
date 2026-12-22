@@ -65,11 +65,10 @@ public struct HomeView: View {
             )
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
             .safeAreaInset(edge: .top, spacing: 0) {
-                // Compact form (Duo outer usable 382pt): avatar/search/bell live in the
-                // system right rail, so the toolbar budget double-counted them and squeezed
-                // the strip to ~150pt, and the system toolbar could drop it after paging.
-                // Give the strip its own full-width row inside the safe area instead.
-                if layoutForm == .compact {
+                // All forms: the system toolbar budget squeezed/dropped the
+                // category strip (outer rail double-count, inner portrait
+                // folding). Independent full-width row inside the safe area.
+                Group {
                     GeometryReader { rowGeo in
                         categoryStrip(
                             displayTabs: displayTabs,
@@ -184,18 +183,6 @@ public struct HomeView: View {
                     homeAvatarMenuButton
                 }
 
-                if layoutForm != .compact {
-                    ToolbarSpacer(.fixed, placement: .topBarLeading)
-
-                    ToolbarItem(placement: .topBarLeading) {
-                        categoryStrip(
-                            displayTabs: displayTabs,
-                            activeDisplayTab: activeDisplayTab,
-                            proxy: proxy,
-                            maxWidth: nil
-                        )
-                    }
-                }
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

@@ -112,7 +112,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Text("build15-probe")
-                        Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue)")
+                        Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
