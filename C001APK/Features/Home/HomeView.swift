@@ -97,10 +97,9 @@ public struct HomeView: View {
                 )
                 .padding(.horizontal, 12)
                 .frame(height: 38)
-                .background(
-                    Capsule().fill(Color(uiColor: .secondarySystemBackground).opacity(0.92))
-                )
-                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+                // System liquid glass only, single layer: no drawn
+                // background color under the glass.
+                .glassEffect(.regular, in: .capsule)
                 .padding(.leading, 20 + columnExtra)
                 .padding(.top, 6)
             }
