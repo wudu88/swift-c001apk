@@ -523,9 +523,9 @@ public struct UserDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .c001CardStyle(cornerRadius: 22)
-        // Align with post cards below: left 20, same width (outer 355:
-        // trailing 7 inside the 382 safe area; inner 637: trailing 12).
-        .padding(.leading, 20)
+        // Align with post cards below, left margin = right margin
+        // (outer 7/7, inner 12/12).
+        .padding(.leading, usableWidth > 0 && usableWidth < 500 ? 7 : 12)
         .padding(.trailing, usableWidth > 0 && usableWidth < 500 ? 7 : 12)
         .animation(.easeInOut(duration: 0.2), value: profile?.id)
     }

@@ -207,7 +207,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, 8 + leadingExtra)
+                .padding(.leading, leadingExtra - (leadingExtra == 0 && trailingRailInset > 0 ? 5 : 0))
                 .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)

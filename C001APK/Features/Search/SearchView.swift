@@ -12,7 +12,7 @@ public struct SearchView: View {
     /// home capsule), so field and content column align in all forms.
     private var searchFieldWidth: CGFloat {
         let trailingPad = columnExtra > 0 ? columnExtra + trailingSafeInset : railInset
-        return max(120, usableWidth + trailingSafeInset - (8 + columnExtra) - trailingPad - 24)
+        return max(120, usableWidth + trailingSafeInset - C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) - trailingPad - 24)
     }
     @State private var viewModel = SearchViewModel()
     @State private var scrolledCategory: SearchCategory? = .all
@@ -80,7 +80,7 @@ public struct SearchView: View {
             .padding(.horizontal, 14)
             .frame(width: searchFieldWidth, height: 40)
             .glassEffect(.regular.interactive(), in: .capsule)
-            .padding(.leading, 20 + columnExtra)
+            .padding(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) + 12)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -579,7 +579,7 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
-        .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+        .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, columnExtra > 0 ? columnExtra + trailingSafeInset : railInset, for: .scrollContent)
         .refreshable {
             await viewModel.submitSearch(viewModel.submittedKeyword, category: cat, appState: appState, force: true)

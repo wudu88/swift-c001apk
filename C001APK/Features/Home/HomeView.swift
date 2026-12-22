@@ -10,7 +10,7 @@ public struct HomeView: View {
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 669 column centered in usable area via symmetric extra padding.
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
-    private var contentLeadingPad: CGFloat { 8 + columnExtra }
+    private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { columnExtra > 0 ? columnExtra + trailingSafeInset : railInset }
 
     /// Duo right-rail form: pager extends full window width so the vertical
@@ -110,7 +110,7 @@ public struct HomeView: View {
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
-                .padding(.leading, 20 + columnExtra)
+                .padding(.leading, contentLeadingPad + 12)
                 .padding(.top, 6)
             }
             .c001PageBackground()

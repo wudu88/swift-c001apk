@@ -1483,7 +1483,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
     /// Glass base width = post-card width, same derivation as the home
     /// floating capsule (card layout pads; rail form card is 355).
     private var glassWidth: CGFloat {
-        let leadingPad = 8 + columnExtra
+        let leadingPad = C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
         let trailingPad = columnExtra > 0
             ? columnExtra + trailingSafeInset
             : C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset)
@@ -1537,7 +1537,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: .capsule)
-                .padding(.leading, 20 + columnExtra)
+                .padding(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) + 12)
                 .padding(.vertical, 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onChange(of: selection?.id) { _, newID in

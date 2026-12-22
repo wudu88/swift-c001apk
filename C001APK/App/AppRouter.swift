@@ -178,6 +178,15 @@ public enum C001LayoutForm: String, Sendable {
         trailingInset >= 60 ? trailingInset - 5 : 0
     }
 
+    /// Leading content pad so card left margin equals right margin
+    /// (user定版: right side is the reference). Card rows carry 12pt
+    /// horizontal padding: inner/landscape left=right=12 (+columnExtra),
+    /// outer rail form left=right=7 (right gap shrunk by rail-5).
+    public static func leadingContentPad(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
+        return extra - (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0 ? 5 : 0)
+    }
+
     public init(usableWidth: CGFloat) {
         switch usableWidth {
         case ..<500: self = .compact
@@ -211,7 +220,7 @@ public struct C001RailListExpansion: ViewModifier {
         if railInset > 0 || columnExtra > 0 {
             content
                 .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.leading, 20 + columnExtra, for: .scrollContent)
+                .contentMargins(.leading, columnExtra > 0 ? 12 + columnExtra : (railInset > 0 ? 7 : 12), for: .scrollContent)
                 .contentMargins(.trailing, railInset + 12 + columnExtra, for: .scrollContent)
         } else {
             content

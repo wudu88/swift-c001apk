@@ -530,7 +530,7 @@ public struct FeedDetailView: View {
             }
             .listStyle(.plain)
             .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
-            .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+            .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, columnExtra + (railInset > 0 ? trailingSafeInset : 0), for: .scrollContent)
             .scrollContentBackground(.hidden)
             .listSectionSeparator(.hidden)

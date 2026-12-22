@@ -281,7 +281,7 @@ public struct MessagesView: View {
                         .padding(.bottom, 16)
                     }
                 }
-                .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+                .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
                 .refreshable {
                     await viewModel.loadInitial(segment: .chat, appState: appState, force: true)
@@ -442,7 +442,7 @@ public struct MessagesView: View {
                         .padding(.bottom, 16)
                     }
                 }
-                .contentMargins(.leading, 8 + columnExtra, for: .scrollContent)
+                .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
                 .refreshable {
                     await viewModel.loadInitial(segment: seg, appState: appState, force: true)
