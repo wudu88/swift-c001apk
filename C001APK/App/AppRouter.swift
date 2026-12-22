@@ -344,6 +344,30 @@ public struct C001PagerPreferenceKey: PreferenceKey {
     }
 }
 
+/// Capsule alignment probe (build20-probe): global frames of the home
+/// floating glass base, the first category capsule inside it, and the
+/// post-card column below. Exported from the probe overlay so edge
+/// alignment can be verified from data, not screenshots. Formal builds
+/// set probeEnabled=false in RootTabView; this code is retained.
+public struct C001CapsuleProbe: Equatable, Sendable {
+    public var glass: CGRect = .zero
+    public var firstCapsule: CGRect = .zero
+    public var card: CGRect = .zero
+    public init(glass: CGRect = .zero, firstCapsule: CGRect = .zero, card: CGRect = .zero) {
+        self.glass = glass; self.firstCapsule = firstCapsule; self.card = card
+    }
+}
+
+public struct C001CapsuleProbePreferenceKey: PreferenceKey {
+    public static let defaultValue = C001CapsuleProbe()
+    public static func reduce(value: inout C001CapsuleProbe, nextValue: () -> C001CapsuleProbe) {
+        let next = nextValue()
+        if next.glass.width > 0 { value.glass = next.glass }
+        if next.firstCapsule.width > 0 { value.firstCapsule = next.firstCapsule }
+        if next.card.width > 0 { value.card = next.card }
+    }
+}
+
 /// Feed pager width reported up for the debug probe.
 public struct C001FeedWidthPreferenceKey: PreferenceKey {
     public static let defaultValue: CGSize = .zero

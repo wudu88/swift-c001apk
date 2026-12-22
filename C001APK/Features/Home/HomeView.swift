@@ -42,6 +42,7 @@ public struct HomeView: View {
     @State private var homeContainerHeight: CGFloat = 680
     @State private var pagerOffsetX: CGFloat = 0
     @State private var pagerContainerWidth: CGFloat = 0
+    @State private var probeFirstCapsuleFrame: CGRect = .zero
 
     public init() {}
 
@@ -110,8 +111,22 @@ public struct HomeView: View {
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
+                .background {
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: C001CapsuleProbePreferenceKey.self,
+                            value: C001CapsuleProbe(glass: geo.frame(in: .global))
+                        )
+                    }
+                }
                 .padding(.leading, contentLeadingPad + 12)
                 .padding(.top, 6)
+            }
+            .background {
+                Color.clear.preference(
+                    key: C001CapsuleProbePreferenceKey.self,
+                    value: C001CapsuleProbe(firstCapsule: probeFirstCapsuleFrame)
+                )
             }
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -225,11 +240,17 @@ public struct HomeView: View {
             // was the pager scroll-edge darkening, now hidden above.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
-                // Duo rail form: avatar joins search/bell in the right
-                // rail under the signal (system trailing bar items).
-                // Leading placement stayed top-left and only landed in
-                // the rail after a background-return toolbar relayout.
-                ToolbarItem(placement: railInset > 0 ? .topBarTrailing : .topBarLeading) {
+                // Duo rail forms (outer + inner landscape, trailing safe
+                // inset >= 60): avatar joins search/bell in the right rail
+                // under the signal (system trailing bar items). Leading
+                // placement stayed top-left and only landed in the rail
+                // after a background-return toolbar relayout; the changing
+                // item id forces toolbar rebuild on form switch so it is
+                // resident in the rail without backgrounding.
+                ToolbarItem(
+                    id: railInset > 0 ? "home-avatar-rail" : "home-avatar-leading",
+                    placement: railInset > 0 ? .topBarTrailing : .topBarLeading
+                ) {
                     homeAvatarMenuButton
                 }
 
@@ -629,6 +650,13 @@ public struct HomeView: View {
                     proxy.scrollTo("home-top-\(tab.id)", anchor: .top)
                     fabState.expandForScrollToTop(pageID: tab.id)
                 }
+            },
+            onFirstItemFrame: { frame in
+                if abs(frame.minX - probeFirstCapsuleFrame.minX) > 0.5
+                    || abs(frame.width - probeFirstCapsuleFrame.width) > 0.5
+                    || abs(frame.minY - probeFirstCapsuleFrame.minY) > 0.5 {
+                    probeFirstCapsuleFrame = frame
+                }
             }
         )
     }
@@ -841,6 +869,18 @@ public struct HomeView: View {
                     }
                     .padding(.bottom, 16)
                 }
+                .background {
+                    // Capsule probe: actual card column frame (cards inset
+                    // 12pt inside it), active page only.
+                    if HomeDisplayTab.builtin(tab) == activeDisplayTab {
+                        GeometryReader { geo in
+                            Color.clear.preference(
+                                key: C001CapsuleProbePreferenceKey.self,
+                                value: C001CapsuleProbe(card: geo.frame(in: .global).insetBy(dx: 12, dy: 0))
+                            )
+                        }
+                    }
+                }
                 .padding(.leading, contentLeadingPad)
                 .padding(.trailing, contentTrailingPad)
                 .background {
@@ -916,6 +956,16 @@ public struct HomeView: View {
                     }
                 }
                 .padding(.bottom, 16)
+            }
+            .background {
+                if HomeDisplayTab.server(tab) == activeDisplayTab {
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: C001CapsuleProbePreferenceKey.self,
+                            value: C001CapsuleProbe(card: geo.frame(in: .global).insetBy(dx: 12, dy: 0))
+                        )
+                    }
+                }
             }
             .padding(.leading, contentLeadingPad)
             .padding(.trailing, contentTrailingPad)

@@ -17,6 +17,9 @@ public struct RootTabView: View {
     @State private var probeFeedSize: CGSize = .zero
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
+    @State private var probeCapsule = C001CapsuleProbe()
+    @State private var probeExportURL: URL?
+    @State private var showProbeExport = false
     @State private var showBackToTop = false
     /// Debug probe (build20-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
@@ -136,16 +139,29 @@ public struct RootTabView: View {
         .onPreferenceChange(C001PagerPreferenceKey.self) { pager in
             probePager = pager
         }
+        .onPreferenceChange(C001CapsuleProbePreferenceKey.self) { capsule in
+            probeCapsule = capsule
+        }
         .overlay {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
+                        Group {
                         Text("build20-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
                         Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
+                        Text("capsule glass L\(fmt(probeCapsule.glass.minX)) R\(fmt(probeCapsule.glass.maxX)) card L\(fmt(probeCapsule.card.minX)) R\(fmt(probeCapsule.card.maxX)) dL\(fmt(probeCapsule.glass.minX - probeCapsule.card.minX)) dR\(fmt(probeCapsule.glass.maxX - probeCapsule.card.maxX))")
+                        }
+                        .allowsHitTesting(false)
+                        Button("导出胶囊探针") {
+                            probeExportURL = writeCapsuleProbeFile(geo: geo)
+                            showProbeExport = probeExportURL != nil
+                        }
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.yellow)
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white)
@@ -154,8 +170,21 @@ public struct RootTabView: View {
                     .background(.black.opacity(0.55), in: .rect(cornerRadius: 8))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
-                .allowsHitTesting(false)
             }
+        }
+        .sheet(isPresented: $showProbeExport) {
+            VStack(spacing: 16) {
+                Text("胶囊探针文件").font(.headline)
+                Text(probeExportURL?.lastPathComponent ?? "").font(.footnote).foregroundStyle(.secondary)
+                if let probeExportURL {
+                    ShareLink(item: probeExportURL) {
+                        Label("分享导出", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .padding(24)
+            .presentationDetents([.height(220)])
         }
         .background {
             // Universal back-to-top: watches the visible vertical scroll
@@ -226,6 +255,44 @@ public struct RootTabView: View {
                 startupRelease = release
                 showStartupUpdateAlert = true
             }
+        }
+    }
+
+    private func fmt(_ value: CGFloat) -> String {
+        String(format: "%.1f", value)
+    }
+
+    /// Writes the capsule alignment probe to a shareable text file.
+    /// Entry: probe overlay center-screen "导出胶囊探针" button (probe
+    /// builds only; formal builds probeEnabled=false, code retained).
+    private func writeCapsuleProbeFile(geo: GeometryProxy) -> URL? {
+        let g = probeCapsule.glass
+        let f = probeCapsule.firstCapsule
+        let c = probeCapsule.card
+        func frame(_ r: CGRect) -> String {
+            "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
+        }
+        let lines = [
+            "都安 build20-probe 胶囊探针",
+            "time: \(ISO8601DateFormatter().string(from: Date()))",
+            "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
+            "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
+            "glass（玻璃底）: \(frame(g))",
+            "firstCapsule（首胶囊，条横滚时随滚动移位）: \(frame(f))",
+            "card（帖子卡列，y/h 为整列）: \(frame(c))",
+            "diff glass.left-card.left: \(fmt(g.minX - c.minX))",
+            "diff glass.right-card.right: \(fmt(g.maxX - c.maxX))",
+            "diff firstCapsule.left-glass.left: \(fmt(f.minX - g.minX))",
+            "diff glass.width-card.width: \(fmt(g.width - c.width))",
+            "note: 在首页信息流页（非关注页）静止时导出；左右差 0 即严格对齐。",
+        ]
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("duan-build20-capsule-probe.txt")
+        do {
+            try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
         }
     }
 

@@ -19,7 +19,8 @@ public struct FloatingTabStrip<Item: Identifiable & Hashable>: View where Item.I
         badgeProvider: ((Item) -> Int)? = nil,
         badgeRevision: Int = 0,
         onSelect: @escaping (Item) -> Void,
-        onReselect: ((Item) -> Void)? = nil
+        onReselect: ((Item) -> Void)? = nil,
+        onFirstItemFrame: ((CGRect) -> Void)? = nil
     ) {
         self.items = items
         self.selection = selection
@@ -28,6 +29,7 @@ public struct FloatingTabStrip<Item: Identifiable & Hashable>: View where Item.I
         self.badgeRevision = badgeRevision
         self.onSelect = onSelect
         self.onReselect = onReselect
+        self.onFirstItemFrame = onFirstItemFrame
     }
 
     public var body: some View {
@@ -1929,6 +1931,8 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
     public var budget: ToolbarStripBudget?
     public var onSelect: (Item) -> Void
     public var onReselect: ((Item) -> Void)?
+    /// Debug probe: global frame of the first capsule (home only).
+    public var onFirstItemFrame: ((CGRect) -> Void)?
 
     @Environment(\.toolbarContainerWidth) private var toolbarContainerWidth
     @State private var measuredContentWidth: CGFloat = 0
@@ -1993,6 +1997,7 @@ public struct ToolbarCategoryStrip<Item: Identifiable & Hashable>: View where It
             badgeRevision: badgeRevision,
             onSelect: onSelect,
             onReselect: onReselect,
+            onFirstItemFrame: onFirstItemFrame,
             onMeasureWidth: { newWidth in
                 if abs(newWidth - measuredContentWidth) > 0.5 {
                     measuredContentWidth = newWidth
@@ -2018,6 +2023,7 @@ private final class ToolbarCategoryStripRenderModel<Item: Identifiable & Hashabl
     @ObservationIgnored var badgeProvider: ((Item) -> Int)?
     @ObservationIgnored var onSelect: (Item) -> Void
     @ObservationIgnored var onReselect: ((Item) -> Void)?
+    @ObservationIgnored var onFirstItemFrame: ((CGRect) -> Void)?
     @ObservationIgnored var onMeasureWidth: (CGFloat) -> Void
 
     init(
@@ -2029,6 +2035,7 @@ private final class ToolbarCategoryStripRenderModel<Item: Identifiable & Hashabl
         badgeProvider: ((Item) -> Int)?,
         onSelect: @escaping (Item) -> Void,
         onReselect: ((Item) -> Void)?,
+        onFirstItemFrame: ((CGRect) -> Void)? = nil,
         onMeasureWidth: @escaping (CGFloat) -> Void
     ) {
         self.items = items
@@ -2039,6 +2046,7 @@ private final class ToolbarCategoryStripRenderModel<Item: Identifiable & Hashabl
         self.badgeProvider = badgeProvider
         self.onSelect = onSelect
         self.onReselect = onReselect
+        self.onFirstItemFrame = onFirstItemFrame
         self.onMeasureWidth = onMeasureWidth
     }
 }
@@ -2053,7 +2061,7 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
-                    ForEach(model.items) { item in
+                    ForEach(Array(model.items.enumerated()), id: \.element.id) { itemIndex, item in
                         let isSelected = (currentSelectionID == item.id)
                         let unreadCount = model.badgeProvider?(item) ?? 0
                         Button {
@@ -2097,6 +2105,11 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                         }
                         .buttonStyle(.plain)
                         .id(item.id)
+                        .onGeometryChange(for: CGRect.self) { geo in
+                            geo.frame(in: .global)
+                        } action: { _, frame in
+                            if itemIndex == 0 { model.onFirstItemFrame?(frame) }
+                        }
                     }
                 }
                 .animation(.snappy(duration: 0.24), value: currentSelectionID)
@@ -2132,6 +2145,7 @@ private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIVi
     let badgeRevision: Int
     let onSelect: (Item) -> Void
     let onReselect: ((Item) -> Void)?
+    var onFirstItemFrame: ((CGRect) -> Void)?
     let onMeasureWidth: (CGFloat) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -2145,6 +2159,7 @@ private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIVi
                 badgeProvider: badgeProvider,
                 onSelect: onSelect,
                 onReselect: onReselect,
+                onFirstItemFrame: onFirstItemFrame,
                 onMeasureWidth: onMeasureWidth
             )
         )
@@ -2180,6 +2195,7 @@ private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIVi
         model.badgeProvider = badgeProvider
         model.onSelect = onSelect
         model.onReselect = onReselect
+        model.onFirstItemFrame = onFirstItemFrame
         model.onMeasureWidth = onMeasureWidth
 
         if model.items != items {
@@ -2231,6 +2247,7 @@ private struct ToolbarCategoryStripMenuHost<Item: Identifiable & Hashable>: UIVi
         coordinator: Coordinator
     ) {
         coordinator.renderModel.onReselect = nil
+        coordinator.renderModel.onFirstItemFrame = nil
         coordinator.renderModel.badgeProvider = nil
         coordinator.renderModel.items = []
         uiView.menu = nil
