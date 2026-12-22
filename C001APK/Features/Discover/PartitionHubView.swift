@@ -255,6 +255,12 @@ public struct PartitionHubView: View {
             resetInteractionState()
         }
         .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+        // Center the wall in the USABLE area, not the full window: the
+        // full-width frame (scrollbar at edge) centered it in 466 on the
+        // outer screen, pushing the right edge under the rail. Content
+        // margin trailing = full rail inset restores usable centering
+        // in all forms; scrollbar stays at the screen edge.
+        .contentMargins(.trailing, railInset > 0 ? trailingSafeInset : 0, for: .scrollContent)
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeEffectStyle(.soft, for: .top)
