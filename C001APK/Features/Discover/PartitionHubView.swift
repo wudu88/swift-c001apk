@@ -89,12 +89,6 @@ public struct PartitionHubView: View {
         let cap: CGFloat = layoutForm == .wide ? 380 : 500
         return usableWidth > 0 ? min(cap, max(260, usableWidth - 32)) : cap
     }
-    /// Left margin 20 (home口径); when the cap leaves slack (inner/wide),
-    /// center the wall in the usable area instead of hugging the left.
-    private var partitionLeadingPad: CGFloat {
-        let slack = usableWidth > 0 ? max(0, usableWidth - 32 - partitionGridWidth) : 0
-        return 20 + slack / 2
-    }
 
     @State private var placedWidgets: [PlacedPartitionWidget] = Self.loadSavedWidgets()
     @State private var isEditing = false
@@ -218,6 +212,7 @@ public struct PartitionHubView: View {
         let map = catalogByID
         let visiblePlaced = placedWidgets.filter { map[$0.id] != nil }
 
+        GeometryReader { geo in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if visiblePlaced.isEmpty {
@@ -236,14 +231,19 @@ public struct PartitionHubView: View {
                     }
                     .padding(.top, 80)
                 } else {
-                    widgetGrid(placed: visiblePlaced, catalogByID: map)
-                        .frame(width: partitionGridWidth, alignment: .leading)
-                        .padding(.leading, partitionLeadingPad)
-                        .padding(.trailing, railInset + 12)
-                        .padding(.top, 16)
-                        .padding(.bottom, 28)
+                    // One-page wall: grid sized from BOTH usable width and
+                    // available height (see widgetGrid), centered in the
+                    // usable area. No leading/trailing pad arithmetic: the
+                    // old pad stack (leading slack + trailing rail) made the
+                    // content wider than the viewport on inner portrait and
+                    // the wall sat left-skewed (probe grid 669 eff 500).
+                    widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: geo.size)
+                        .frame(width: geo.size.width, alignment: .center)
+                        .padding(.top, 12)
+                        .padding(.bottom, 20)
                 }
             }
+        }
         }
         .onChange(of: layoutForm) { _, _ in
             // Keep the last measured width: zeroing it races geometry delivery
@@ -255,6 +255,7 @@ public struct PartitionHubView: View {
         }
         .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
+        .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .c001PageBackground()
         .navigationTitle("分区")
@@ -325,19 +326,25 @@ public struct PartitionHubView: View {
     @ViewBuilder
     private func widgetGrid(
         placed: [PlacedPartitionWidget],
-        catalogByID: [String: PartitionWidgetDefinition]
+        catalogByID: [String: PartitionWidgetDefinition],
+        availSize: CGSize
     ) -> some View {
-        // Wide (inner landscape, height ~669): 500pt cap made 2x2 cards ~241pt
-        // and the wall overflowed one screen. Shrink cap/spacing so the main
-        // widgets fit (or nearly fit) a single screen; portrait forms unchanged.
-        let spacing: CGFloat = layoutForm == .wide ? 12 : 18
-        // Single truth: derive from root usable width (outer 382 -> grid
-        // 358, aligned with feed cards). Cached gridWidth measurement went
-        // stale at 421 (> usable) after fold/background and oversized cards.
-        let effectiveWidth = partitionGridWidth
+        // One-page fit (build18): unit size is the min of the width-derived
+        // unit (grid cap / usable width) and the height-derived unit
+        // (available height minus top/bottom padding, over packed rows).
+        // Spacing scales with available height. Nothing is cut: if the user
+        // adds many widgets the unit floors at 40 and the page scrolls again
+        // rather than crushing cards below a usable size.
+        let rows = max(1, Self.computeGridLayout(items: placed, unitSize: 1, spacing: 0).rowCount)
+        let spacing = min(18, max(10, availSize.height * 0.025))
+        let widthUnit = (partitionGridWidth - spacing * 3) / 4
+        let heightBudget = max(120, availSize.height - 34)
+        let heightUnit = (heightBudget - spacing * CGFloat(rows - 1)) / CGFloat(rows)
+        let unitSize = max(40, min(widthUnit, heightUnit))
+        let effectiveWidth = unitSize * 4 + spacing * 3
         let layout = Self.computeGridLayout(
             items: placed,
-            totalWidth: effectiveWidth,
+            unitSize: unitSize,
             spacing: spacing
         )
 
@@ -443,16 +450,21 @@ public struct PartitionHubView: View {
                         persistWidgets(placedWidgets)
                     }
                 )
-                .frame(maxWidth: .infinity, minHeight: layout.totalHeight, maxHeight: layout.totalHeight)
+                .frame(width: effectiveWidth, height: layout.totalHeight)
                 .zIndex(50)
             }
         }
         .preference(
-            key: C001PartitionWidthPreferenceKey.self,
-            value: C001BannerProbeWidths(available: usableWidth, effective: effectiveWidth)
+            key: C001PartitionProbePreferenceKey.self,
+            value: C001PartitionProbe(
+                gridWidth: usableWidth,
+                effectiveWidth: effectiveWidth,
+                wallHeight: layout.totalHeight + 32,
+                availableHeight: availSize.height
+            )
         )
         .coordinateSpace(name: Self.gridSpaceName)
-        .frame(maxWidth: .infinity, minHeight: layout.totalHeight, maxHeight: layout.totalHeight, alignment: .topLeading)
+        .frame(width: effectiveWidth, height: layout.totalHeight, alignment: .topLeading)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: layout.totalHeight)
         .onGeometryChange(for: CGFloat.self) { geo in
             geo.size.width
@@ -607,35 +619,39 @@ public struct PartitionHubView: View {
         unitSize: CGFloat,
         frameSize: CGSize
     ) -> some View {
-        let iconInset = max(10, (unitSize - 34.0) / 2.0)
+        // Scale icon/type with the fitted unit so shrunken one-page cards
+        // keep their proportions instead of crowding fixed-size content.
+        let scale = min(1, max(0.72, unitSize / 86))
+        let iconBox = 34 * scale
+        let iconInset = max(8, (unitSize - iconBox) / 2.0)
 
         ZStack(alignment: .topLeading) {
             Image(systemName: definition.systemImage)
-                .font(.system(size: 26, weight: .semibold))
+                .font(.system(size: 26 * scale, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 34, height: 34)
+                .frame(width: iconBox, height: iconBox)
                 .offset(x: iconInset, y: iconInset)
                 .accessibilityLabel(definition.title)
 
             if size == .s2x1 {
                 Text(definition.title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 16 * scale, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .frame(height: unitSize, alignment: .center)
-                    .padding(.leading, iconInset + 34 + iconInset)
+                    .padding(.leading, iconInset + iconBox + iconInset)
                     .padding(.trailing, 16)
                     .transition(.opacity)
             } else if size == .s2x2 || size == .s4x2 {
                 VStack(alignment: .leading, spacing: 4) {
                     Spacer(minLength: 0)
                     Text(definition.title)
-                        .font(.system(size: 16.5, weight: .semibold))
+                        .font(.system(size: 16.5 * scale, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if !definition.subtitle.isEmpty {
                         Text(definition.subtitle)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13 * scale))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
@@ -683,14 +699,14 @@ public struct PartitionHubView: View {
         let frames: [String: CGRect]
         let totalHeight: CGFloat
         let unitSize: CGFloat
+        let rowCount: Int
     }
 
     private static func computeGridLayout(
         items: [PlacedPartitionWidget],
-        totalWidth: CGFloat,
+        unitSize: CGFloat,
         spacing: CGFloat
     ) -> GridLayoutResult {
-        let unitSize = max(54, (totalWidth - spacing * 3.0) / 4.0)
 
         var occupied: [[Bool]] = []
         func isFree(col: Int, row: Int, colSpan: Int, rowSpan: Int) -> Bool {
@@ -742,7 +758,7 @@ public struct PartitionHubView: View {
             maxBottom = max(maxBottom, rect.maxY)
         }
 
-        return GridLayoutResult(frames: frames, totalHeight: maxBottom, unitSize: unitSize)
+        return GridLayoutResult(frames: frames, totalHeight: maxBottom, unitSize: unitSize, rowCount: occupied.count)
     }
 
     private static func nearestSwapTarget(

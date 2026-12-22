@@ -262,11 +262,26 @@ public struct C001BannerWidthPreferenceKey: PreferenceKey {
     }
 }
 
-public struct C001PartitionWidthPreferenceKey: PreferenceKey {
-    public static let defaultValue = C001BannerProbeWidths()
-    public static func reduce(value: inout C001BannerProbeWidths, nextValue: () -> C001BannerProbeWidths) {
+/// Partition wall probe: usable width, fitted wall width, wall height
+/// (incl. top/bottom padding) vs available height. One page iff wall <= avail.
+public struct C001PartitionProbe: Equatable, Sendable {
+    public var gridWidth: CGFloat = 0
+    public var effectiveWidth: CGFloat = 0
+    public var wallHeight: CGFloat = 0
+    public var availableHeight: CGFloat = 0
+    public init(gridWidth: CGFloat = 0, effectiveWidth: CGFloat = 0, wallHeight: CGFloat = 0, availableHeight: CGFloat = 0) {
+        self.gridWidth = gridWidth
+        self.effectiveWidth = effectiveWidth
+        self.wallHeight = wallHeight
+        self.availableHeight = availableHeight
+    }
+}
+
+public struct C001PartitionProbePreferenceKey: PreferenceKey {
+    public static let defaultValue = C001PartitionProbe()
+    public static func reduce(value: inout C001PartitionProbe, nextValue: () -> C001PartitionProbe) {
         let next = nextValue()
-        if next.available > 0 { value = next }
+        if next.gridWidth > 0 { value = next }
     }
 }
 

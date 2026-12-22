@@ -11,11 +11,11 @@ public struct RootTabView: View {
     @State private var trailingSafeInset: CGFloat = 0
     @State private var usableWidth: CGFloat = 0
     @State private var probeBannerWidths = C001BannerProbeWidths()
-    @State private var probePartitionWidths = C001BannerProbeWidths()
+    @State private var probePartition = C001PartitionProbe()
     @State private var probeFeedSize: CGSize = .zero
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
-    /// Debug probe (build17-probe). Set false for formal builds; code retained.
+    /// Debug probe (build18-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -117,8 +117,8 @@ public struct RootTabView: View {
         .onPreferenceChange(C001BannerWidthPreferenceKey.self) { widths in
             probeBannerWidths = widths
         }
-        .onPreferenceChange(C001PartitionWidthPreferenceKey.self) { widths in
-            probePartitionWidths = widths
+        .onPreferenceChange(C001PartitionProbePreferenceKey.self) { probe in
+            probePartition = probe
         }
         .onPreferenceChange(C001DeckWidthPreferenceKey.self) { widths in
             probeDeckWidths = widths
@@ -130,11 +130,11 @@ public struct RootTabView: View {
             if Self.probeEnabled {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
-                        Text("build17-probe")
+                        Text("build18-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
-                        Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
+                        Text("card \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth) - 32)) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
                         Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
