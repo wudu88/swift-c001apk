@@ -223,35 +223,8 @@ struct BannerCarouselView: View {
                             .allowsHitTesting(false)
                         }
                         .clipped()
-                        .overlay(alignment: .bottomLeading) {
-                            if !banner.title.isEmpty || !banner.subtitle.isEmpty {
-                                ZStack(alignment: .bottomLeading) {
-                                    LinearGradient(
-                                        colors: [.clear, .black.opacity(0.72)],
-                                        startPoint: .center,
-                                        endPoint: .bottom
-                                    )
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        if !banner.title.isEmpty {
-                                            Text(banner.title)
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(.white)
-                                                .lineLimit(2)
-                                        }
-                                        if !banner.subtitle.isEmpty {
-                                            Text(banner.subtitle)
-                                                .font(.caption)
-                                                .foregroundStyle(.white.opacity(0.85))
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 12)
-                                    .padding(.trailing, count > 1 ? 66 : 12)
-                                }
-                                .allowsHitTesting(false)
-                            }
-                        }
+                        // No bottom-left title text on the home banner
+                        // (build35定版).
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .overlay {
