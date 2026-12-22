@@ -164,7 +164,11 @@ public struct RootTabView: View {
                 .frame(width: 0, height: 0)
         }
         .overlay(alignment: .bottomTrailing) {
-            if showBackToTop {
+            // Vertical-list pages only: partition wall and discover deck
+            // roots excluded (pushed detail/list pages from them included).
+            if showBackToTop,
+               !(appState.selectedTab == .partition && appState.partitionNavigationPath.isEmpty),
+               !(appState.selectedTab == .swipe && appState.swipeNavigationPath.isEmpty) {
                 Button {
                     BackToTopScrollWatcher.scrollVisibleToTop()
                 } label: {
