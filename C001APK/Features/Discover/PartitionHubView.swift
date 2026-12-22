@@ -215,7 +215,7 @@ public struct PartitionHubView: View {
         GeometryReader { geo in
         ScrollView {
             VStack(alignment: .center, spacing: 16) {
-                Color.clear.frame(maxWidth: .infinity, height: 0)
+                Color.clear.frame(height: 0).frame(maxWidth: .infinity)
                 if visiblePlaced.isEmpty {
                     ContentUnavailableView {
                         Label("暂无小组件", systemImage: "square.grid.2x2")
