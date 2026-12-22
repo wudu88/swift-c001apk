@@ -1,5 +1,6 @@
 import CoolapkKit
 import SwiftUI
+import UIKit
 
 public struct RootTabView: View {
     @Environment(AppState.self) private var appState
@@ -16,6 +17,7 @@ public struct RootTabView: View {
     @State private var probeFeedSize: CGSize = .zero
     @State private var probeDeckWidths = C001BannerProbeWidths()
     @State private var probePager = C001PagerProbe()
+    @State private var showBackToTop = false
     /// Debug probe (build18-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
@@ -155,6 +157,31 @@ public struct RootTabView: View {
                 .allowsHitTesting(false)
             }
         }
+        .background {
+            // Universal back-to-top: watches the visible vertical scroll
+            // view (any page) and shows the floating button past 600pt.
+            BackToTopScrollWatcher(isVisible: $showBackToTop)
+                .frame(width: 0, height: 0)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if showBackToTop {
+                Button {
+                    BackToTopScrollWatcher.scrollVisibleToTop()
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 48, height: 48)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("返回顶部")
+                .padding(.trailing, 16 + C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset))
+                .padding(.bottom, 96)
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.24), value: showBackToTop)
         .overlay(alignment: .bottom) {
             if let toast = appState.toastMessage {
                 Text(toast)
@@ -906,4 +933,91 @@ private struct RootTabBarVisibilityReconciler: UIViewControllerRepresentable {
 private struct RootGeometry: Equatable {
     let usableWidth: CGFloat
     let trailingInset: CGFloat
+}
+
+/// Watches the currently visible tall vertical scroll view (feed, detail,
+/// lists on any page) and reports when it is scrolled past the threshold.
+/// UIKit-level so every main scroll page gets the button uniformly without
+/// per-page anchor plumbing; horizontal pagers and the category wheel are
+/// excluded by the height/content-size criteria.
+private struct BackToTopScrollWatcher: UIViewRepresentable {
+    @Binding var isVisible: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(isVisible: $isVisible) }
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        context.coordinator.start()
+        return view
+    }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+
+    @MainActor
+    static func scrollVisibleToTop() {
+        guard let scrollView = Coordinator.visibleScrollView() else { return }
+        let top = -scrollView.adjustedContentInset.top
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: top), animated: true)
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        private var isVisible: Binding<Bool>
+        private var timer: Timer?
+
+        init(isVisible: Binding<Bool>) { self.isVisible = isVisible }
+
+        func start() {
+            timer?.invalidate()
+            timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.tick() }
+            }
+        }
+
+        func stop() {
+            timer?.invalidate()
+            timer = nil
+        }
+
+        private func tick() {
+            guard let scrollView = Self.visibleScrollView() else {
+                if isVisible.wrappedValue { isVisible.wrappedValue = false }
+                return
+            }
+            let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+            let shouldShow = scrolled > 600
+            if shouldShow != isVisible.wrappedValue {
+                isVisible.wrappedValue = shouldShow
+            }
+        }
+
+        static func visibleScrollView() -> UIScrollView? {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard let window = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow else {
+                return nil
+            }
+            var best: UIScrollView?
+            var bestScrolled: CGFloat = 0
+            func walk(_ view: UIView) {
+                if let scrollView = view as? UIScrollView,
+                   !scrollView.isHidden,
+                   scrollView.alpha > 0.1,
+                   scrollView.bounds.height > 300,
+                   scrollView.contentSize.height > scrollView.bounds.height + 100 {
+                    let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+                    if scrolled > bestScrolled {
+                        bestScrolled = scrolled
+                        best = scrollView
+                    }
+                }
+                for subview in view.subviews where !subview.isHidden {
+                    walk(subview)
+                }
+            }
+            walk(window)
+            return best
+        }
+    }
 }
