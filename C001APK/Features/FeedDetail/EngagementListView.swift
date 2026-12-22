@@ -18,6 +18,8 @@ public struct EngagementListView: View {
 
     public let mode: Mode
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.dismiss) private var dismiss
     @State private var navPath: [AppRoute] = []
     @State private var modalPushID = UUID()
@@ -65,6 +67,8 @@ public struct EngagementListView: View {
                     .refreshable {
                         await loadInitial()
                     }
+                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .modifier(C001RailScrollExpansion(railInset: railInset))
                 }
             }
             .c001PageBackground()

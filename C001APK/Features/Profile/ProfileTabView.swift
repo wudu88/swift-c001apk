@@ -227,8 +227,10 @@ public struct ProfileTabView: View {
         // the scroll indicator sits at the edge; rows keep the build13 inset
         // grouped margin (20) plus the rail width. No rail -> untouched.
         .modifier(C001RailListExpansion(railInset: railInset, columnExtra: columnExtra))
+        .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
         .navigationTitle("我的")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

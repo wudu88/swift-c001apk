@@ -12,6 +12,7 @@ public struct UserDetailView: View {
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
     @State private var profile: UserProfile?
@@ -150,8 +151,9 @@ public struct UserDetailView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrolledTab)
+                    .id(layoutForm) // form switch rebuilds pager (home口径)
                     .clipped()
-                    .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+                    .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top]) // content under transparent title zone; soft scroll edge = gradient frosted
                     .onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in
                         HorizontalPagerGeometry(
                             containerWidth: geo.containerSize.width,
@@ -191,6 +193,7 @@ public struct UserDetailView: View {
             .c001PageBackground()
             .navigationTitle(displayTitle)
             .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let targetUID = (profile?.id.isEmpty == false ? profile!.id : resolvedNumericUID)
@@ -389,6 +392,7 @@ public struct UserDetailView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in
@@ -523,10 +527,7 @@ public struct UserDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .c001CardStyle(cornerRadius: 22)
-        // Align with post cards below, left margin = right margin
-        // (outer 7/7, inner 12/12).
-        .padding(.leading, usableWidth > 0 && usableWidth < 500 ? 7 : 16)
-        .padding(.trailing, usableWidth > 0 && usableWidth < 500 ? 7 : 16)
+        // Column width/margins applied by PinnedEntityHeaderOverlay.
         .animation(.easeInOut(duration: 0.2), value: profile?.id)
     }
 

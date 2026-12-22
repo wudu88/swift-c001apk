@@ -261,6 +261,7 @@ public struct PartitionHubView: View {
         // margin trailing = full rail inset restores usable centering
         // in all forms; scrollbar stays at the screen edge.
         .contentMargins(.trailing, railInset > 0 ? trailingSafeInset : 0, for: .scrollContent)
+        .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeEffectStyle(.soft, for: .top)

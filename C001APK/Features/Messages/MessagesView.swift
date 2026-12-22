@@ -283,6 +283,7 @@ public struct MessagesView: View {
                 }
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
+                .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
                 .refreshable {
                     await viewModel.loadInitial(segment: .chat, appState: appState, force: true)
                 }
@@ -444,6 +445,7 @@ public struct MessagesView: View {
                 }
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, contentTrailingPad, for: .scrollContent)
+                .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
                 .refreshable {
                     await viewModel.loadInitial(segment: seg, appState: appState, force: true)
                 }

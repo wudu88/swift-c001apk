@@ -46,6 +46,7 @@ public struct TopicDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
     @State private var activeTabID = "lastupdate_desc"
@@ -164,8 +165,9 @@ public struct TopicDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
+                            .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
-                            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -242,6 +244,7 @@ public struct TopicDetailView: View {
             .c001PageBackground()
             .navigationTitle(topic?.title.isEmpty == false ? TopicItem.cleanTitle(topic!.title) : TopicItem.cleanTitle(tag))
             .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let cleanTag = TopicItem.cleanTitle(topic?.title.isEmpty == false ? topic!.title : tag)
@@ -380,7 +383,6 @@ public struct TopicDetailView: View {
         }
         .padding(16)
         .c001CardStyle(cornerRadius: 22)
-        .padding(.horizontal, 12)
     }
 
     private func topicHeaderCard(_ topic: TopicItem) -> some View {
@@ -466,7 +468,6 @@ public struct TopicDetailView: View {
         }
         .padding(16)
         .c001CardStyle(cornerRadius: 22)
-        .padding(.horizontal, 12)
     }
 
     private func topicFeedScrollPage(for tabItem: HomeSection) -> some View {
@@ -531,6 +532,7 @@ public struct TopicDetailView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in
@@ -751,6 +753,7 @@ public struct ProductDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
     @State private var apiTabs: [HomeSection] = []
@@ -896,8 +899,9 @@ public struct ProductDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
+                            .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
-                            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+                            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
                             .onAppear {
                                 var tx = Transaction(animation: nil)
                                 tx.disablesAnimations = true
@@ -948,7 +952,6 @@ public struct ProductDetailView: View {
                                 }
                                 .padding(16)
                                 .c001CardStyle(cornerRadius: 22)
-                                .padding(.horizontal, 12)
                                 .padding(.top, 8)
                             }
                         } tabStrip: {
@@ -995,6 +998,7 @@ public struct ProductDetailView: View {
             .c001PageBackground()
             .navigationTitle(product?.title.isEmpty == false ? product!.title : (initialTitle ?? ""))
             .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let scopedTitle = product?.title.isEmpty == false ? product!.title : (initialTitle ?? "数码设备")
@@ -1164,6 +1168,7 @@ public struct ProductDetailView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
         } action: { _, metrics in
@@ -1287,7 +1292,6 @@ public struct ProductDetailView: View {
         }
         .padding(16)
         .c001CardStyle(cornerRadius: 22)
-        .padding(.horizontal, 12)
     }
 
     @ViewBuilder
@@ -2441,6 +2445,7 @@ public struct CollectionDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
     @State private var serverTabs: [CollectionDynamicTab] = []
@@ -2698,6 +2703,7 @@ public struct CollectionDetailView: View {
                             }
                             .scrollEdgeEffectStyle(.soft, for: .top)
                             .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+                            .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
                             .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
                                 VerticalScrollMetrics(geometry: geo)
                             } action: { _, metrics in
@@ -2720,8 +2726,9 @@ public struct CollectionDetailView: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledTabID)
+                .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                 .clipped() // adjacent pager page must not leak outside the centered column
-                .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+                .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing] : [.top])
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -2773,7 +2780,6 @@ public struct CollectionDetailView: View {
                         }
                         .padding(14)
                         .c001CardStyle(cornerRadius: 22)
-                        .padding(.horizontal, 12)
                         .padding(.top, 8)
                     } else if hasLocalFolder {
                         HStack(spacing: 12) {
@@ -2800,7 +2806,6 @@ public struct CollectionDetailView: View {
                         }
                         .padding(14)
                         .c001CardStyle(cornerRadius: 22)
-                        .padding(.horizontal, 12)
                         .padding(.top, 8)
                     } else if !isLocalOnlyRoute {
                         collectionPlaceholderHeaderCard(
@@ -2845,6 +2850,7 @@ public struct CollectionDetailView: View {
             .c001PageBackground()
             .navigationTitle(effectiveTitle)
             .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .onAppear {
                 if !isLocalOnlyRoute, collection == nil, let cached = appState.cachedCollectionDetail(id: collectionID) {
                     collection = cached
@@ -2999,7 +3005,6 @@ public struct CollectionDetailView: View {
         }
         .padding(14)
         .c001CardStyle(cornerRadius: 22)
-        .padding(.horizontal, 12)
     }
 
     private func touchCollectionTab(_ id: String) {
@@ -3858,6 +3863,7 @@ public struct PageFeedView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .contentMargins(.trailing, railInset, for: .scrollContent)
+                .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
             }
         }
         .task(id: "\(tabID)-\(isCurrentTab)-\(didResolveInitialLayout)") {
@@ -3918,6 +3924,7 @@ public struct PageFeedView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .contentMargins(.trailing, railInset, for: .scrollContent)
+        .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
     }
 
     private func applySortExtraction(_ rawRows: [HomeFeedRow], for tabID: String) -> [HomeFeedRow] {

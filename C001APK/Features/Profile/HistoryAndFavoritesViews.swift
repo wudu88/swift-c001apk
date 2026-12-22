@@ -4,6 +4,8 @@ import UIKit
 
 public struct HistoryListView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var cloudRows: [HomeFeedRow] = []
     @State private var isLoadingCloud = false
     @State private var cloudPage = 1
@@ -191,6 +193,7 @@ public struct HistoryListView: View {
                     await syncCloudHistory(force: true)
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+                .modifier(C001RailScrollExpansion(railInset: railInset))
             }
         }
         .c001PageBackground()
@@ -349,6 +352,8 @@ private struct UnifiedFavoriteFeedItem: Identifiable {
 
 public struct FavoritesListView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var selectedFolderKey: String? = nil
@@ -580,6 +585,7 @@ public struct FavoritesListView: View {
             await syncCloudFavorites(force: true)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+                .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
         .navigationTitle("收藏")
         .navigationBarTitleDisplayMode(.inline)
@@ -1219,6 +1225,8 @@ public struct FavoritesListView: View {
 
 public struct LocalFollowListView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var cloudUsers: [UserBrief] = []
     @State private var isLoadingCloud = false
     @State private var cloudPage = 1
@@ -1360,6 +1368,7 @@ public struct LocalFollowListView: View {
                     await syncCloudFollows(force: true)
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+                .modifier(C001RailScrollExpansion(railInset: railInset))
             }
         }
         .c001PageBackground()
@@ -1596,6 +1605,8 @@ private struct LoggedInPagedActivityPage: View {
     let loader: @Sendable (String, Int) async throws -> [HomeFeedRow]
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var rows: [HomeFeedRow] = []
     @State private var isLoading = false
     @State private var isLoadingMore = false
@@ -1656,6 +1667,7 @@ private struct LoggedInPagedActivityPage: View {
                     await reload(force: true)
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+                .modifier(C001RailScrollExpansion(railInset: railInset))
             }
         }
         .task(id: appState.sessionVersion) {

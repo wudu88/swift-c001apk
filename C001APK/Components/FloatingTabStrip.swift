@@ -1480,10 +1480,13 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
         self.onReselect = onReselect
     }
 
-    /// Glass base: full usable width avoiding the right rail
-    /// (user定版 build22), same as the home floating capsule.
+    /// Glass base hugs the capsule total length, capped at usable
+    /// width avoiding the rail; left edge on the content column
+    /// (user定版 build23, same as home).
+    @State private var measuredContentWidth: CGFloat = 0
     private var glassWidth: CGFloat {
-        C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+        let cap = max(120, usableWidth - C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+        return measuredContentWidth > 0 ? min(measuredContentWidth, cap) : cap
     }
 
     @Namespace private var pillNamespace
@@ -1529,11 +1532,18 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                         }
                     }
                     .animation(.snappy(duration: 0.24), value: selection?.id)
+                    .onGeometryChange(for: CGFloat.self) { geo in
+                        geo.size.width
+                    } action: { _, w in
+                        if w > 1, abs(w - measuredContentWidth) > 0.5 {
+                            measuredContentWidth = w
+                        }
+                    }
                 }
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: .capsule)
-                .padding(.leading, C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+                .padding(.leading, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 .padding(.vertical, 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onChange(of: selection?.id) { _, newID in
@@ -2518,6 +2528,29 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     /// height delta, which must not flip it straight back.
     public private(set) var isTitleCollapsed: Bool = false
 
+    /// Latched overlay bottom (global Y) for the current form. The feed
+    /// pager extends to the screen top so content scrolls under the
+    /// transparent title zone (build23, home口径); the opening spacer
+    /// must then reach from the screen top to below the header card.
+    /// Latch only grows within a form: title collapse moves the overlay
+    /// up, and shrinking the spacer mid-scroll would jump the feed.
+    public private(set) var overlayBottomLatch: CGFloat = 0
+    @ObservationIgnored
+    private var overlayLatchByUsableWidth: [Int: CGFloat] = [:]
+
+    public func recordOverlayBottom(_ bottom: CGFloat, usableWidth: CGFloat) {
+        guard bottom > 1, usableWidth > 1 else { return }
+        // Per-form bucket: a latch measured in one form must never size
+        // the spacer in another (form-switch misalignment), and a
+        // transient mid-transition width lands in its own bucket.
+        let bucket = Int(usableWidth.rounded())
+        let latched = max(overlayLatchByUsableWidth[bucket] ?? 0, bottom)
+        overlayLatchByUsableWidth[bucket] = latched
+        if abs(latched - overlayBottomLatch) > 0.5 {
+            overlayBottomLatch = latched
+        }
+    }
+
     /// Discrete edge-minimized state for the bottom-right category wheel on vertical scroll.
     public private(set) var isWheelEdgeMinimized: Bool = false
 
@@ -2571,7 +2604,8 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     public func topSpacerHeight(hasHeader: Bool = true, hasStrip: Bool = true) -> CGFloat {
         let clearance = hasHeader ? 0 : Self.defaultPinnedTopClearance
         let stripSpace = hasStrip ? max(stripHeight, 52) : 10
-        return (hasHeader ? headerHeight : 0) + clearance + stripSpace
+        let inSafeArea = (hasHeader ? headerHeight : 0) + clearance + stripSpace
+        return max(inSafeArea, overlayBottomLatch)
     }
 
     public func updateHeaderHeight(_ height: CGFloat, hasHeader: Bool) {
@@ -2804,6 +2838,8 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
     @ViewBuilder public let header: Header
     @ViewBuilder public let tabStrip: TabStrip
     @Environment(AppState.self) private var appState
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
 
     public init(
         coordinator: EntityHeaderScrollCoordinator<TabKey>,
@@ -2839,6 +2875,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
 
             if hasHeader {
                 header
+                    .c001HeaderCardColumn(usableWidth: usableWidth, trailingInset: trailingSafeInset)
                     .background {
                         GeometryReader { geo in
                             Color.clear
@@ -2867,6 +2904,11 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                         coordinator.updateHeaderHeight(0, hasHeader: false)
                     }
             }
+        }
+        .onGeometryChange(for: CGRect.self) { geo in
+            geo.frame(in: .global)
+        } action: { _, frame in
+            coordinator.recordOverlayBottom(frame.maxY, usableWidth: usableWidth)
         }
         .onAppear {
             coordinator.syncAutoExpandWheel(appState.settings.autoExpandCategoryWheelOnScroll)

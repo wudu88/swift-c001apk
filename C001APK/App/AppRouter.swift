@@ -146,8 +146,19 @@ public extension View {
         modifier(C001PageBackgroundModifier())
     }
 
+    /// Top info/user card on secondary pages: same column as the post
+    /// cards below (637 centered landscape, 368 outer, 637 inner
+    /// portrait). The overlay strip stays full usable width; only the
+    /// header card is columned (build23: header spanned full width).
+    func c001HeaderCardColumn(usableWidth: CGFloat, trailingInset: CGFloat) -> some View {
+        padding(.horizontal, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingInset))
+    }
+
     func c001NativeTopBar() -> some View {
+        // Gradient frosted glass at the top (system soft scroll edge),
+        // content showing through; no nav-bar background band (build23).
         self.scrollEdgeEffectStyle(.soft, for: .top)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 
     /// Single-column readable width: the Duo inner-portrait usable width.
@@ -190,6 +201,15 @@ public enum C001LayoutForm: String, Sendable {
     /// Top title/capsule strip: full usable width avoiding the right
     /// rail (user定版 build22), NOT the 637 card column. Margin 7 on the
     /// outer screen, 16 elsewhere; card column unchanged.
+    /// Content-column left margin (card left edge): landscape 115,
+    /// inner portrait 16, outer rail form 7. Capsule glass hugs its
+    /// content and aligns its left edge here (user定版 build23,
+    /// overriding the build22 full-width strip).
+    public static func contentColumnMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
+        return extra > 0 ? 16 + extra : (railAvoidance(trailingInset: trailingInset) > 0 ? 7 : 16)
+    }
+
     public static func stripLeadingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         let extra = max(0, (usableWidth - readableColumnWidth) / 2)
         return (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0) ? 7 : 16

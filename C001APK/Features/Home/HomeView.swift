@@ -17,10 +17,13 @@ public struct HomeView: View {
     /// scroll indicator sits at the screen's right edge; content pads back
     /// by the rail width. Ordinary iPhone / inner portrait (inset 0) untouched.
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    /// Capsule glass: full usable width avoiding the right rail
-    /// (user定版 build22), not the 637 card column.
+    /// Capsule glass max width cap (usable avoiding rail); the glass
+    /// itself hugs the capsule total length, left-aligned to the
+    /// content column (user定版 build23).
     private var capsuleGlassWidth: CGFloat {
-        C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+        max(120, usableWidth
+            - C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            - C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
@@ -108,9 +111,9 @@ public struct HomeView: View {
                     proxy: proxy,
                     maxWidth: capsuleGlassWidth
                 )
-                // Glass base full usable width avoiding the rail;
-                // first capsule flush with the glass left edge.
-                .frame(width: capsuleGlassWidth, height: 38, alignment: .leading)
+                // Glass base = capsule total length (hug), not full
+                // width; first capsule flush with the glass left edge.
+                .frame(height: 38, alignment: .leading)
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
@@ -122,7 +125,7 @@ public struct HomeView: View {
                         capsuleBottom = frame.maxY
                     }
                 }
-                .padding(.leading, C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+                .padding(.leading, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 .padding(.top, 6)
             }
             .c001PageBackground()
@@ -451,7 +454,7 @@ public struct HomeView: View {
             .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top) // pager itself: vertical feeds carry the soft edge
             .clipped()
             .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size)
             .preference(
@@ -899,7 +902,7 @@ public struct HomeView: View {
             .refreshable {
                 await viewModel.loadInitial(tab: tab, appState: appState, force: true)
             }
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
         }
     }
     @ViewBuilder
@@ -985,7 +988,7 @@ public struct HomeView: View {
         .refreshable {
             await viewModel.loadInitialServerTab(tab, appState: appState, force: true)
         }
-        .scrollEdgeEffectHidden(true, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
     }
 
     private struct HomePagerGeometry: Equatable {
