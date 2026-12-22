@@ -225,7 +225,11 @@ public struct HomeView: View {
             // was the pager scroll-edge darkening, now hidden above.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                // Duo rail form: avatar joins search/bell in the right
+                // rail under the signal (system trailing bar items).
+                // Leading placement stayed top-left and only landed in
+                // the rail after a background-return toolbar relayout.
+                ToolbarItem(placement: railInset > 0 ? .topBarTrailing : .topBarLeading) {
                     homeAvatarMenuButton
                 }
 
