@@ -2060,8 +2060,16 @@ private struct ToolbarCategoryStripContent<Item: Identifiable & Hashable>: View 
                             }
                             .padding(.horizontal, 12)
                             .frame(height: 36)
-                            // Pure floating text: no selected pill/background
-                            // block; selection reads from color + weight only.
+                            // Selected item gets its own capsule inside the
+                            // overall liquid-glass base (segmented-style),
+                            // distinct from the base; no extra layers.
+                            .background {
+                                if isSelected {
+                                    Capsule()
+                                        .fill(Color(uiColor: .tertiarySystemFill))
+                                        .matchedGeometryEffect(id: "selectedCapsule", in: pillNamespace)
+                                }
+                            }
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
