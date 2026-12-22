@@ -230,6 +230,14 @@ public struct C001BannerWidthPreferenceKey: PreferenceKey {
     }
 }
 
+public struct C001PartitionWidthPreferenceKey: PreferenceKey {
+    public static let defaultValue = C001BannerProbeWidths()
+    public static func reduce(value: inout C001BannerProbeWidths, nextValue: () -> C001BannerProbeWidths) {
+        let next = nextValue()
+        if next.available > 0 { value = next }
+    }
+}
+
 /// Feed pager width reported up for the debug probe.
 public struct C001FeedWidthPreferenceKey: PreferenceKey {
     public static let defaultValue: CGSize = .zero

@@ -315,8 +315,12 @@ public struct PartitionHubView: View {
         placed: [PlacedPartitionWidget],
         catalogByID: [String: PartitionWidgetDefinition]
     ) -> some View {
-        let spacing: CGFloat = 18
-        let effectiveWidth = min(500, max(260, gridWidth))
+        // Wide (inner landscape, height ~669): 500pt cap made 2x2 cards ~241pt
+        // and the wall overflowed one screen. Shrink cap/spacing so the main
+        // widgets fit (or nearly fit) a single screen; portrait forms unchanged.
+        let spacing: CGFloat = layoutForm == .wide ? 12 : 18
+        let widthCap: CGFloat = layoutForm == .wide ? 380 : 500
+        let effectiveWidth = min(widthCap, max(260, gridWidth))
         let layout = Self.computeGridLayout(
             items: placed,
             totalWidth: effectiveWidth,
@@ -429,6 +433,10 @@ public struct PartitionHubView: View {
                 .zIndex(50)
             }
         }
+        .preference(
+            key: C001PartitionWidthPreferenceKey.self,
+            value: C001BannerProbeWidths(available: gridWidth, effective: effectiveWidth)
+        )
         .coordinateSpace(name: Self.gridSpaceName)
         .frame(maxWidth: .infinity, minHeight: layout.totalHeight, maxHeight: layout.totalHeight, alignment: .topLeading)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: layout.totalHeight)

@@ -11,6 +11,7 @@ public struct RootTabView: View {
     @State private var trailingSafeInset: CGFloat = 0
     @State private var usableWidth: CGFloat = 0
     @State private var probeBannerWidths = C001BannerProbeWidths()
+    @State private var probePartitionWidths = C001BannerProbeWidths()
     @State private var probeFeedSize: CGSize = .zero
     /// Debug probe (build15-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
@@ -103,6 +104,9 @@ public struct RootTabView: View {
         .onPreferenceChange(C001BannerWidthPreferenceKey.self) { widths in
             probeBannerWidths = widths
         }
+        .onPreferenceChange(C001PartitionWidthPreferenceKey.self) { widths in
+            probePartitionWidths = widths
+        }
         .overlay {
             if Self.probeEnabled {
                 GeometryReader { geo in
@@ -111,6 +115,7 @@ public struct RootTabView: View {
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) form \(layoutForm.rawValue)")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
+                        Text("partition grid \(Int(probePartitionWidths.available)) eff \(Int(probePartitionWidths.effective))")
                     }
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.white)
