@@ -190,7 +190,7 @@ public struct UserDetailView: View {
             }
             .c001PageBackground()
             .navigationTitle(displayTitle)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(headerScroll.isTitleCollapsed ? .inline : .large)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     let targetUID = (profile?.id.isEmpty == false ? profile!.id : resolvedNumericUID)

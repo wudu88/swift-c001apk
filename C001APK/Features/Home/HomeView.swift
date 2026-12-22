@@ -17,11 +17,10 @@ public struct HomeView: View {
     /// scroll indicator sits at the screen's right edge; content pads back
     /// by the rail width. Ordinary iPhone / inner portrait (inset 0) untouched.
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    /// Post-card width from the card layout pads: window width minus
-    /// leading/trailing content pads minus the card's 12+12 horizontal
-    /// padding. Single truth shared by capsule glass and cards.
+    /// Capsule glass: full usable width avoiding the right rail
+    /// (user定版 build22), not the 637 card column.
     private var capsuleGlassWidth: CGFloat {
-        max(120, usableWidth + trailingSafeInset - contentLeadingPad - contentTrailingPad - 24)
+        C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
     }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
@@ -43,6 +42,8 @@ public struct HomeView: View {
     // Pager geometry in a non-observed box: @State here re-rendered the
     // whole home pager/feed on every horizontal scroll frame (build21).
     @State private var pagerBox = HomePagerBox()
+    /// Capsule glass bottom (global y), guarded: only form switches move it.
+    @State private var capsuleBottom: CGFloat = 68
 
     public init() {}
 
@@ -83,7 +84,12 @@ public struct HomeView: View {
             // screen edge (outer probe feed 570 of win 644 left an empty
             // black band below the content). Overlays (capsule/wheel) stay
             // inside the safe area.
-            .ignoresSafeArea(.container, edges: railInset > 0 ? [.trailing, .bottom] : [.bottom])
+            // Top too (build22): without it the nav-bar zone above the
+            // capsule stayed a fixed black band content never entered.
+            // Overlay capsule still respects the safe area (below nav bar);
+            // feed spacers below are sized from the capsule bottom so the
+            // opening layout is unchanged.
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
             // No safeAreaInset reservation (build21): it held feed content
             // below the floating capsule, so the glass sat over an empty
             // page-background band (black in dark/OLED) instead of content.
@@ -102,10 +108,7 @@ public struct HomeView: View {
                     proxy: proxy,
                     maxWidth: capsuleGlassWidth
                 )
-                // Glass base exactly the post-card width, derived from the
-                // same leading/trailing pads that lay out the cards (rail
-                // form: card is 355, not usable-32=350, because trailing
-                // avoidance is rail-5). Left/right edges align with cards;
+                // Glass base full usable width avoiding the rail;
                 // first capsule flush with the glass left edge.
                 .frame(width: capsuleGlassWidth, height: 38, alignment: .leading)
                 // System liquid glass only, single layer: no drawn
@@ -115,8 +118,11 @@ public struct HomeView: View {
                     geo.frame(in: .global)
                 } action: { _, frame in
                     C001ProbeStore.shared.capsule.glass = frame
+                    if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
+                        capsuleBottom = frame.maxY
+                    }
                 }
-                .padding(.leading, contentLeadingPad + 12)
+                .padding(.leading, C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 .padding(.top, 6)
             }
             .c001PageBackground()
@@ -794,7 +800,7 @@ public struct HomeView: View {
                 seg: activeSeg,
                 trailingRailInset: contentTrailingPad,
                 leadingExtra: columnExtra,
-                topSpacerHeight: 58,
+                topSpacerHeight: capsuleBottom + 14,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -813,7 +819,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 60).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: capsuleBottom + 16).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
@@ -904,7 +910,7 @@ public struct HomeView: View {
 
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: 60).id("home-top-\(HomeDisplayTab.server(tab).id)")
+                Color.clear.frame(height: capsuleBottom + 16).id("home-top-\(HomeDisplayTab.server(tab).id)")
                 LazyVStack(spacing: 10) {
                     if isLoading && rows.isEmpty {
                         ProgressView()

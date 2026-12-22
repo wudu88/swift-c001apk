@@ -20,7 +20,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     @State private var showBackToTop = false
-    /// Debug probe (build21-probe). Set false for formal builds; code retained.
+    /// Debug probe (build22-probe). Set false for formal builds; code retained.
     private static let probeEnabled = true
 
     public init() {}
@@ -149,7 +149,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build21-probe")
+                        Text("build22-probe")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.readableColumnWidth))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
@@ -211,8 +211,11 @@ public struct RootTabView: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel("返回顶部")
-                .padding(.trailing, 16 + C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset))
-                .padding(.bottom, 96)
+                // Overlay already sits inside the safe area (rail excluded):
+                // adding railAvoidance again double-deducted the rail and
+                // pushed the button to mid-screen (outer right edge 287).
+                .padding(.trailing, 16)
+                .padding(.bottom, 64)
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
@@ -275,7 +278,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build21-probe 胶囊探针",
+            "都安 build22-probe 胶囊探针",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
@@ -286,11 +289,12 @@ public struct RootTabView: View {
             "diff glass.right-card.right: \(fmt(g.maxX - c.maxX))",
             "diff firstCapsule.left-glass.left: \(fmt(f.minX - g.minX))",
             "diff glass.width-card.width: \(fmt(g.width - c.width))",
-            "glassUnder: safeAreaInset=none contentScrollsUnderGlass=true pageBg=\(colorScheme == .dark ? (appState.settings.useOledPureBlackDarkMode ? "oledBlack" : "systemGroupedBackground-dark") : "systemGroupedBackground-light") navBarBg=hidden scrollEdgeTop=hidden",
-            "note: 在首页信息流页（非关注页）静止时导出；左右差 0 即严格对齐。",
+            "searchField: x=\(fmt(C001ProbeStore.shared.searchField.minX)) w=\(fmt(C001ProbeStore.shared.searchField.width)) right=\(fmt(C001ProbeStore.shared.searchField.maxX))",
+            "glassUnder: safeAreaInset=none contentScrollsUnderGlass=true feedIgnoresTopSafeArea=true pageBg=\(colorScheme == .dark ? (appState.settings.useOledPureBlackDarkMode ? "oledBlack" : "systemGroupedBackground-dark") : "systemGroupedBackground-light") navBarBg=hidden scrollEdgeTop=hidden",
+            "note: 在首页信息流页（非关注页）静止时导出；胶囊全宽避右栏（不与卡列同宽），diff 仅供参考；首胶囊左-玻璃左应为 0。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build21-capsule-probe.txt")
+            .appendingPathComponent("duan-build22-capsule-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url

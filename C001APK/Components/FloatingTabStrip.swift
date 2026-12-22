@@ -1480,12 +1480,10 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
         self.onReselect = onReselect
     }
 
-    /// Glass base width = post-card width, same derivation as the home
-    /// floating capsule (card layout pads; rail form card is 355).
+    /// Glass base: full usable width avoiding the right rail
+    /// (user定版 build22), same as the home floating capsule.
     private var glassWidth: CGFloat {
-        let leadingPad = C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-        let trailingPad = C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-        return max(120, usableWidth + trailingSafeInset - leadingPad - trailingPad - 24)
+        C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
     }
 
     @Namespace private var pillNamespace
@@ -1535,7 +1533,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: .capsule)
-                .padding(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) + 12)
+                .padding(.leading, C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 .padding(.vertical, 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onChange(of: selection?.id) { _, newID in
@@ -2512,6 +2510,14 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
     /// Discrete collapsed flag with hysteresis for top-bar `CollapsedNavEntityToolbar`.
     public private(set) var isNavCollapsed: Bool = false
 
+    /// Large-title collapse for secondary pages: the horizontal pager is
+    /// the outermost scroll view, so the system never links the nested
+    /// vertical feeds to the nav bar and .large never collapses on its
+    /// own. Wide hysteresis (collapse >=64, expand <=10): switching to
+    /// .inline shrinks the nav bar and drops the measured offset by the
+    /// height delta, which must not flip it straight back.
+    public private(set) var isTitleCollapsed: Bool = false
+
     /// Discrete edge-minimized state for the bottom-right category wheel on vertical scroll.
     public private(set) var isWheelEdgeMinimized: Bool = false
 
@@ -2617,6 +2623,7 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
             }
         }
         updateNavCollapsed(for: newOffset, animated: true)
+        updateTitleCollapsed(for: newOffset)
         updateWheelEdgeMinimized(offset: newOffset, delta: newOffset - prevOffset, isAtBottom: metrics.isAtBottom)
     }
 
@@ -2637,6 +2644,7 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         withAnimation(.snappy(duration: 0.24)) {
             scrollOffset = visualTarget
             updateNavCollapsed(for: saved, animated: false)
+            updateTitleCollapsed(for: saved)
             if autoExpandWheelOnScroll {
                 isWheelEdgeMinimized = (saved > 60) && !savedAtBottom
             }
@@ -2705,6 +2713,20 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
             if !isWheelEdgeMinimized, let floor = wheelManualExpandFloorOffset {
                 wheelManualExpandFloorOffset = min(floor, offset)
             }
+        }
+    }
+
+    private func updateTitleCollapsed(for offset: CGFloat) {
+        let next: Bool
+        if !isTitleCollapsed && offset >= 64 {
+            next = true
+        } else if isTitleCollapsed && offset <= 10 {
+            next = false
+        } else {
+            return
+        }
+        withAnimation(.snappy(duration: 0.22)) {
+            isTitleCollapsed = next
         }
     }
 

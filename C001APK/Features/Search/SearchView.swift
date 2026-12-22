@@ -8,11 +8,22 @@ public struct SearchView: View {
     @FocusState private var searchFieldFocused: Bool
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
-    /// Search field width = content card width (same derivation as the
-    /// home capsule), so field and content column align in all forms.
+    /// Search field = post-card column (same edges as the landing List
+    /// section after the build22 C001RailListExpansion alignment).
+    private var searchFieldLeading: CGFloat {
+        if columnExtra > 0 { return 16 + columnExtra }
+        return railInset > 0 ? 7 : 16
+    }
     private var searchFieldWidth: CGFloat {
-        let trailingPad = C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-        return max(120, usableWidth + trailingSafeInset - C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) - trailingPad - 24)
+        let trailingMargin: CGFloat
+        if columnExtra > 0 {
+            trailingMargin = railInset + 21 + columnExtra
+        } else if railInset > 0 {
+            trailingMargin = railInset + 12
+        } else {
+            trailingMargin = 16
+        }
+        return max(120, usableWidth + trailingSafeInset - searchFieldLeading - trailingMargin)
     }
     @State private var viewModel = SearchViewModel()
     @State private var scrolledCategory: SearchCategory? = .all
@@ -80,7 +91,12 @@ public struct SearchView: View {
             .padding(.horizontal, 14)
             .frame(width: searchFieldWidth, height: 40)
             .glassEffect(.regular.interactive(), in: .capsule)
-            .padding(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) + 12)
+            .onGeometryChange(for: CGRect.self) { geo in
+                geo.frame(in: .global)
+            } action: { _, frame in
+                C001ProbeStore.shared.searchField = frame
+            }
+            .padding(.leading, searchFieldLeading)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
         }

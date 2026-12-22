@@ -187,6 +187,18 @@ public enum C001LayoutForm: String, Sendable {
         return extra + 4 - (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0 ? 9 : 0)
     }
 
+    /// Top title/capsule strip: full usable width avoiding the right
+    /// rail (user定版 build22), NOT the 637 card column. Margin 7 on the
+    /// outer screen, 16 elsewhere; card column unchanged.
+    public static func stripLeadingMargin(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let extra = max(0, (usableWidth - readableColumnWidth) / 2)
+        return (extra == 0 && railAvoidance(trailingInset: trailingInset) > 0) ? 7 : 16
+    }
+
+    public static func stripWidth(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        max(120, usableWidth - 2 * stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingInset))
+    }
+
     public static func trailingContentPad(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         let extra = max(0, (usableWidth - readableColumnWidth) / 2)
         if extra > 0 { return extra + trailingInset + 4 }
@@ -224,14 +236,17 @@ public struct C001RailListExpansion: ViewModifier {
         self.columnExtra = columnExtra
     }
     public func body(content: Content) -> some View {
-        if railInset > 0 || columnExtra > 0 {
-            content
-                .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.leading, columnExtra > 0 ? 16 + columnExtra : (railInset > 0 ? 7 : 16), for: .scrollContent)
-                .contentMargins(.trailing, railInset + 12 + columnExtra, for: .scrollContent)
-        } else {
-            content
-        }
+        // Section edges = post-card column edges in every form (build22):
+        // landscape section was 646 wide (x115..761) vs card 637
+        // (115..752) — 我的页横屏错位. Trailing margin is measured from
+        // the window edge because the list ignores the trailing safe area.
+        content
+            .ignoresSafeArea(.container, edges: .trailing)
+            .contentMargins(.leading, columnExtra > 0 ? 16 + columnExtra : (railInset > 0 ? 7 : 16), for: .scrollContent)
+            .contentMargins(.trailing, columnExtra > 0 ? railInset + 21 + columnExtra : (railInset > 0 ? railInset + 12 : 16), for: .scrollContent)
+            // Indicator at the screen right edge, not inset by the
+            // content margins above (我的页滚动条位置不对).
+            .contentMargins(.trailing, 0, for: .scrollIndicators)
     }
 }
 
@@ -246,6 +261,7 @@ public struct C001RailScrollExpansion: ViewModifier {
             content
                 .ignoresSafeArea(.container, edges: .trailing)
                 .contentMargins(.trailing, railInset, for: .scrollContent)
+                .contentMargins(.trailing, 0, for: .scrollIndicators)
         } else {
             content
         }
@@ -368,6 +384,7 @@ public struct C001CapsuleProbe: Equatable, Sendable {
 public final class C001ProbeStore {
     public static let shared = C001ProbeStore()
     public var capsule = C001CapsuleProbe()
+    public var searchField: CGRect = .zero
     private init() {}
 }
 
