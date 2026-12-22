@@ -21,9 +21,11 @@ public struct HomeView: View {
     /// itself hugs the capsule total length, left-aligned to the
     /// content column (user定版 build23).
     private var capsuleGlassWidth: CGFloat {
+        // Centered on the content column (user定版 build24): glass hugs
+        // the capsule total length, capped so left/right keep only the
+        // initial safety margin (16 inner/landscape, 7 outer), symmetric.
         max(120, usableWidth
-            - C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-            - C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+            - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
@@ -99,7 +101,7 @@ public struct HomeView: View {
             // The 50pt opening offset now lives as a spacer inside each
             // feed's scroll content: opening layout identical, scrolled
             // content passes under the glass.
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: .top) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay
                 // inside the safe area (below the nav bar on ordinary iPhone,
@@ -125,7 +127,9 @@ public struct HomeView: View {
                         capsuleBottom = frame.maxY
                     }
                 }
-                .padding(.leading, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+                // Centered on the content column centerline; first
+                // capsule flush with the glass left edge (build24).
+                .frame(width: usableWidth, alignment: .center)
                 .padding(.top, 6)
             }
             .c001PageBackground()
@@ -256,6 +260,11 @@ public struct HomeView: View {
                     homeAvatarMenuButton
                 }
 
+                // Avatar is its own glass button, not joined with
+                // search/bell in one shared glass capsule (build24):
+                // a fixed toolbar spacer breaks the shared background
+                // grouping between the avatar and the trailing pair.
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -454,7 +463,10 @@ public struct HomeView: View {
             .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
-            .scrollEdgeEffectHidden(true, for: .top) // pager itself: vertical feeds carry the soft edge
+            // No scrollEdgeEffectHidden on the pager (build24): hiding the
+            // pager's top edge also suppressed the inner vertical feeds'
+            // soft gradient frost (secondary pagers never hid it and the
+            // effect shows there). Inner feeds carry .soft for .top.
             .clipped()
             .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size)
             .preference(

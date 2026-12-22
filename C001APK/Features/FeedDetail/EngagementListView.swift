@@ -68,7 +68,7 @@ public struct EngagementListView: View {
                         await loadInitial()
                     }
                     .scrollEdgeEffectStyle(.soft, for: .top)
-                    .modifier(C001RailScrollExpansion(railInset: railInset))
+                    .modifier(C001RailScrollExpansion(railInset: railInset, columnPads: false))
                 }
             }
             .c001PageBackground()

@@ -46,6 +46,7 @@ public struct TopicDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
@@ -531,7 +532,8 @@ public struct TopicDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+        .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
@@ -753,6 +755,7 @@ public struct ProductDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
@@ -1167,7 +1170,8 @@ public struct ProductDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+        .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)
@@ -2445,6 +2449,7 @@ public struct CollectionDetailView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001LayoutForm) private var layoutForm
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
@@ -2702,7 +2707,8 @@ public struct CollectionDetailView: View {
                                 }
                             }
                             .scrollEdgeEffectStyle(.soft, for: .top)
-                            .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+                            .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+                            .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
                             .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
                                 VerticalScrollMetrics(geometry: geo)
@@ -3498,6 +3504,7 @@ public struct PageFeedView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var subTabs: [HomeSection] = []
     @State private var selectedTabID: String = ""
@@ -3862,7 +3869,8 @@ public struct PageFeedView: View {
                     }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
-                .contentMargins(.trailing, railInset, for: .scrollContent)
+                .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+                .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
                 .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
             }
         }
@@ -3923,7 +3931,8 @@ public struct PageFeedView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .contentMargins(.trailing, railInset, for: .scrollContent)
+        .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+        .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
     }
 

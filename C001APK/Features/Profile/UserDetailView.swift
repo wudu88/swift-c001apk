@@ -391,7 +391,8 @@ public struct UserDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .contentMargins(.trailing, railInset, for: .scrollContent) // full-width frame: scrollbar at screen edge, content avoids rail
+        .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
+        .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .onScrollGeometryChange(for: VerticalScrollMetrics.self) { geo in
             VerticalScrollMetrics(geometry: geo)

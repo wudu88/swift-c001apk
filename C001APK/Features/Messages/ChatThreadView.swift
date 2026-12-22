@@ -594,7 +594,7 @@ public struct ChatThreadView: View {
                         .frame(height: 12)
                         .id(bottomAnchorID)
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 16) // 669 cap - 32 = 637 column (build24)
                 .padding(.top, 10)
                 .frame(maxWidth: .infinity, alignment: .top)
             }

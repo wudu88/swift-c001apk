@@ -1485,7 +1485,7 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
     /// (user定版 build23, same as home).
     @State private var measuredContentWidth: CGFloat = 0
     private var glassWidth: CGFloat {
-        let cap = max(120, usableWidth - C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
+        let cap = max(120, usableWidth - 2 * C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) // centered, symmetric safety margins (build24)
         return measuredContentWidth > 0 ? min(measuredContentWidth, cap) : cap
     }
 
@@ -1543,9 +1543,11 @@ public struct TopCategoryStrip<Item: Identifiable & Hashable>: View where Item.I
                 .frame(width: glassWidth, height: 38, alignment: .leading)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: .capsule)
-                .padding(.leading, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))
                 .padding(.vertical, 3)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Centered on the content column centerline (build24);
+                // frame is the usable width even when the overlay
+                // parent spans the full window incl. the rail.
+                .frame(width: usableWidth, alignment: .center)
                 .onChange(of: selection?.id) { _, newID in
                     if let newID {
                         withAnimation(.snappy(duration: 0.24)) {
@@ -2540,14 +2542,17 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
 
     public func recordOverlayBottom(_ bottom: CGFloat, usableWidth: CGFloat) {
         guard bottom > 1, usableWidth > 1 else { return }
-        // Per-form bucket: a latch measured in one form must never size
-        // the spacer in another (form-switch misalignment), and a
-        // transient mid-transition width lands in its own bucket.
+        // Fixed gap, not nav-state dependent (build24): the latch used
+        // to only grow, so returning with a large title left a bigger
+        // spacer than first entry. Record the CURRENT overlay bottom
+        // per form, but only while at the top (opening state): title
+        // collapse mid-scroll moves the overlay up and resizing the
+        // spacer then would jump the feed, so freeze while scrolled.
+        guard scrollOffset <= 10 else { return }
         let bucket = Int(usableWidth.rounded())
-        let latched = max(overlayLatchByUsableWidth[bucket] ?? 0, bottom)
-        overlayLatchByUsableWidth[bucket] = latched
-        if abs(latched - overlayBottomLatch) > 0.5 {
-            overlayBottomLatch = latched
+        overlayLatchByUsableWidth[bucket] = bottom
+        if abs(bottom - overlayBottomLatch) > 0.5 {
+            overlayBottomLatch = bottom
         }
     }
 
@@ -2605,7 +2610,9 @@ public final class EntityHeaderScrollCoordinator<TabKey: Hashable> {
         let clearance = hasHeader ? 0 : Self.defaultPinnedTopClearance
         let stripSpace = hasStrip ? max(stripHeight, 52) : 10
         let inSafeArea = (hasHeader ? headerHeight : 0) + clearance + stripSpace
-        return max(inSafeArea, overlayBottomLatch)
+        // Gap between the header card and the first card below it,
+        // same 10pt as the card column spacing (build24: spacing gone).
+        return max(inSafeArea, overlayBottomLatch) + (hasHeader ? 10 : 0)
     }
 
     public func updateHeaderHeight(_ height: CGFloat, hasHeader: Bool) {

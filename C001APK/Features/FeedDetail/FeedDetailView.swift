@@ -577,7 +577,13 @@ public struct FeedDetailView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             floatingVerticalActionBar(for: feed)
-                .padding(.trailing, 16 + railInset)
+                // Rail form: sit in the right rail column where the
+                // tab bar icons were (detail hides the tab bar), center
+                // aligned with the rail icons above (window width - 48).
+                // Overlay frame is the usable width, so trailing padding
+                // goes negative by (rail inset - 24) for the 48pt bar.
+                // Ordinary forms keep the 16pt bottom-right float.
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : 16)
                 .padding(.bottom, 12)
         }
     }

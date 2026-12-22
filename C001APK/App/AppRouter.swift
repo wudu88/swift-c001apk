@@ -151,13 +151,23 @@ public extension View {
     /// portrait). The overlay strip stays full usable width; only the
     /// header card is columned (build23: header spanned full width).
     func c001HeaderCardColumn(usableWidth: CGFloat, trailingInset: CGFloat) -> some View {
-        padding(.horizontal, C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingInset))
+        // Overlay spans the full window (pager ignores trailing safe
+        // area), so trailing padding = column margin + rail inset;
+        // symmetric padding left the header card wider than 637 (build24).
+        let margin = C001LayoutForm.contentColumnMargin(usableWidth: usableWidth, trailingInset: trailingInset)
+        return padding(.leading, margin)
+            .padding(.trailing, margin + trailingInset)
     }
 
     func c001NativeTopBar() -> some View {
         // Gradient frosted glass at the top (system soft scroll edge),
         // content showing through; no nav-bar background band (build23).
         self.scrollEdgeEffectStyle(.soft, for: .top)
+            // No bottom edge darkening under the floating tab bar:
+            // content extends to the screen bottom and the system
+            // bottom scroll edge read as a black bar on inner
+            // portrait (build24 regression report).
+            .scrollEdgeEffectHidden(true, for: .bottom)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 
@@ -275,16 +285,32 @@ public struct C001RailListExpansion: ViewModifier {
 /// content column at usable width (home口径).
 public struct C001RailScrollExpansion: ViewModifier {
     public let railInset: CGFloat
-    public init(railInset: CGFloat) { self.railInset = railInset }
+    /// Sheets are narrower than the window: keep the old rail-only
+    /// margin there instead of the window-derived column pads.
+    public let columnPads: Bool
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    public init(railInset: CGFloat, columnPads: Bool = true) {
+        self.railInset = railInset
+        self.columnPads = columnPads
+    }
     public func body(content: Content) -> some View {
-        if railInset > 0 {
-            content
-                .ignoresSafeArea(.container, edges: .trailing)
-                .contentMargins(.trailing, railInset, for: .scrollContent)
-                .contentMargins(.trailing, 0, for: .scrollIndicators)
-        } else {
-            content
-        }
+        // Full-window scroll frame (indicator at screen right edge) with
+        // the home content pads as scroll-content margins, so cards land
+        // on the same 637 column in every form (build24: trailing-only
+        // rail margin left secondary cards wider than home cards).
+        // Card rows carry 12pt horizontal padding inside these pads.
+        let leading = columnPads && usableWidth > 0
+            ? C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            : 0
+        let trailing = columnPads && usableWidth > 0
+            ? C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            : railInset
+        return content
+            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            .contentMargins(.leading, leading, for: .scrollContent)
+            .contentMargins(.trailing, trailing, for: .scrollContent)
+            .contentMargins(.trailing, 0, for: .scrollIndicators)
     }
 }
 
