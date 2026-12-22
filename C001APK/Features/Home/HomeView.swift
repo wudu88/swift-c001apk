@@ -7,6 +7,7 @@ public struct HomeView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.colorScheme) private var colorScheme
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 669 column centered in usable area via symmetric extra padding.
     private var columnExtra: CGFloat { max(0, (usableWidth - C001LayoutForm.readableColumnWidth) / 2) }
@@ -17,6 +18,12 @@ public struct HomeView: View {
     /// scroll indicator sits at the screen's right edge; content pads back
     /// by the rail width. Ordinary iPhone / inner portrait (inset 0) untouched.
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
+    /// Post-card width from the card layout pads: window width minus
+    /// leading/trailing content pads minus the card's 12+12 horizontal
+    /// padding. Single truth shared by capsule glass and cards.
+    private var capsuleGlassWidth: CGFloat {
+        max(120, usableWidth + trailingSafeInset - contentLeadingPad - contentTrailingPad - 24)
+    }
     @AppStorage(SettingsStore.categoryWheelVerticalOffsetRatioKey) private var wheelVerticalOffsetRatio: Double = 0.0
     @State private var viewModel = HomeFeedViewModel()
     @State private var followViewModel = FollowViewModel()
@@ -93,12 +100,14 @@ public struct HomeView: View {
                     displayTabs: displayTabs,
                     activeDisplayTab: activeDisplayTab,
                     proxy: proxy,
-                    maxWidth: max(120, usableWidth - 32 - columnExtra * 2)
+                    maxWidth: capsuleGlassWidth
                 )
-                // Glass base exactly card width (usable-32), left/right
-                // edges aligned with the cards below; no horizontal inset,
+                // Glass base exactly the post-card width, derived from the
+                // same leading/trailing pads that lay out the cards (rail
+                // form: card is 355, not usable-32=350, because trailing
+                // avoidance is rail-5). Left/right edges align with cards;
                 // first capsule flush with the glass left edge.
-                .frame(width: max(120, usableWidth - 32 - columnExtra * 2), height: 38, alignment: .leading)
+                .frame(width: capsuleGlassWidth, height: 38, alignment: .leading)
                 // System liquid glass only, single layer: no drawn
                 // background color under the glass.
                 .glassEffect(.regular, in: .capsule)
@@ -211,10 +220,16 @@ public struct HomeView: View {
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            // No nav-bar background band: the system bar material read as a
-            // pure-black strip above the floating capsule vs the grouped
-            // page background. Page background shows through instead.
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // Nav-bar background explicitly the page background color:
+            // hiding it left the nav stack's default black showing as a
+            // pure-black band above the floating capsule.
+            .toolbarBackground(
+                (colorScheme == .dark && appState.settings.useOledPureBlackDarkMode)
+                    ? Color.black
+                    : Color(.systemGroupedBackground),
+                for: .navigationBar
+            )
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     homeAvatarMenuButton
@@ -418,6 +433,7 @@ public struct HomeView: View {
             .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
+            .scrollEdgeEffectHidden(true, for: .top)
             .clipped()
             .preference(key: C001FeedWidthPreferenceKey.self, value: pagerGeo.size)
             .preference(
