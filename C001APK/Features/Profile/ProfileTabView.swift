@@ -202,6 +202,18 @@ public struct ProfileTabView: View {
                 ) { id in
                     .accounts(transitionID: id)
                 }
+                if appState.accounts.isLoggedIn {
+                    Button(role: .destructive) {
+                        Task {
+                            await appState.accounts.useGuest()
+                            appState.notifyAccountSessionChanged()
+                            appState.showToast("已退出登录，切换到游客模式")
+                        }
+                    } label: {
+                        Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
+                            .foregroundStyle(Color.red)
+                    }
+                }
                 zoomRouteRow(title: "内容屏蔽与过滤", systemImage: "line.3.horizontal.decrease.circle", key: "filter") { id in
                     .contentFilterSettings(transitionID: id)
                 }
