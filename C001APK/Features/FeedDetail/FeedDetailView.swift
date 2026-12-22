@@ -585,7 +585,7 @@ public struct FeedDetailView: View {
                 // Ordinary forms keep the 16pt bottom-right float.
                 // +5pt right vs the geometric rail center: on device the
                 // bar sat 4-6pt left of the rail icons above (build25).
-                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 19) : 16)
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 15) : 16) // +4pt right, outer still left (build31)
                 .padding(.bottom, 12)
         }
     }

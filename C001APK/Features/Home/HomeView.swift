@@ -490,6 +490,9 @@ public struct HomeView: View {
     private func hasSecondRow(for displayTab: HomeDisplayTab) -> Bool {
         guard case let .builtin(builtinTab) = displayTab else { return false }
         if builtinTab == .follow { return true }
+        // Topic has very many second-level tabs: vertical tab column
+        // on the left instead of the horizontal second row (build30).
+        if builtinTab == .topic { return false }
         return (viewModel.subCategoriesByTab[builtinTab]?.count ?? 0) > 1
     }
 
@@ -739,7 +742,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: capsuleBottom + 16 + ((viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1 ? 46 : 0)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: capsuleBottom + 16 + (tab != .topic && (viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1 ? 46 : 0)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
@@ -795,7 +798,7 @@ public struct HomeView: View {
                         }
                     }
                 }
-                .padding(.leading, contentLeadingPad)
+                .padding(.leading, contentLeadingPad + (tab == .topic ? topicTabColumnWidth + 8 : 0))
                 .padding(.trailing, contentTrailingPad)
                 .background {
                     ActiveContentScrollViewBinder(
@@ -820,7 +823,66 @@ public struct HomeView: View {
                 await viewModel.loadInitial(tab: tab, appState: appState, force: true)
             }
             .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
+            .overlay(alignment: .topLeading) {
+                if tab == .topic {
+                    topicVerticalTabs
+                        .padding(.leading, contentLeadingPad)
+                }
+            }
         }
+    }
+
+    /// Topic second-level tabs are numerous (build30): left vertical
+    /// tab column + content on the right, avoiding the right rail.
+    /// Plain-text style matching the horizontal second row: selected
+    /// bold with an accent bar, no glass capsule.
+    private var topicTabColumnWidth: CGFloat { layoutForm == .compact ? 68 : 84 }
+
+    @ViewBuilder
+    private var topicVerticalTabs: some View {
+        let items = viewModel.subCategoriesByTab[.topic] ?? []
+        let selection = viewModel.selectedSubCategoryByTab[.topic]
+        VStack(spacing: 0) {
+            Color.clear.frame(height: capsuleBottom + 16)
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 2) {
+                        ForEach(items) { item in
+                            let isSelected = item == selection
+                            Button {
+                                Task { await viewModel.selectSubCategory(item, for: .topic, appState: appState) }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    RoundedRectangle(cornerRadius: 1.5)
+                                        .fill(isSelected ? Color.accentColor : Color.clear)
+                                        .frame(width: 3, height: 18)
+                                    Text(item.title)
+                                        .font(.subheadline.weight(isSelected ? .bold : .regular))
+                                        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, 10)
+                                .padding(.horizontal, 4)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .id(item.id)
+                        }
+                    }
+                    .padding(.bottom, 96)
+                }
+                .onChange(of: selection?.id) { _, newID in
+                    guard let newID else { return }
+                    withAnimation(.snappy(duration: 0.24)) {
+                        proxy.scrollTo(newID, anchor: .center)
+                    }
+                }
+            }
+        }
+        .frame(width: topicTabColumnWidth)
+        .frame(maxHeight: .infinity)
     }
     @ViewBuilder
     private func serverTabContent(for tab: ServerHomeTab, activeDisplayTab: HomeDisplayTab) -> some View {

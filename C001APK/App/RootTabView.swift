@@ -221,9 +221,10 @@ public struct RootTabView: View {
                 // adding railAvoidance again double-deducted the rail and
                 // pushed the button to mid-screen (outer right edge 287).
                 .padding(.trailing, 16)
-                // Above the publish button (bottom 12 + 48 tall):
-                // portrait buttons overlapped at bottom 64 (build25).
-                .padding(.bottom, 124)
+                // Above the publish button and the detail vertical
+                // action column: bottom 124 still overlapped it, up
+                // two more icon heights (build31).
+                .padding(.bottom, 236)
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }

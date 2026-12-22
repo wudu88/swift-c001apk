@@ -1445,7 +1445,7 @@ private struct C001CapsuleGlassModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     func body(content: Content) -> some View {
         content.glassEffect(
-            .regular.tint(colorScheme == .dark ? Color.black.opacity(0.45) : .clear),
+            .regular.tint(colorScheme == .dark ? Color.black.opacity(0.18) : .clear),
             in: .capsule
         )
     }
