@@ -54,8 +54,24 @@ public struct HomeView: View {
     /// toolbar did not relayout when the inset came back. Once a form
     /// has shown the rail, the avatar stays in the rail for that form
     /// (ordinary iPhone / inner portrait never see a rail, unchanged).
-    @State private var seenRailForms: Set<C001LayoutForm> = []
-    private var avatarInRail: Bool { railInset > 0 || seenRailForms.contains(layoutForm) }
+    /// Build35: the latch is shared across HomeView recreations
+    /// (@State alone reset when the view was rebuilt, losing the
+    /// latch exactly when the transient hit), and the Duo rail
+    /// usable widths (outer 382 / landscape 867) are rail forms by
+    /// geometry alone, independent of a transient inset drop.
+    nonisolated(unsafe) private static var seenRailFormsShared: Set<C001LayoutForm> = []
+    @State private var seenRailForms: Set<C001LayoutForm> = HomeView.seenRailFormsShared
+    private var avatarInRail: Bool {
+        railInset > 0
+            || seenRailForms.contains(layoutForm)
+            || Self.seenRailFormsShared.contains(layoutForm)
+            || abs(usableWidth - 382) < 2
+            || abs(usableWidth - 867) < 2
+    }
+    private func latchRailForm(_ form: C001LayoutForm) {
+        Self.seenRailFormsShared.insert(form)
+        if !seenRailForms.contains(form) { seenRailForms.insert(form) }
+    }
 
     public init() {}
 
@@ -297,10 +313,14 @@ public struct HomeView: View {
                 }
             }
             .onChange(of: railInset) { _, inset in
-                if inset > 0 { seenRailForms.insert(layoutForm) }
+                if inset > 0 { latchRailForm(layoutForm) }
             }
             .onChange(of: layoutForm) { _, form in
-                if railInset > 0 { seenRailForms.insert(form) }
+                if railInset > 0 { latchRailForm(form) }
+            }
+            .onAppear {
+                seenRailForms = Self.seenRailFormsShared
+                if railInset > 0 { latchRailForm(layoutForm) }
             }
             .sheet(isPresented: $showTabEditor) {
                 HomeTabsEditorSheet()
