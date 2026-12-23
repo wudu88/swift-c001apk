@@ -10,6 +10,7 @@ public struct HomeView: View {
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 750 card shifted right (97/20, build35) via leading extra.
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }

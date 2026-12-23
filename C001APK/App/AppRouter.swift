@@ -117,7 +117,7 @@ public extension ToolbarContent {
     /// (build44 audit). Deployment target is 26.1, so guard.
     @ViewBuilder
     func c001VerticalPreferred() -> some ToolbarContent {
-        if #available(iOS 27.1, *) {
+        if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad { // build56: verticalPreferred may force a second toolbar row on iPad top tab bar
             self.axisBehavior(.verticalPreferred)
         } else {
             self
@@ -129,7 +129,7 @@ public extension ToolbarContent {
     /// never tries to move them into the rail.
     @ViewBuilder
     func c001HorizontalOnly() -> some ToolbarContent {
-        if #available(iOS 27.1, *) {
+        if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom != .pad { // build56: verticalPreferred may force a second toolbar row on iPad top tab bar
             self.axisBehavior(.horizontalOnly)
         } else {
             self
@@ -276,8 +276,10 @@ public extension View {
 private struct C001ReadableWidthModifier: ViewModifier {
     let maxWidth: CGFloat?
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     func body(content: Content) -> some View {
+        let _ = readableWidthEnv
         // Duo landscape (build35): column shifted right, card right
         // edge 20pt from the safe area, left margin absorbs the rest
         // (97/20, card 750 unchanged) instead of centered 58.5/58.5.
@@ -602,6 +604,7 @@ public struct C001RailListExpansion: ViewModifier {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @Environment(\.c001ContainerTopInset) private var containerTopInset
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     public init(railInset: CGFloat, enabled: Bool = true, topMarginDeduction: CGFloat = 0, topMarginOverride: CGFloat? = nil) {
         self.railInset = railInset
         self.enabled = enabled
@@ -656,6 +659,7 @@ public struct C001RailScrollExpansion: ViewModifier {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @Environment(\.c001ContainerTopInset) private var containerTopInset
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     public init(railInset: CGFloat, columnPads: Bool = true) {
         self.railInset = railInset
         self.columnPads = columnPads
@@ -730,6 +734,21 @@ public extension EnvironmentValues {
     var c001TopSafeInset: CGFloat {
         get { self[C001TopSafeInsetKey.self] }
         set { self[C001TopSafeInsetKey.self] = newValue }
+    }
+}
+
+private struct C001ReadableWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+public extension EnvironmentValues {
+    /// Measured system readable width (build56): observed via
+    /// environment so column-width consumers re-render when it
+    /// lands -- the static alone did not invalidate views, so
+    /// only self-measuring decks (banner) followed the width.
+    var c001ReadableWidth: CGFloat {
+        get { self[C001ReadableWidthKey.self] }
+        set { self[C001ReadableWidthKey.self] = newValue }
     }
 }
 
@@ -1799,8 +1818,10 @@ public enum ComposeMode: Identifiable, Sendable {
 private struct C001CentralTopFrostModifier: ViewModifier {
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     func body(content: Content) -> some View {
+        let _ = readableWidthEnv
         content.c001TopGradientFrost(height: C001LayoutForm.topBlankFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
 }

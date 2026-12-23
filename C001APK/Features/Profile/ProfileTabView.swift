@@ -7,6 +7,7 @@ public struct ProfileTabView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation
     @State private var transitionSeed = UUID().uuidString
 
     public init() {}

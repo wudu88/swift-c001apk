@@ -15,6 +15,7 @@ public struct RootTabView: View {
     @State private var topSafeInset: CGFloat = 0
     @State private var containerTopInset: CGFloat = 0 // build55 iPad top rule, measured at tab roots
     @State private var readableContentWidth: CGFloat = 0 // build55 iPad landscape system readable width
+    @State private var probeLastMeasure = "-" // build56-probe last measurer report
     @State private var usableWidth: CGFloat = 0
     /// Last root geometry seen, incl. while inactive (build38).
     @State private var lastRootGeometry: RootGeometry?
@@ -27,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = false // build54 formal: probe off, code retained
+    private static let probeEnabled = true // build56-probe: iPad top/width probe on
 
     public init() {}
 
@@ -116,6 +117,7 @@ public struct RootTabView: View {
         .environment(\.c001TopSafeInset, topSafeInset)
         .environment(\.c001ContainerTopInset, containerTopInset)
         .environment(\.c001UsableWidth, usableWidth)
+        .environment(\.c001ReadableWidth, readableContentWidth)
         .onGeometryChange(for: RootGeometry.self) { geo in
             // Root frame is already laid out inside the safe area (probe:
             // win 382 on outer screen = 466 window - 84 rail). geo.size is
@@ -216,6 +218,8 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
+                        Text("build56-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
+                        Text("measure \(probeLastMeasure) glassY=\(fmt(C001ProbeStore.shared.capsule.glass.minY)) glassH=\(fmt(C001ProbeStore.shared.capsule.glass.height))")
                         Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
@@ -318,7 +322,11 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build51-probe 评论多图卡宽度探针",
+            "都安 build56-probe iPad 顶部/宽度探针",
+            "idiom: \(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab: \(appState.selectedTab.rawValue) containerTopInset: \(fmt(containerTopInset)) readable: \(fmt(readableContentWidth)) staticReadable: \(fmt(C001LayoutForm.measuredReadableWidth))",
+            "capsuleTop: \(fmt(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening2row: \(fmt(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true))) column: \(fmt(C001LayoutForm.columnWidth(usableWidth: usableWidth)))",
+            "lastMeasure: \(probeLastMeasure)",
+            "glassFrame: \(frame(C001ProbeStore.shared.capsule.glass))",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
@@ -336,7 +344,7 @@ public struct RootTabView: View {
             "note: 在详情评论区多图评论可见时导出；replyCard.w 应等于 expectCard，replyDeck.container 应等于卡内列宽。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build51-replydeck-probe.txt")
+            .appendingPathComponent("duan-build56-ipad-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -362,12 +370,16 @@ public struct RootTabView: View {
     /// the central top rule derives capsule/content positions
     /// from this measured origin instead of the window status
     /// inset alone (build54 iPad capsule overlapped the banner).
-    private var containerTopMeasurer: some View {
-        C001TopMeasurerView { containerTop, readableWidth in
+    private func containerTopMeasurer(tab: RootTab) -> some View {
+        C001TopMeasurerView { containerTop, readableWidth, boundsWidth, windowWidth, safeTop in
+            probeLastMeasure = "\(tab.rawValue) sel=\(appState.selectedTab == tab) bounds=\(Int(boundsWidth)) win=\(Int(windowWidth)) readable=\(Int(readableWidth)) cTop=\(Int(containerTop)) safeTop=\(Int(safeTop))"
+            // build56: hidden tabs / narrow-column roots must not
+            // overwrite the truths (width narrowed on tab switch).
+            guard appState.selectedTab == tab else { return }
             if containerTop > 0, abs(containerTop - containerTopInset) > 0.5 {
                 containerTopInset = containerTop
             }
-            if readableWidth > 0, abs(readableWidth - readableContentWidth) > 0.5 {
+            if readableWidth > 0, boundsWidth >= windowWidth - 1, windowWidth > 1050, abs(readableWidth - readableContentWidth) > 0.5 { // build56: full-window landscape only
                 readableContentWidth = readableWidth
                 C001LayoutForm.measuredReadableWidth = readableWidth
             }
@@ -381,7 +393,7 @@ public struct RootTabView: View {
             case .home:
                 NavigationStack(path: state.homeNavigationPath) {
                     HomeView()
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar(frost: false) // frost inside, below capsule (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -392,14 +404,14 @@ public struct RootTabView: View {
             case .partition:
                 NavigationStack(path: state.partitionNavigationPath) {
                     PartitionHubView()
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .follow:
                 NavigationStack(path: state.followNavigationPath) {
                     FollowView(showsBackButton: false)
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar(frost: false) // own frost below floating strip (build47)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -408,21 +420,21 @@ public struct RootTabView: View {
                     // Discover deck is fullscreen (build36 user定版):
                     // no readable column width wrapper.
                     SwipeDeckView()
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .profile:
                 NavigationStack(path: state.profileNavigationPath) {
                     ProfileTabView()
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .search:
                 NavigationStack(path: state.searchNavigationPath) {
                     SearchView()
-                        .background { containerTopMeasurer }
+                        .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -1161,7 +1173,7 @@ private struct C001RootTabViewStyleModifier: ViewModifier {
 /// system top bar), (2) the system readableContentGuide width
 /// (iPad landscape column truth, build55 user 17:08).
 private struct C001TopMeasurerView: UIViewRepresentable {
-    let onMeasure: @MainActor (CGFloat, CGFloat) -> Void
+    let onMeasure: @MainActor (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> Void
 
     func makeUIView(context: Context) -> MeasurerView {
         let view = MeasurerView()
@@ -1177,7 +1189,7 @@ private struct C001TopMeasurerView: UIViewRepresentable {
     }
 
     final class MeasurerView: UIView {
-        var onMeasure: (@MainActor (CGFloat, CGFloat) -> Void)?
+        var onMeasure: (@MainActor (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> Void)?
         private var lastContainerTop: CGFloat = -1
         private var lastReadableWidth: CGFloat = -1
 
@@ -1200,7 +1212,8 @@ private struct C001TopMeasurerView: UIViewRepresentable {
             lastContainerTop = containerTop
             lastReadableWidth = readableWidth
             let callback = onMeasure
-            Task { @MainActor in callback?(containerTop, readableWidth) }
+            let bw = bounds.width, ww = window?.bounds.width ?? 0, st = safeAreaInsets.top
+            Task { @MainActor in callback?(containerTop, readableWidth, bw, ww, st) }
         }
     }
 }
