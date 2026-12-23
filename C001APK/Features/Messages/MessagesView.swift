@@ -95,7 +95,7 @@ public struct MessagesView: View {
             .frame(width: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)))
             .frame(width: usableWidth, alignment: .center)
             .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-            .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail up 2pt
+            .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build49: capsule up 1pt more
         }
         .c001PageBackground()
         .c001MinimalBackButton(isActive: true)

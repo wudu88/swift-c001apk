@@ -186,8 +186,7 @@ public struct HistoryListView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 10)
-                    .padding(.bottom, isSelecting ? 84 : 32)
+                    .padding(.bottom, isSelecting ? 94 : 42) // build49: extra top 10 deleted, bottom kept
                 }
                 .refreshable {
                     await syncCloudHistory(force: true)
@@ -586,8 +585,7 @@ public struct FavoritesListView: View {
                     }
                 }
             }
-            .padding(.vertical, 10)
-            .padding(.bottom, (isSelectingItems || isManagingFolders) ? 88 : 32)
+            .padding(.bottom, (isSelectingItems || isManagingFolders) ? 98 : 42) // build49: extra top 10 deleted
         }
         .refreshable {
             await syncCloudFavorites(force: true)
@@ -1389,8 +1387,7 @@ public struct LocalFollowListView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 10)
-                    .padding(.bottom, isSelecting ? 84 : 32)
+                    .padding(.bottom, isSelecting ? 94 : 42) // build49: extra top 10 deleted, bottom kept
                 }
                 .refreshable {
                     await syncCloudFollows(force: true)
@@ -1688,8 +1685,7 @@ private struct LoggedInPagedActivityPage: View {
                             ProgressView().padding(.vertical, 16)
                         }
                     }
-                    .padding(.top, 10)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 16) // build49: extra top 10 deleted
                 }
                 .refreshable {
                     await reload(force: true)

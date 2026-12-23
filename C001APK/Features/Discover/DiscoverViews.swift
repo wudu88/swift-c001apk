@@ -475,7 +475,7 @@ public struct TopicDetailView: View {
         let hasFailed = failedTabs.contains(tabItem.id)
         let isCurrentTab = (tabItem.id == selectedTabItem.id)
 
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom + 16 (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -1126,7 +1126,7 @@ public struct ProductDetailView: View {
         let isSpecsTab = isConfigTab(id: chip.id, title: chip.title)
         let isCurrentTab = (chip.id == selectedChip.id)
 
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom + 16 (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -1852,8 +1852,7 @@ public struct AppDetailView: View {
                         }
                     }
                 }
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 12) // build49: extra top 8 deleted
                 }
             }
             .onScrollGeometryChange(for: CGFloat.self) { geo in
@@ -2173,8 +2172,7 @@ public struct DyhDetailView: View {
                         }
                     }
                 }
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 12) // build49: extra top 8 deleted
                 }
             }
             .onScrollGeometryChange(for: CGFloat.self) { geo in
@@ -2589,7 +2587,7 @@ public struct CollectionDetailView: View {
         let fallbackColor = CollectionCoverView.fallbackTint(hasCloud: hasCloudFolder)
 
         let hasHeader = !isLocalOnlyRoute || collection != nil || hasLocalFolder
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom + 16 (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         let colTabs = activeTabs
         let activeColIdx = colTabs.firstIndex(where: { $0.id == selectedTabID }) ?? 0
@@ -3265,7 +3263,7 @@ public struct AlbumDetailView: View {
                     }
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.bottom, 10) // build49: extra top 10 deleted
         }
         .refreshable {
             await loadInitial()
@@ -3462,7 +3460,7 @@ public struct EventDetailView: View {
                         .frame(maxWidth: .infinity, minHeight: 160)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(.bottom, 12) // build49: extra top 12 deleted
         }
         .refreshable {
             await reload()
@@ -3721,7 +3719,7 @@ public struct PageFeedView: View {
                     // Same top margin as home capsule (build28):
                     // overlay already sits below the nav bar, the old
                     // fixed 52 double-counted it per form.
-                    .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail up 2pt
+                    .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build49: capsule up 1pt more
                     // Center on the usable width, not the full window
                     // incl. the rail (home/TopCategoryStrip口径);
                     // full-window centering shifted the strip right.
@@ -3923,7 +3921,7 @@ public struct PageFeedView: View {
     private func configVariantsScrollView() -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: 10)
+                Color.clear.frame(height: 0) // build49: extra top 10 deleted
                 LazyVStack(spacing: 10) {
                     ForEach(Array(configVariants.enumerated()), id: \.offset) { _, variant in
                         Button {
@@ -4396,7 +4394,7 @@ public struct CoolPicView: View {
         } else {
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 10).id("coolpic-top-\(sort)")
+                    Color.clear.frame(height: 0).id("coolpic-top-\(sort)") // build49: extra top 10 deleted
                     LazyVStack(spacing: 10) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                             HomeRowRenderer(row: row)
@@ -4893,8 +4891,7 @@ public struct ProductCategoryBrowserView: View {
                                 }
                             }
                         }
-                        .padding(.vertical, 10)
-                        .padding(.bottom, 16)
+                        .padding(.bottom, 26) // build49: extra top 10 deleted, bottom kept
                         .contentShape(Rectangle())
                         .simultaneousGesture(
                             TapGesture().onEnded {
@@ -4923,8 +4920,7 @@ public struct ProductCategoryBrowserView: View {
                                                 categoryCardRow(item)
                                             }
                                         }
-                                        .padding(.vertical, 10)
-                                        .padding(.bottom, 16)
+                                        .padding(.bottom, 26) // build49: extra top 10 deleted
                                     }
                                     .contentShape(Rectangle())
                                     .simultaneousGesture(

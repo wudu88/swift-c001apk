@@ -375,7 +375,7 @@ public struct UserDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8) // build48: header card top = capsule bottom + 16
+                    .frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8) // build48: header card top = capsule bottom
                     .id("user-top-\(item.rawValue)")
                 headerCard
                     .padding(.horizontal, 12)

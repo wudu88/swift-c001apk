@@ -2945,7 +2945,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                     }
             }
         }
-        .offset(y: topSafeInset > 0 ? 0 : -2) // build48: rail capsule up 2pt, same as floating strips
+        .offset(y: topSafeInset > 0 ? -1 : -3) // build49: capsule up 1pt more, same as floating strips
         .onGeometryChange(for: CGRect.self) { geo in
             geo.frame(in: .global)
         } action: { _, frame in

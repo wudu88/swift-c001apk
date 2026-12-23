@@ -380,7 +380,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52))) // build48: field bottom + 16, reservation deducted
+        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52))) // build48: field bottom, reservation deducted
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -590,7 +590,7 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
-        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52), for: .scrollContent) // build48: opening = field bottom + 16, safeAreaInset already reserves 52
+        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 52
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge

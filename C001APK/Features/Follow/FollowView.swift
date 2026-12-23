@@ -75,7 +75,7 @@ public struct FollowView: View {
                 .c001CapsuleGlass()
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail up 2pt
+                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build49: capsule up 1pt more
             }
             .toolbar {
 
@@ -225,8 +225,7 @@ public struct FollowSegmentPageView: View {
                                 .padding(.vertical, 16)
                         }
                     }
-                    .padding(.top, 2)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 16) // build49: extra top 2 deleted
                 }
                 .padding(.leading, leadingExtra) // central leadingContentPad, same口径 as Home (build44)
                 .padding(.trailing, trailingRailInset)

@@ -62,7 +62,7 @@ public struct EngagementListView: View {
                                 }
                             }
                         }
-                        .padding(.vertical, 10)
+                        .padding(.bottom, 10) // build49: extra top 10 deleted
                     }
                     .refreshable {
                         await loadInitial()

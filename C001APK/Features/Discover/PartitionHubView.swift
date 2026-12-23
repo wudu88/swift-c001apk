@@ -260,7 +260,7 @@ public struct PartitionHubView: View {
             resetInteractionState()
         }
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
-        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // build48 top rule opening: blank + card gap
+        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // top rule opening: blank exactly (build49)
         // Center the wall in the USABLE area, not the full window: the
         // full-width frame (scrollbar at edge) centered it in 466 on the
         // outer screen, pushing the right edge under the rail. Content
