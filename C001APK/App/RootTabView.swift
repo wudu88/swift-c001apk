@@ -15,7 +15,7 @@ public struct RootTabView: View {
     @State private var topSafeInset: CGFloat = 0
     @State private var containerTopInset: CGFloat = 0 // build55 iPad top rule, measured at tab roots
     @State private var readableContentWidth: CGFloat = 0 // build55 iPad landscape system readable width
-    @State private var probeLastMeasure = "-" // build58-probe last measurer report
+    @State private var probeLastMeasure = "-" // build59-probe last measurer report
     @State private var usableWidth: CGFloat = 0
     /// Last root geometry seen, incl. while inactive (build38).
     @State private var lastRootGeometry: RootGeometry?
@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true // build58-probe: iPad top/width probe on
+    private static let probeEnabled = true // build59-probe: iPad top/width probe on
 
     public init() {}
 
@@ -67,7 +67,7 @@ public struct RootTabView: View {
                 }
             }
             .modifier(C001RootTabViewStyleModifier()) // build55: iPad sidebarAdaptable (toolbar buttons share the top tab bar row), Duo/iPhone tabBarOnly
-            .tabBarMinimizeBehavior(UIDevice.current.userInterfaceIdiom == .pad ? .never : (appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)) // build58-probe: minimize may keep iPad nav bar on its own row
+            .tabBarMinimizeBehavior(UIDevice.current.userInterfaceIdiom == .pad ? .never : (appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)) // build59-probe: minimize may keep iPad nav bar on its own row
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
             .environment(\.c001ZoomTransitionEnabled, appState.settings.enableZoomTransition)
@@ -218,7 +218,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build58-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
+                        Text("build59-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
                         Text("measure \(probeLastMeasure) glassY=\(fmt(C001ProbeStore.shared.capsule.glass.minY)) glassH=\(fmt(C001ProbeStore.shared.capsule.glass.height))")
                         Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
@@ -311,6 +311,75 @@ public struct RootTabView: View {
         String(format: "%.1f", value)
     }
 
+
+    /// build59 deep probe: dump the real UIKit hierarchy so we can
+    /// see why the iPad tab bar and navigation bar do not merge
+    /// into one row (cTop stuck at 150 = two rows). Frames are in
+    /// window coordinates.
+    private static func hierarchyProbeLines() -> [String] {
+        func f(_ r: CGRect) -> String {
+            String(format: "x=%.1f y=%.1f w=%.1f h=%.1f", r.minX, r.minY, r.width, r.height)
+        }
+        func ins(_ i: UIEdgeInsets) -> String {
+            String(format: "T%.1f L%.1f B%.1f R%.1f", i.top, i.left, i.bottom, i.right)
+        }
+        guard let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene }).first,
+              let window = scene.windows.first(where: { $0.isKeyWindow }) ?? scene.windows.first
+        else { return ["hierarchy: no window"] }
+        var lines = ["--- hierarchy build59 ---",
+                     "window \(f(window.bounds)) safe \(ins(window.safeAreaInsets)) idiom \(window.traitCollection.userInterfaceIdiom.rawValue) hSizeClass \(window.traitCollection.horizontalSizeClass.rawValue)"]
+        // View-controller chain
+        func vcLine(_ vc: UIViewController, _ depth: Int) {
+            var extra = ""
+            if let tab = vc as? UITabBarController {
+                extra = " selectedIndex=\(tab.selectedIndex) tabBarHidden=\(tab.isTabBarHidden) tabBarFrame=\(f(tab.tabBar.convert(tab.tabBar.bounds, to: nil))) items=\(tab.tabBar.items?.count ?? -1)"
+            }
+            if let nav = vc as? UINavigationController {
+                let bar = nav.navigationBar
+                extra = " navBarHidden=\(nav.isNavigationBarHidden) toolbarHidden=\(nav.isToolbarHidden) navBarFrame=\(f(bar.convert(bar.bounds, to: nil))) navBarHiddenFlag=\(bar.isHidden) alpha=\(bar.alpha) translucent=\(bar.isTranslucent) largeTitles=\(bar.prefersLargeTitles) topTitle=\(bar.topItem?.title ?? "nil") leftItems=\(bar.topItem?.leftBarButtonItems?.count ?? -1) rightItems=\(bar.topItem?.rightBarButtonItems?.count ?? -1) backItem=\(bar.backItem?.title ?? "nil")"
+            }
+            lines.append(String(repeating: "  ", count: depth) + "VC \(type(of: vc)) view=\(f(vc.view.convert(vc.view.bounds, to: nil))) safe=\(ins(vc.view.safeAreaInsets))\(extra)")
+            for child in vc.children { vcLine(child, depth + 1) }
+            if let presented = vc.presentedViewController {
+                lines.append(String(repeating: "  ", count: depth) + "presented:")
+                vcLine(presented, depth + 1)
+            }
+        }
+        if let root = window.rootViewController { vcLine(root, 0) }
+        // Bar views anywhere in the window
+        func walk(_ view: UIView, _ depth: Int) {
+            let name = String(describing: type(of: view))
+            if view is UITabBar || view is UINavigationBar || view is UIToolbar
+                || name.contains("TabBar") || name.contains("NavigationBar") || name.contains("Toolbar") {
+                var extra = ""
+                if let bar = view as? UINavigationBar {
+                    extra = " title=\(bar.topItem?.title ?? "nil") left=\(bar.topItem?.leftBarButtonItems?.count ?? -1) right=\(bar.topItem?.rightBarButtonItems?.count ?? -1) translucent=\(bar.isTranslucent) large=\(bar.prefersLargeTitles)"
+                }
+                if let bar = view as? UITabBar {
+                    extra = " items=\(bar.items?.count ?? -1) selected=\(bar.selectedItem?.title ?? "nil") translucent=\(bar.isTranslucent)"
+                }
+                if let bar = view as? UIToolbar {
+                    extra = " items=\(bar.items?.count ?? -1)"
+                }
+                var chain: [String] = []
+                var sup = view.superview
+                while let s = sup, chain.count < 6 {
+                    chain.append(String(describing: type(of: s)))
+                    sup = s.superview
+                }
+                lines.append("BAR \(name) frame=\(f(view.convert(view.bounds, to: nil))) hidden=\(view.isHidden) alpha=\(view.alpha) safe=\(ins(view.safeAreaInsets))\(extra) super=\(chain.joined(separator: "<"))")
+                // direct subviews (buttons) frames
+                for sub in view.subviews where sub.bounds.width > 0 && sub.bounds.height > 0 {
+                    lines.append("  sub \(String(describing: type(of: sub))) frame=\(f(sub.convert(sub.bounds, to: nil))) hidden=\(sub.isHidden) alpha=\(sub.alpha)")
+                }
+            }
+            for sub in view.subviews { walk(sub, depth + 1) }
+        }
+        walk(window, 0)
+        return lines
+    }
+
     /// Writes the capsule alignment probe to a shareable text file.
     /// Entry: probe overlay center-screen "导出胶囊探针" button (probe
     /// builds only; formal builds probeEnabled=false, code retained).
@@ -322,7 +391,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build58-probe iPad 顶部/宽度探针",
+            "都安 build59-probe iPad 顶部/宽度探针",
             "idiom: \(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab: \(appState.selectedTab.rawValue) containerTopInset: \(fmt(containerTopInset)) readable: \(fmt(readableContentWidth)) staticReadable: \(fmt(C001LayoutForm.measuredReadableWidth))",
             "capsuleTop: \(fmt(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening2row: \(fmt(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true))) column: \(fmt(C001LayoutForm.columnWidth(usableWidth: usableWidth)))",
             "lastMeasure: \(probeLastMeasure)",
@@ -342,9 +411,9 @@ public struct RootTabView: View {
             "replyDeck: imgs=\(probeReplyDeck.imageCount) container=\(fmt(probeReplyDeck.containerWidth)) cap=\(fmt(probeReplyDeck.widthCap)) avail=\(fmt(probeReplyDeck.available)) eff=\(fmt(probeReplyDeck.effective))",
             "replyCard: w=\(fmt(probeReplyDeck.cardWidth)) media=\(probeReplyDeck.cardMediaCount) expectCard=\(fmt(usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)))",
             "note: 在详情评论区多图评论可见时导出；replyCard.w 应等于 expectCard，replyDeck.container 应等于卡内列宽。",
-        ]
+        ] + Self.hierarchyProbeLines()
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build58-ipad-probe.txt")
+            .appendingPathComponent("duan-build59-ipad-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -1160,7 +1229,7 @@ private struct RootGeometry: Equatable {
 private struct C001RootTabViewStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         if UIDevice.current.userInterfaceIdiom == .pad {
-            content.tabViewStyle(.sidebarAdaptable).defaultAdaptableTabBarPlacement(.tabBar) // build58-probe: explicit tab-bar placement so nav toolbar shares its row
+            content.tabViewStyle(.sidebarAdaptable).defaultAdaptableTabBarPlacement(.tabBar) // build59-probe: explicit tab-bar placement so nav toolbar shares its row
         } else {
             content.tabViewStyle(.tabBarOnly)
         }
