@@ -3701,7 +3701,7 @@ public struct PageFeedView: View {
                         items: subTabs,
                         selection: activeTab,
                         titleProvider: \.title,
-                        maxWidth: max(120, min(usableWidth - 36, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4)), // Duo landscape full width 20/20 (build36); -4 glass side margins (build33)
+                        maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4), // Duo landscape full width 20/20 (build36); -4 glass side margins (build33); build53 audit: dropped min(usableWidth-36) cap that made the outer capsule 18pt narrower than home
                         onSelect: { item in
                             pagerAligner.clear()
                             withAnimation(.snappy(duration: 0.24)) {
@@ -3724,6 +3724,10 @@ public struct PageFeedView: View {
                     // incl. the rail (home/TopCategoryStrip口径);
                     // full-window centering shifted the strip right.
                     .frame(width: usableWidth, alignment: .center)
+                    // build53 audit: same strip-margin centering offset
+                    // as Home/Follow/Messages -- without it the outer
+                    // capsule sat 7pt left of home (14/0 margins).
+                    .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
                 }
             }
             .c001PageBackground()

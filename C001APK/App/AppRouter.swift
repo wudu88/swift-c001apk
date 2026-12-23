@@ -438,8 +438,8 @@ public enum C001LayoutForm: String, Sendable {
     /// reservation 44 -> 24 there. Ordinary iPhone (59) and
     /// iPad (~24) keep the 44 row; rail forms unchanged.
     public static func topCapsuleTop(topSafeInset: CGFloat) -> CGFloat {
-        if topSafeInset > 70 { return topSafeInset + 27 }
-        return topSafeInset > 0 ? topSafeInset + 47 : 25
+        if topSafeInset > 70 { return topSafeInset + 28 } // build53: capsule whole down 1 (portrait top 109->110)
+        return topSafeInset > 0 ? topSafeInset + 48 : 26 // build53: capsule whole down 1 (rail top 25->26)
     }
 
     /// Top region bottom: capsule bottom, extended to the
@@ -480,8 +480,8 @@ public enum C001LayoutForm: String, Sendable {
     /// No-capsule top blank = blank above the capsule; top-bar
     /// forms datum is the toolbar-button row bottom.
     public static func topBlankHeight(topSafeInset: CGFloat) -> CGFloat {
-        if topSafeInset > 70 { return topSafeInset + 24 } // build50: Duo portrait datum -20
-        return topSafeInset > 0 ? topSafeInset + 44 : 25
+        if topSafeInset > 70 { return topSafeInset + 25 } // build50 datum -20; build53 blank follows capsule +1
+        return topSafeInset > 0 ? topSafeInset + 45 : 26 // build53: blank above capsule +1
     }
 
     /// Frost height on no-capsule pages = the top blank.
@@ -501,7 +501,7 @@ public enum C001LayoutForm: String, Sendable {
     /// padding 3 -> 1 lands the glass on the rule top 25
     /// (24 + 1); portrait 5 already lands on 109 (104 + 5).
     public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? 5 : 1
+        topSafeInset > 0 ? 6 : 2 // build53: capsule whole down 1
     }
 
     /// Opening top content margin for no-capsule scroll pages that
