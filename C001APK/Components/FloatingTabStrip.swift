@@ -2983,6 +2983,16 @@ public final class HorizontalPagerAligner {
     public var pendingTabID: String?
     @ObservationIgnored
     private var didAttemptResync = false
+    /// Last settled container width (build65). A form switch
+    /// (fold/unfold/rotate) changes the page width while the
+    /// scroll offset stays in points, so the pager lands between
+    /// pages or on an unloaded neighbour — misaligned expanded,
+    /// fake spinner folded. Active tab is the single truth:
+    /// re-align to it on width change, ignore scrolled changes
+    /// meanwhile (pendingTabID gate).
+    @ObservationIgnored
+    private var lastContainerWidth: CGFloat = 0
+    public private(set) var lastResizeProbe: String = "-"
 
     public init() {}
 
@@ -3012,9 +3022,25 @@ public final class HorizontalPagerAligner {
     public func syncIfNeeded(
         geometry: HorizontalPagerGeometry,
         tabIDs: [String],
+        activeTabID: String? = nil,
         proxy: ScrollViewProxy,
         setScrolledID: @escaping @MainActor (String?) -> Void
     ) {
+        if geometry.containerWidth > 0 {
+            if lastContainerWidth > 0, abs(geometry.containerWidth - lastContainerWidth) > 1,
+               let activeTabID, tabIDs.contains(activeTabID) {
+                lastResizeProbe = "w \(Int(lastContainerWidth))->\(Int(geometry.containerWidth)) off \(Int(geometry.offsetX)) active \(activeTabID)"
+                pendingTabID = activeTabID
+                didAttemptResync = false
+                var tx = Transaction(animation: nil)
+                tx.disablesAnimations = true
+                withTransaction(tx) {
+                    setScrolledID(activeTabID)
+                    proxy.scrollTo(activeTabID, anchor: .leading)
+                }
+            }
+            lastContainerWidth = geometry.containerWidth
+        }
         guard let targetID = pendingTabID,
               geometry.containerWidth > 0,
               let targetIndex = tabIDs.firstIndex(of: targetID) else { return }
@@ -3088,15 +3114,62 @@ public struct ActiveContentScrollViewBinder: UIViewControllerRepresentable {
 
     @MainActor
     public final class Coordinator {
+        // build65: form switch (fold/unfold/rotate) transiently
+        // shrinks LazyVStack contentSize, clamping contentOffset
+        // to top. Preserve scroll position as a ratio of content
+        // height (content reflows across forms, points do not
+        // map) and restore after layout settles. System scroll
+        // view remains the single truth; this only undoes the
+        // resize clamp, never writes during normal scrolling.
+        private var lastBoundsWidth: CGFloat = 0
+        private var savedOffsetRatio: CGFloat = 0
+        private var savedOffsetY: CGFloat = 0
+        private var restoreTask: Task<Void, Never>?
+
         func sync(from vc: UIViewController, isActive: Bool) {
             guard let scrollView = enclosingVerticalScrollView(for: vc.view) else { return }
             scrollView.scrollsToTop = isActive
+            preserveOffsetAcrossResize(scrollView)
 
             if isActive, let navChild = enclosingNavigationChild(for: vc) {
                 if navChild.contentScrollView(for: .bottom) !== scrollView {
                     navChild.setContentScrollView(scrollView, for: .bottom)
                 }
             }
+        }
+
+        private func preserveOffsetAcrossResize(_ scrollView: UIScrollView) {
+            let width = scrollView.bounds.width
+            guard width > 0 else { return }
+            if lastBoundsWidth > 0, abs(width - lastBoundsWidth) > 1 {
+                if savedOffsetY > 80 {
+                    restoreTask?.cancel()
+                    let ratio = savedOffsetRatio
+                    let fallbackY = savedOffsetY
+                    restoreTask = Task { @MainActor [weak self, weak scrollView] in
+                        defer { self?.restoreTask = nil }
+                        for delay in [50, 200, 500] {
+                            try? await Task.sleep(for: .milliseconds(delay))
+                            guard let scrollView, !scrollView.isDragging, !scrollView.isDecelerating else { return }
+                            let maxY = max(0, scrollView.contentSize.height - scrollView.bounds.height)
+                            guard maxY > 80 else { continue }
+                            let target = min(maxY, max(fallbackY, ratio * scrollView.contentSize.height))
+                            if scrollView.contentOffset.y < target - 80 {
+                                scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: target), animated: false)
+                            } else {
+                                return
+                            }
+                        }
+                    }
+                }
+            } else if restoreTask == nil || restoreTask?.isCancelled == true {
+                // Stable width: track position for the next resize.
+                savedOffsetY = scrollView.contentOffset.y
+                if scrollView.contentSize.height > 0 {
+                    savedOffsetRatio = scrollView.contentOffset.y / scrollView.contentSize.height
+                }
+            }
+            lastBoundsWidth = width
         }
 
         private func enclosingVerticalScrollView(for view: UIView?) -> UIScrollView? {

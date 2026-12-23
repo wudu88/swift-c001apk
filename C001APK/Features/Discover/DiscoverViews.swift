@@ -186,6 +186,7 @@ public struct TopicDetailView: View {
                                 pagerAligner.syncIfNeeded(
                                     geometry: pagerGeo,
                                     tabIDs: activeTabs.map(\.id),
+                                    activeTabID: activeTabID,
                                     proxy: horizontalProxy
                                 ) { scrolledTabID = $0 }
                             }
@@ -931,6 +932,7 @@ public struct ProductDetailView: View {
                                 pagerAligner.syncIfNeeded(
                                     geometry: pagerGeo,
                                     tabIDs: activeChips.map(\.id),
+                                    activeTabID: activeTabID,
                                     proxy: horizontalProxy
                                 ) { scrolledTabID = $0 }
                             }
@@ -3683,6 +3685,7 @@ public struct PageFeedView: View {
                             pagerAligner.syncIfNeeded(
                                 geometry: pagerGeo,
                                 tabIDs: subTabs.map(\.id),
+                                activeTabID: selectedTabID,
                                 proxy: horizontalProxy
                             ) { scrolledTabID = $0 }
                         }
