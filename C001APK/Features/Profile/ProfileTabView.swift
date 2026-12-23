@@ -1,5 +1,6 @@
 import CoolapkKit
 import SwiftUI
+import UIKit
 
 public struct ProfileTabView: View {
     @Environment(AppState.self) private var appState
@@ -229,11 +230,13 @@ public struct ProfileTabView: View {
         .modifier(C001RailListExpansion(railInset: railInset))
         .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .navigationTitle(UIDevice.current.userInterfaceIdiom == .pad ? "" : "") // build58-probe: empty title placeholder, iPad merge trial
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Separate items + fixed spacer like Home (build44
             // user定版): a ToolbarItemGroup joins both icons into
             // one shared glass capsule; Home's are separate.
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: UIDevice.current.userInterfaceIdiom == .pad ? .primaryAction : .topBarTrailing) { // build58-probe
                 Button {
                     appState.push(.messages)
                 } label: {
@@ -251,9 +254,9 @@ public struct ProfileTabView: View {
             }
             .c001VerticalPreferred() // badge ZStack is a custom view (build44)
 
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            if UIDevice.current.userInterfaceIdiom != .pad { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
 
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: UIDevice.current.userInterfaceIdiom == .pad ? .primaryAction : .topBarTrailing) { // build58-probe
                 Button {
                     appState.push(.settings())
                 } label: {

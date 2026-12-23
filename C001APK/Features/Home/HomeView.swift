@@ -269,6 +269,8 @@ public struct HomeView: View {
             // through under the glass (user定版). The earlier black band
             // was the pager scroll-edge darkening, now hidden above.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .navigationTitle("") // build58-probe: empty title placeholder, iPad merge trial (user hypothesis)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Duo rail forms (outer + inner landscape, trailing safe
                 // inset >= 60): avatar joins search/bell in the right rail
@@ -293,7 +295,7 @@ public struct HomeView: View {
                 // settles) and on form change.
                 ToolbarItem(
                     id: avatarInRail ? "home-avatar-rail-\(avatarToolbarGeneration)" : "home-avatar-leading-\(avatarToolbarGeneration)",
-                    placement: avatarInRail ? .topBarTrailing : .topBarLeading
+                    placement: UIDevice.current.userInterfaceIdiom == .pad ? .navigation : (avatarInRail ? .topBarTrailing : .topBarLeading) // build58-probe: semantic placement so iPad toolbar shares tab bar row
                 ) {
                     homeAvatarMenuButton
                 }
@@ -303,13 +305,13 @@ public struct HomeView: View {
                 // search/bell in one shared glass capsule (build24):
                 // a fixed toolbar spacer breaks the shared background
                 // grouping between the avatar and the trailing pair.
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                if UIDevice.current.userInterfaceIdiom != .pad { ToolbarSpacer(.fixed, placement: .topBarTrailing) } // build58-probe: spacer may pin nav row on iPad
 
                 // Top search button only when the tab bar has no
                 // search tab (build35): tabbar 搜索 selected -> top
                 // button hidden, otherwise shown.
                 if !appState.settings.rootTabConfig.visibleTabs.contains(.search) {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: UIDevice.current.userInterfaceIdiom == .pad ? .primaryAction : .topBarTrailing) {
                         Button {
                             appState.push(.search)
                         } label: {
@@ -324,10 +326,10 @@ public struct HomeView: View {
                     // spacer口径 as avatar/profile). Inside the
                     // search-visible branch so hiding search does
                     // not leave a double spacer before envelope.
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    if UIDevice.current.userInterfaceIdiom != .pad { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: UIDevice.current.userInterfaceIdiom == .pad ? .primaryAction : .topBarTrailing) {
                     Button {
                         appState.push(.messages)
                     } label: {
