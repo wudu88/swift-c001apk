@@ -26,7 +26,7 @@ public struct SearchView: View {
     @State private var frozenSuggestionQuery = ""
     @State private var frozenSuggestions: [String] = []
 
-    public init() {}
+    public init(isRootTab: Bool = false) { self.isRootTab = isRootTab }
 
     private var isShowingResults: Bool {
         let trimmedQuery = appState.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
