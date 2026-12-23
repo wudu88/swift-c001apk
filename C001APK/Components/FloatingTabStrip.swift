@@ -2526,6 +2526,7 @@ public struct CollapsedNavEntityToolbar: ToolbarContent {
             .padding(.horizontal, 4)
             .padding(.vertical, 2)
         }
+        .c001HorizontalOnly() // entity pill is top-bar content (build44)
     }
 }
 

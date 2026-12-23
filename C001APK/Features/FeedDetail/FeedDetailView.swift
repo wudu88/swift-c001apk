@@ -94,6 +94,7 @@ public struct FeedDetailView: View {
                         toolbarMoreMenu(feed)
                     }
                 }
+                .c001VerticalPreferred() // menu/progress custom content (build44)
             }
         }
         .animation(.easeInOut(duration: 0.18), value: showCollapsedNavToolbar)
@@ -526,7 +527,7 @@ public struct FeedDetailView: View {
                 }
             }
             .listStyle(.plain)
-            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -580,11 +581,16 @@ public struct FeedDetailView: View {
                 // Overlay frame is the usable width, so trailing padding
                 // goes negative by (rail inset - 24) for the 48pt bar.
                 // Ordinary forms keep the bottom-right float.
-                // build43 (his order): whole column 8pt right in every
-                // form -- rail center window-48 -> window-40 (right
-                // edge 16pt from screen edge, no clipping), ordinary
-                // trailing 16 -> 8.
-                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 16) : 8)
+                // build43/44 (his order): whole column 8pt right in
+                // every form -- rail center window-48 -> window-40,
+                // ordinary trailing 16 -> 8. Rail shift via offset:
+                // build43 changed the negative trailing padding
+                // (-60 -> -68) and the column did not move on device
+                // (overlay alignment positions the padded frame, the
+                // extra negative padding was absorbed by layout).
+                // Offset shifts rendering and hit area together.
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : 8)
+                .offset(x: railInset > 0 ? 8 : 0)
                 .padding(.bottom, 12)
         }
     }

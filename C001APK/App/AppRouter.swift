@@ -20,6 +20,10 @@ private struct OledPureBlackKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
+private struct ZoomTransitionEnabledKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 public extension EnvironmentValues {
     var zoomNamespace: Namespace.ID? {
         get { self[ZoomNamespaceKey.self] }
@@ -39,6 +43,14 @@ public extension EnvironmentValues {
     var oledPureBlack: Bool {
         get { self[OledPureBlackKey.self] }
         set { self[OledPureBlackKey.self] = newValue }
+    }
+
+    /// Zoom transition setting (build44, default off). Every zoom
+    /// source/destination helper reads this one truth, so the
+    /// setting covers all routes, cards, media and video.
+    var c001ZoomTransitionEnabled: Bool {
+        get { self[ZoomTransitionEnabledKey.self] }
+        set { self[ZoomTransitionEnabledKey.self] = newValue }
     }
 }
 
@@ -95,43 +107,93 @@ public struct C001NestedSurfaceModifier: ViewModifier {
     }
 }
 
-public extension View {
+public extension ToolbarContent {
+    /// Duo vertical bar (iOS 27.1, HIG Designing for iPhone Duo):
+    /// the system only moves symbol toolbar items into the side
+    /// rail; custom-view items stay in the horizontal top bar
+    /// unless marked verticalPreferred -- the likely root cause
+    /// of the home avatar occasionally landing at the top
+    /// (build44 audit). Deployment target is 26.1, so guard.
     @ViewBuilder
-    func applyZoomSource(id: String?, in namespace: Namespace.ID?, cornerRadius: CGFloat? = nil) -> some View {
-        if let id, let namespace {
-            if let cornerRadius {
-                self.matchedTransitionSource(id: id, in: namespace) { configuration in
+    func c001VerticalPreferred() -> some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            self.axisBehavior(.verticalPreferred)
+        } else {
+            self
+        }
+    }
+
+    /// Category strips / collapsed entity pill are horizontal
+    /// top-bar content by design; pin them there so the system
+    /// never tries to move them into the rail.
+    @ViewBuilder
+    func c001HorizontalOnly() -> some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            self.axisBehavior(.horizontalOnly)
+        } else {
+            self
+        }
+    }
+}
+
+/// Zoom source gated by the user setting (build44): off = no
+/// matched source registered at all, plain system transition.
+private struct C001ZoomSourceModifier: ViewModifier {
+    let id: String?
+    let namespace: Namespace.ID?
+    let cornerRadius: CGFloat?
+    let capsule: Bool
+    @Environment(\.c001ZoomTransitionEnabled) private var zoomEnabled
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if zoomEnabled, let id, let namespace {
+            if capsule {
+                content
+                    .padding(3)
+                    .matchedTransitionSource(id: id, in: namespace)
+                    .padding(-3)
+            } else if let cornerRadius {
+                content.matchedTransitionSource(id: id, in: namespace) { configuration in
                     configuration
                         .background(Color.clear)
                         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 }
             } else {
-                self.matchedTransitionSource(id: id, in: namespace)
+                content.matchedTransitionSource(id: id, in: namespace)
             }
         } else {
-            self
+            content
         }
     }
+}
+
+private struct C001ZoomTransitionModifier: ViewModifier {
+    let sourceID: String?
+    let namespace: Namespace.ID?
+    @Environment(\.c001ZoomTransitionEnabled) private var zoomEnabled
 
     @ViewBuilder
+    func body(content: Content) -> some View {
+        if zoomEnabled, let sourceID, let namespace {
+            content.navigationTransition(.zoom(sourceID: sourceID, in: namespace))
+        } else {
+            content
+        }
+    }
+}
+
+public extension View {
+    func applyZoomSource(id: String?, in namespace: Namespace.ID?, cornerRadius: CGFloat? = nil) -> some View {
+        modifier(C001ZoomSourceModifier(id: id, namespace: namespace, cornerRadius: cornerRadius, capsule: false))
+    }
+
     func applyZoomCapsuleSource(id: String?, in namespace: Namespace.ID?) -> some View {
-        if let id, let namespace {
-            self
-                .padding(3)
-                .matchedTransitionSource(id: id, in: namespace)
-                .padding(-3)
-        } else {
-            self
-        }
+        modifier(C001ZoomSourceModifier(id: id, namespace: namespace, cornerRadius: nil, capsule: true))
     }
 
-    @ViewBuilder
     func applyZoomTransition(sourceID: String?, in namespace: Namespace.ID?) -> some View {
-        if let sourceID, let namespace {
-            self.navigationTransition(.zoom(sourceID: sourceID, in: namespace))
-        } else {
-            self
-        }
+        modifier(C001ZoomTransitionModifier(sourceID: sourceID, namespace: namespace))
     }
 
     func c001CardStyle(cornerRadius: CGFloat = 16) -> some View {
@@ -395,7 +457,7 @@ public struct C001RailListExpansion: ViewModifier {
             ? trailingSafeInset + C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             : 16
         return content
-            .ignoresSafeArea(.container, edges: .trailing)
+            .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom]) // no top/bottom bands (build44)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             // Indicator at the screen right edge, not inset by the
@@ -431,7 +493,7 @@ public struct C001RailScrollExpansion: ViewModifier {
             ? C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             : railInset
         return content
-            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators)

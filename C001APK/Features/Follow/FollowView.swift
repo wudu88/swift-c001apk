@@ -8,7 +8,7 @@ public struct FollowView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
-    private var columnLeadingExtra: CGFloat { C001LayoutForm.columnLeadingExtra(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
+    private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = FollowViewModel()
     @State private var scrolledSegment: FollowSegment? = .all
@@ -26,7 +26,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: columnLeadingExtra)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: contentLeadingPad, railInset: railInset)
                             } else {
                                 Color.clear
                             }
@@ -41,8 +41,9 @@ public struct FollowView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledSegment)
             .clipped()
-            .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // content to top/bottom edge, no bands (build44)
             .c001PageBackground()
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar) // no nav band, like Home/Profile (build44)
             .c001MinimalBackButton(isActive: showsBackButton)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -66,6 +67,7 @@ public struct FollowView: View {
                         }
                     )
                 }
+                .c001HorizontalOnly() // category strip stays in top bar (build44)
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -110,7 +112,11 @@ public struct FollowSegmentPageView: View {
     let viewModel: FollowViewModel
     let seg: FollowSegment
     var trailingRailInset: CGFloat = 0
+    /// Leading scroll-content pad (central leadingContentPad:
+    /// outer 2 / portrait 4 / landscape 89; card margins
+    /// 14/16/101 with the 12pt row inset).
     var leadingExtra: CGFloat = 0
+    var railInset: CGFloat = 0
     /// Opening offset inside scroll content (home passes 58 so content
     /// scrolls under the floating capsule; standalone follow tab keeps 8).
     var topSpacerHeight: CGFloat = 8
@@ -123,6 +129,7 @@ public struct FollowSegmentPageView: View {
         seg: FollowSegment,
         trailingRailInset: CGFloat = 0,
         leadingExtra: CGFloat = 0,
+        railInset: CGFloat = 0,
         topSpacerHeight: CGFloat = 8,
         isActivePage: Bool = true,
         onScrollMetrics: ((VerticalScrollMetrics, VerticalScrollMetrics) -> Void)? = nil,
@@ -132,6 +139,7 @@ public struct FollowSegmentPageView: View {
         self.seg = seg
         self.trailingRailInset = trailingRailInset
         self.leadingExtra = leadingExtra
+        self.railInset = railInset
         self.topSpacerHeight = topSpacerHeight
         self.isActivePage = isActivePage
         self.onScrollMetrics = onScrollMetrics
@@ -210,7 +218,7 @@ public struct FollowSegmentPageView: View {
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 }
-                .padding(.leading, leadingExtra + 4 - (leadingExtra == 0 && trailingRailInset > 10 ? 2 : 0)) // outer card left margin 14 (build35)
+                .padding(.leading, leadingExtra) // central leadingContentPad, same口径 as Home (build44)
                 .padding(.trailing, trailingRailInset)
                 .background {
                     ActiveContentScrollViewBinder(isActive: isActivePage)
@@ -224,6 +232,8 @@ public struct FollowSegmentPageView: View {
                 onScrollMetrics?(oldMetrics, newMetrics)
                 onScrollDelta?(oldMetrics.offset, newMetrics.offset)
             }
+            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
+            .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge (build44)
             .refreshable {
                 await viewModel.loadInitial(segment: seg, appState: appState, force: true)
             }

@@ -63,6 +63,14 @@ public struct SettingsView: View {
                 // Tab bar shrink-on-scroll switch (build36: renamed
                 // for findability, same setting/key as before).
                 Toggle("底栏滑动时缩回", isOn: $settings.autoMinimizeTabBarOnScroll)
+                Toggle(isOn: $settings.enableZoomTransition) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Zoom 转场动画")
+                        Text("打开：进详情从卡片展开、预览图片从缩略图展开，返回靠拖拽缩回。关闭：系统推入/升起，开启系统全局滑动返回（左边缘右滑）。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Toggle("不写东西（隐藏发布按钮）", isOn: $settings.hideHomePublishButton)
                 Toggle("触感反馈", isOn: $settings.enableHapticFeedback)
             }

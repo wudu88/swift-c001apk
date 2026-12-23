@@ -47,6 +47,7 @@ public struct CaptchaWebViewSheet: View {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .alert("反复出现人机验证？", isPresented: $showHelp) {
                 Button("自动获取数盟标识") {

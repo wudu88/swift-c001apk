@@ -10,7 +10,6 @@ public struct HomeView: View {
     @Environment(\.c001UsableWidth) private var usableWidth
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 750 card shifted right (97/20, build35) via leading extra.
-    private var columnLeadingExtra: CGFloat { C001LayoutForm.columnLeadingExtra(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
 
@@ -299,6 +298,7 @@ public struct HomeView: View {
                 ) {
                     homeAvatarMenuButton
                 }
+                .c001VerticalPreferred() // custom avatar view: rail, not top bar (build44)
 
                 // Avatar is its own glass button, not joined with
                 // search/bell in one shared glass capsule (build24):
@@ -314,7 +314,8 @@ public struct HomeView: View {
                         Button {
                             appState.push(.search)
                         } label: {
-                            Image(systemName: "magnifyingglass")
+                            Label("搜索", systemImage: "magnifyingglass")
+                                .labelStyle(.iconOnly)
                         }
                         .accessibilityLabel("搜索")
                     }
@@ -325,7 +326,7 @@ public struct HomeView: View {
                         appState.push(.messages)
                     } label: {
                         ZStack(alignment: .topTrailing) {
-                            Image(systemName: "message") // build40: message bubble, not bell (user定版); unread badge retained
+                            Image(systemName: "envelope") // build44: envelope unified with profile (user定版); unread badge retained
                             if appState.hasUnreadMessages {
                                 Circle()
                                     .fill(.red)
@@ -336,6 +337,7 @@ public struct HomeView: View {
                     }
                     .accessibilityLabel("消息")
                 }
+                .c001VerticalPreferred() // badge ZStack is a custom view (build44)
             }
             .onChange(of: railInset) { _, inset in
                 if inset > 0 { latchRailForm(layoutForm) }
@@ -833,7 +835,8 @@ public struct HomeView: View {
                 viewModel: followViewModel,
                 seg: activeSeg,
                 trailingRailInset: contentTrailingPad,
-                leadingExtra: columnLeadingExtra,
+                leadingExtra: contentLeadingPad,
+                railInset: railInset,
                 topSpacerHeight: capsuleBottom + 14 + 46,
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in

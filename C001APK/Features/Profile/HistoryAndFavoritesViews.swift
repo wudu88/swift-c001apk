@@ -200,18 +200,28 @@ public struct HistoryListView: View {
         .toolbar {
             if !appState.historyAndFav.history.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button(isSelecting ? "完成" : "多选") {
+                    Button {
                         withAnimation(.snappy(duration: 0.2)) {
                             isSelecting.toggle()
                             if !isSelecting { selectedLocalIDs.removeAll() }
                         }
+                    } label: {
+                        Label(isSelecting ? "完成" : "多选",
+                              systemImage: isSelecting ? "checkmark" : "checkmark.circle")
+                            .labelStyle(.iconOnly)
                     }
+                    .accessibilityLabel(isSelecting ? "完成" : "多选")
                     if !isSelecting {
-                        Button("清空本机", role: .destructive) {
+                        Button(role: .destructive) {
                             appState.historyAndFav.clearHistory()
+                        } label: {
+                            Label("清空本机", systemImage: "trash")
+                                .labelStyle(.iconOnly)
                         }
+                        .accessibilityLabel("清空本机")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -586,24 +596,40 @@ public struct FavoritesListView: View {
                 .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            // Separate items + fixed spacers, not one joined group
+            // (build44, same口径 as Home/Profile).
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     newFolderLocation = (appState.accounts.isLoggedIn && appState.settings.defaultFavoriteTarget == .cloud) ? .cloud : .local
                     showCreateFolderSheet = true
                 } label: {
-                    Image(systemName: "folder.badge.plus")
+                    Label("新建收藏夹", systemImage: "folder.badge.plus")
+                        .labelStyle(.iconOnly)
                 }
                 .accessibilityLabel("新建收藏夹")
+            }
 
-                if !unifiedVisibleFavorites.isEmpty && !isManagingFolders {
-                    Button(isSelectingItems ? "完成" : "多选") {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+            if !unifiedVisibleFavorites.isEmpty && !isManagingFolders {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         withAnimation(.snappy(duration: 0.2)) {
                             isSelectingItems.toggle()
                             if !isSelectingItems { selectedItemIDs.removeAll() }
                         }
+                    } label: {
+                        Label(isSelectingItems ? "完成" : "多选",
+                              systemImage: isSelectingItems ? "checkmark" : "checkmark.circle")
+                            .labelStyle(.iconOnly)
                     }
+                    .accessibilityLabel(isSelectingItems ? "完成" : "多选")
                 }
+            }
 
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
                         newFolderLocation = (appState.accounts.isLoggedIn && appState.settings.defaultFavoriteTarget == .cloud) ? .cloud : .local
@@ -711,13 +737,16 @@ public struct FavoritesListView: View {
     private var folderSectionHeaderRow: some View {
         HStack(spacing: 8) {
             sectionHeader("收藏夹列表")
-            Spacer()
+                .layoutPriority(0) // title truncates, buttons never squeeze it (build44)
+            Spacer(minLength: 8)
             if isSyncingCloud {
                 ProgressView()
                     .controlSize(.small)
             }
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
+                    // fixedSize below: header buttons keep natural
+                    // width, opening animation must not shift title
                     Button {
                         newFolderLocation = (appState.accounts.isLoggedIn && appState.settings.defaultFavoriteTarget == .cloud) ? .cloud : .local
                         showCreateFolderSheet = true
@@ -731,6 +760,7 @@ public struct FavoritesListView: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.plain)
+                    .fixedSize()
 
                     if mergedFolders.contains(where: \.isDeletable) {
                         Button {
@@ -750,6 +780,7 @@ public struct FavoritesListView: View {
                                 .foregroundStyle(isManagingFolders ? Color.accentColor : Color.primary)
                         }
                         .buttonStyle(.plain)
+                        .fixedSize()
                     }
                 }
             }
@@ -764,7 +795,7 @@ public struct FavoritesListView: View {
             } else {
                 sectionHeader("全部收藏内容")
             }
-            Spacer()
+            Spacer(minLength: 8)
             if selectedFolderKey != nil {
                 Button {
                     withAnimation(.snappy) { selectedFolderKey = nil }
@@ -778,6 +809,7 @@ public struct FavoritesListView: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
+                .fixedSize()
             }
         }
         .padding(.trailing, 14)
@@ -1212,6 +1244,8 @@ public struct FavoritesListView: View {
         Text(text)
             .font(.headline)
             .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
             .padding(.horizontal, 16)
             .padding(.top, 4)
     }
@@ -1369,12 +1403,17 @@ public struct LocalFollowListView: View {
         .toolbar {
             if !localEmpty || !uniqueCloudUsers.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(isSelecting ? "完成" : "多选") {
+                    Button {
                         withAnimation(.snappy(duration: 0.2)) {
                             isSelecting.toggle()
                             if !isSelecting { selectedKeys.removeAll() }
                         }
+                    } label: {
+                        Label(isSelecting ? "完成" : "多选",
+                              systemImage: isSelecting ? "checkmark" : "checkmark.circle")
+                            .labelStyle(.iconOnly)
                     }
+                    .accessibilityLabel(isSelecting ? "完成" : "多选")
                 }
             }
         }
@@ -1546,7 +1585,7 @@ public struct UserRepliesListView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledTab)
         .clipped()
-        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
         .c001PageBackground()
         .c001MinimalBackButton(isActive: true)
         .toolbar {
@@ -1563,6 +1602,7 @@ public struct UserRepliesListView: View {
                     }
                 )
             }
+            .c001HorizontalOnly() // category strip stays in top bar (build44)
         }
         .onChange(of: scrolledTab) { _, next in
             if let next, next != activeTab { activeTab = next }

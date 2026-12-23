@@ -284,6 +284,7 @@ public struct TopicDetailView: View {
                         .accessibilityLabel("排序方式")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .animation(.snappy(duration: 0.24), value: !currentSortOptions.isEmpty)
             .onChange(of: scrolledTabID) { _, newValue in
@@ -1027,6 +1028,7 @@ public struct ProductDetailView: View {
                         .accessibilityLabel("排序方式")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .animation(.snappy(duration: 0.24), value: !currentSortOptions.isEmpty)
             .onChange(of: scrolledTabID) { _, newValue in
@@ -1935,6 +1937,7 @@ public struct AppDetailView: View {
                     }
                     .accessibilityLabel("排序方式")
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .overlay(alignment: .bottomTrailing) {
                 if !appState.settings.hideHomePublishButton {
@@ -3788,6 +3791,7 @@ public struct PageFeedView: View {
                         .accessibilityLabel("排序方式")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .animation(.snappy(duration: 0.24), value: !currentSortOptions.isEmpty)
             .overlay(alignment: .bottomTrailing) {
@@ -4340,6 +4344,7 @@ public struct CoolPicView: View {
                         }
                     )
                 }
+                .c001HorizontalOnly() // category strip stays in top bar (build44)
             }
             .overlay(alignment: .bottomTrailing) {
                 if !appState.settings.hideHomePublishButton {
@@ -4993,6 +4998,7 @@ public struct ProductCategoryBrowserView: View {
                         )
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     }
+                    .c001HorizontalOnly() // category strip stays in top bar (build44)
                 }
             }
             .searchable(

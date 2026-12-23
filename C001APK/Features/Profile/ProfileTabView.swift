@@ -229,12 +229,15 @@ public struct ProfileTabView: View {
         .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            // Separate items + fixed spacer like Home (build44
+            // user定版): a ToolbarItemGroup joins both icons into
+            // one shared glass capsule; Home's are separate.
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     appState.push(.messages)
                 } label: {
                     ZStack(alignment: .topTrailing) {
-                        Image(systemName: "bell")
+                        Image(systemName: "envelope") // build44: envelope unified with Home, badge retained
                         if appState.hasUnreadMessages {
                             Circle()
                                 .fill(.red)
@@ -244,11 +247,17 @@ public struct ProfileTabView: View {
                     }
                 }
                 .accessibilityLabel("消息")
+            }
+            .c001VerticalPreferred() // badge ZStack is a custom view (build44)
 
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     appState.push(.settings())
                 } label: {
-                    Image(systemName: "gearshape")
+                    Label("设置", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
                 }
                 .accessibilityLabel("设置")
             }

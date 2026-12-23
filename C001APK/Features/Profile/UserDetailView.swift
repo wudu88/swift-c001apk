@@ -264,6 +264,7 @@ public struct UserDetailView: View {
                         .accessibilityLabel("更多选项")
                     }
                 }
+                .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             }
             .onChange(of: scrolledTab) { _, newTab in
                 guard let newTab else { return }

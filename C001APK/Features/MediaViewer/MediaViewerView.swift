@@ -16,6 +16,7 @@ public struct MediaViewerView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.zoomNamespace) private var zoomNamespace
 
     @State private var currentIndex: Int
     @State private var scrolledIndex: Int?
@@ -144,7 +145,12 @@ public struct MediaViewerView: View {
             .animation(.snappy(duration: 0.22), value: appState.toastMessage)
             .frame(width: containerSize.width, height: containerSize.height)
             .ignoresSafeArea(.all)
-            .simultaneousGesture(dismissDragGesture)
+            // Custom swipe-down only when zoom is off; with zoom on
+            // the system drag-shrink owns dismissal (build44).
+            .simultaneousGesture(
+                dismissDragGesture,
+                including: appState.settings.enableZoomTransition ? .none : .all
+            )
         }
         .statusBarHidden(!showControls)
         .persistentSystemOverlays(showControls ? .automatic : .hidden)
@@ -153,14 +159,20 @@ public struct MediaViewerView: View {
                 loopLivePhoto = true
             }
         }
-        // No zoom transition (build42): .navigationTransition(.zoom)
-        // on the cover made swipe-down shrink toward a source
-        // thumbnail whose id changed with the current index --
-        // after paging, that source often is not mounted, and the
-        // horizontal pager stole the gesture's horizontal part,
-        // so only a diagonal drag dismissed reliably. Dismissal
-        // is the direction-locked swipe-down below (Photos habit)
-        // plus the system glass close button in the overlay.
+        // Zoom only when the user enables it (build44 setting,
+        // default off): .navigationTransition(.zoom) on the cover
+        // made swipe-down shrink toward a source thumbnail whose
+        // id changed with the current index -- after paging, that
+        // source often is not mounted, and the horizontal pager
+        // stole the gesture's horizontal part, so only a diagonal
+        // drag dismissed reliably (build42). Off = direction-locked
+        // swipe-down dismiss (Photos habit) plus the glass close
+        // button; on = zoom from thumbnail, drag-shrink to return.
+        .applyZoomTransition(
+            sourceID: appState.settings.enableZoomTransition
+                ? presentation.sourceID(at: currentIndex) : nil,
+            in: zoomNamespace
+        )
     }
 
     /// Swipe-down to dismiss, direction-locked so it never fights

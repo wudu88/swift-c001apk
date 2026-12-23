@@ -123,6 +123,7 @@ public struct SearchView: View {
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
+                .c001HorizontalOnly() // category strip stays in top bar (build44)
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -522,7 +523,7 @@ public struct SearchView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledCategory)
         .clipped()
-        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             if scrolledCategory != viewModel.category {
@@ -700,6 +701,7 @@ public struct ScopedSearchView: View {
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
+                .c001HorizontalOnly() // category strip stays in top bar (build44)
             }
 
             ToolbarItem(placement: .topBarTrailing) {

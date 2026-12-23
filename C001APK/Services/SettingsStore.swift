@@ -159,6 +159,13 @@ public final class SettingsStore {
     public var autoMinimizeTabBarOnScroll: Bool {
         didSet { defaults.set(autoMinimizeTabBarOnScroll, forKey: "settings.autoMinimizeTabBarOnScroll") }
     }
+    /// Zoom transition for feed detail + media preview (build44,
+    /// his order). Default off: plain push/cover with the system
+    /// global swipe-back. On: zoom from card/thumbnail, return by
+    /// drag-shrink (replaces edge swipe-back).
+    public var enableZoomTransition: Bool {
+        didSet { defaults.set(enableZoomTransition, forKey: "settings.enableZoomTransition") }
+    }
     public var autoExpandCategoryWheelOnScroll: Bool {
         didSet { defaults.set(autoExpandCategoryWheelOnScroll, forKey: Self.autoExpandCategoryWheelKey) }
     }
@@ -321,6 +328,7 @@ public final class SettingsStore {
             self.customAccentColorRGB = .defaultCoolapkGreen
         }
         self.autoMinimizeTabBarOnScroll = defaults.object(forKey: "settings.autoMinimizeTabBarOnScroll") as? Bool ?? true
+        self.enableZoomTransition = defaults.object(forKey: "settings.enableZoomTransition") as? Bool ?? false
         self.autoExpandCategoryWheelOnScroll = defaults.object(forKey: Self.autoExpandCategoryWheelKey) as? Bool ?? false
         if let savedWheelOffset = defaults.object(forKey: Self.categoryWheelVerticalOffsetRatioKey) as? NSNumber {
             self.categoryWheelVerticalOffsetRatio = min(1.0, max(0.0, savedWheelOffset.doubleValue))

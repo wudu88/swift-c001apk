@@ -112,7 +112,7 @@ public struct InAppWebView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Image(systemName: "xmark")
+                    Label("关闭", systemImage: "xmark").labelStyle(.iconOnly)
                 }
                 .accessibilityLabel("关闭")
 
@@ -120,7 +120,7 @@ public struct InAppWebView: View {
                     Button {
                         send(.goBack)
                     } label: {
-                        Image(systemName: "chevron.backward")
+                        Label("后退", systemImage: "chevron.backward").labelStyle(.iconOnly)
                     }
                     .accessibilityLabel("后退")
                 }
@@ -129,11 +129,12 @@ public struct InAppWebView: View {
                     Button {
                         send(.goForward)
                     } label: {
-                        Image(systemName: "chevron.forward")
+                        Label("前进", systemImage: "chevron.forward").labelStyle(.iconOnly)
                     }
                     .accessibilityLabel("前进")
                 }
             }
+            .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

@@ -245,7 +245,8 @@ public struct SwipeDeckView: View {
                 Button {
                     stepDeck(by: -1)
                 } label: {
-                    Image(systemName: "arrow.uturn.backward")
+                    Label("上一条", systemImage: "arrow.uturn.backward")
+                        .labelStyle(.iconOnly)
                 }
                 .disabled(viewModel.currentIndex == 0)
                 .opacity(viewModel.currentIndex > 0 ? 1 : 0)
@@ -268,6 +269,8 @@ public struct SwipeDeckView: View {
                 }
                 .accessibilityLabel("换一批")
             }
+            .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
+            .c001VerticalPreferred() // spinner ZStack is a custom view (build44)
         }
         .sheet(item: Binding(
             get: { shareFileURL.map { SwipeShareFileItem(url: $0) } },

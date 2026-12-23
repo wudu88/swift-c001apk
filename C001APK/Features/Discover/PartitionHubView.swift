@@ -259,7 +259,7 @@ public struct PartitionHubView: View {
             isGridReady = false
             resetInteractionState()
         }
-        .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
+        .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
         // Center the wall in the USABLE area, not the full window: the
         // full-width frame (scrollbar at edge) centered it in 466 on the
         // outer screen, pushing the right edge under the rail. Content
@@ -296,6 +296,7 @@ public struct PartitionHubView: View {
                 }
                 .accessibilityLabel(isEditing ? "完成编辑" : "编辑小组件")
             }
+            .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
         }
         .sheet(isPresented: $showAddWidgetSheet) {
             PartitionWidgetPickerSheet(

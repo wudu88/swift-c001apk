@@ -652,6 +652,7 @@ public struct ChatThreadView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("查看用户主页")
             }
+            .c001VerticalPreferred() // custom avatar view (build44)
         }
         .task(id: appState.sessionVersion) {
             lastObservedTailID = nil
