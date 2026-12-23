@@ -997,7 +997,7 @@ public struct HomeView: View {
             .refreshable {
                 await viewModel.loadInitial(tab: tab, appState: appState, force: true)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
+            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only // gradient frosted glass above the capsule, content shows through (system scroll edge)
             .overlay(alignment: .topLeading) {
                 if tab == .topic {
                     // Topic total width = other pages (build35): tab
@@ -1148,7 +1148,7 @@ public struct HomeView: View {
         .refreshable {
             await viewModel.loadInitialServerTab(tab, appState: appState, force: true)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted glass above the capsule, content shows through (system scroll edge)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only // gradient frosted glass above the capsule, content shows through (system scroll edge)
     }
 
     private struct HomePagerGeometry: Equatable {

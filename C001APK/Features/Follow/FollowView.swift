@@ -271,7 +271,7 @@ public struct FollowSegmentPageView: View {
             .refreshable {
                 await viewModel.loadInitial(segment: seg, appState: appState, force: true)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above capsule, same as home feeds (build24)
+            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only // gradient frosted above capsule, same as home feeds (build24)
         }
     }
 

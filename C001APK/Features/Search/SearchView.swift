@@ -397,7 +397,7 @@ public struct SearchView: View {
                 loadHotRanking: appState.settings.showSearchHotRanking
             )
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
     }
 
     @ViewBuilder
@@ -607,7 +607,7 @@ public struct SearchView: View {
         .refreshable {
             await viewModel.submitSearch(viewModel.submittedKeyword, category: cat, appState: appState, force: true)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
     }
     }
 }
@@ -852,7 +852,7 @@ public struct ScopedSearchView: View {
         .listStyle(.insetGrouped)
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
     }
 
     private func suggestionsView(query: String, suggestions: [String]) -> some View {
@@ -946,7 +946,7 @@ public struct ScopedSearchView: View {
             .refreshable {
                 await viewModel.submitSearch(viewModel.submittedKeyword, filter: filter, appState: appState, force: true)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         }
     }
 }
@@ -1045,7 +1045,7 @@ private struct SearchSuggestionsListView: View {
         ))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
     }
 }
 

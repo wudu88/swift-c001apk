@@ -535,7 +535,7 @@ public struct FeedDetailView: View {
             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
             .scrollContentBackground(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted at top, no black band
+            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only // gradient frosted at top, no black band
             .listSectionSeparator(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) { geo in
                 geo.contentOffset.y + geo.contentInsets.top
@@ -574,7 +574,7 @@ public struct FeedDetailView: View {
             .refreshable {
                 await viewModel.loadAll(appState: appState, forceRefreshDetail: true)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         }
         .overlay(alignment: .bottomTrailing) {
             floatingVerticalActionBar(for: feed)

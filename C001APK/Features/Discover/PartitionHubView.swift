@@ -271,7 +271,7 @@ public struct PartitionHubView: View {
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
         .scrollDisabled(draggingWidgetID != nil || resizingWidgetID != nil)
         .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .c001PageBackground()
         .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
         .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }

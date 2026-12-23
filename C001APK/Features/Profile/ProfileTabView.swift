@@ -67,6 +67,9 @@ public struct ProfileTabView: View {
                         .applyZoomSource(id: headerSourceID, in: zoomNamespace)
                     }
                     .buttonStyle(.plain)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        if C001ProbeStore.shared.firstCard != frame { C001ProbeStore.shared.firstCard = frame } // build79 probe, non-observed
+                    }
                 } else {
                     HStack(spacing: 14) {
                         Image(systemName: "person.crop.circle.fill")
@@ -228,7 +231,7 @@ public struct ProfileTabView: View {
         // the scroll indicator sits at the edge; rows keep the build13 inset
         // grouped margin (20) plus the rail width. No rail -> untouched.
         .modifier(C001RailListExpansion(railInset: railInset))
-        .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
+        .scrollEdgeEffectHidden(true, for: .top) // build79: explicit frost only, system soft stacked +~30 tail
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build60 iPad custom overlay
         .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }

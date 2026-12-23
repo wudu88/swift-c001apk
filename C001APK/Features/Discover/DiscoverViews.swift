@@ -540,7 +540,7 @@ public struct TopicDetailView: View {
                     .allowsHitTesting(false)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -1189,7 +1189,7 @@ public struct ProductDetailView: View {
                     .allowsHitTesting(false)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -2729,7 +2729,7 @@ public struct CollectionDetailView: View {
                                         .allowsHitTesting(false)
                                 }
                             }
-                            .scrollEdgeEffectStyle(.soft, for: .top)
+                            .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
                             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -3888,7 +3888,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topBlankHeight(topSafeInset: topSafeInset, containerTopInset: containerTopInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("page-top-\(tabID)") // build76: no capsule strip -> content tight at blank (82 portrait), was capsule opening 138
+                        Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, containerTopInset: containerTopInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("page-top-\(tabID)") // build79: no capsule strip -> blank frost + 16 card gap (98 portrait), first card clear of gradient
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)
@@ -3913,7 +3913,7 @@ public struct PageFeedView: View {
                         await loadSubTab(tabID: tabID, url: tabURL, force: true)
                     }
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
                 .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -3935,7 +3935,7 @@ public struct PageFeedView: View {
     private func configVariantsScrollView() -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topBlankHeight(topSafeInset: topSafeInset, containerTopInset: containerTopInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)) // build76: same top datum as singlePageScrollView
+                Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, containerTopInset: containerTopInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)) // build76: same top datum as singlePageScrollView
                 LazyVStack(spacing: 10) {
                     ForEach(Array(configVariants.enumerated()), id: \.offset) { _, variant in
                         Button {
@@ -3976,7 +3976,7 @@ public struct PageFeedView: View {
                 .padding(.bottom, 16)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -4900,7 +4900,7 @@ public struct ProductCategoryBrowserView: View {
                             .padding(.top, 120)
                     }
                     .scrollDismissesKeyboard(.immediately)
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else if groups.isEmpty {
                     ScrollView {
@@ -4908,7 +4908,7 @@ public struct ProductCategoryBrowserView: View {
                             .padding(.top, 80)
                     }
                     .scrollDismissesKeyboard(.immediately)
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else if isSearching {
                     ScrollView {
@@ -4934,7 +4934,7 @@ public struct ProductCategoryBrowserView: View {
                         )
                     }
                     .scrollDismissesKeyboard(.immediately)
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -4965,7 +4965,7 @@ public struct ProductCategoryBrowserView: View {
                                     )
                                 }
                                 .scrollDismissesKeyboard(.immediately)
-                                .scrollEdgeEffectStyle(.soft, for: .top)
+                                .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
                                 .containerRelativeFrame(.horizontal)
                                 .frame(maxHeight: .infinity)

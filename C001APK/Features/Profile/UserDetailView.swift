@@ -403,7 +403,7 @@ public struct UserDetailView: View {
                     .allowsHitTesting(false)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
         .scrollEdgeEffectHidden(true, for: .bottom) // no bottom black band (outer secondary, build25)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // 637 column, home pads (build24)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)

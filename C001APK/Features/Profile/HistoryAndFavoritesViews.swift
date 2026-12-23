@@ -191,7 +191,7 @@ public struct HistoryListView: View {
                 .refreshable {
                     await syncCloudHistory(force: true)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
                 .modifier(C001RailScrollExpansion(railInset: railInset))
             }
         }
@@ -590,7 +590,7 @@ public struct FavoritesListView: View {
         .refreshable {
             await syncCloudFavorites(force: true)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
                 .modifier(C001RailScrollExpansion(railInset: railInset))
         .c001PageBackground()
         .toolbar {
@@ -1392,7 +1392,7 @@ public struct LocalFollowListView: View {
                 .refreshable {
                     await syncCloudFollows(force: true)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
                 .modifier(C001RailScrollExpansion(railInset: railInset))
             }
         }
@@ -1716,7 +1716,7 @@ private struct LoggedInPagedActivityPage: View {
                 .refreshable {
                     await reload(force: true)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
                 .modifier(C001RailScrollExpansion(railInset: railInset, topMarginOverride: topOpeningOverride))
             }
         }

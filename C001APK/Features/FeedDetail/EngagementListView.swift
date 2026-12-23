@@ -67,7 +67,7 @@ public struct EngagementListView: View {
                     .refreshable {
                         await loadInitial()
                     }
-                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .scrollEdgeEffectHidden(true, for: .top) // build79 explicit frost only
                     .modifier(C001RailScrollExpansion(railInset: railInset, columnPads: false))
                 }
             }

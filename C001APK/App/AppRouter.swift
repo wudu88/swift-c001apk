@@ -240,7 +240,11 @@ public extension View {
     /// c001TopGradientFrost inside, below their strip overlay.
     @ViewBuilder
     func c001NativeTopBar(frost: Bool = true, frostHeight: CGFloat? = nil) -> some View {
-        let base = self.scrollEdgeEffectStyle(.soft, for: .top)
+        // build79: system soft scroll-edge effect stacked on our
+        // explicit frost added a ~30pt gradient tail below the
+        // frost bottom (user estimate 03:36, profile first card
+        // washed). Explicit frost is the one truth; hide system.
+        let base = self.scrollEdgeEffectHidden(true, for: .top)
             // No bottom edge darkening under the floating tab bar:
             // content extends to the screen bottom and the system
             // bottom scroll edge read as a black bar on inner
@@ -621,7 +625,14 @@ public enum C001LayoutForm: String, Sendable {
         if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) {
             return topSafeInset
         }
-        return topBlankHeight(topSafeInset: topSafeInset)
+        // build79: no-capsule content opens one card gap below
+        // the frost bottom (blank + 16). Tight at the blank put
+        // the first card's top edge under the gradient's tail
+        // (profile screenshot 03:32: frost washed the card top).
+        // Frost height itself stays the blank (82 portrait /
+        // 27 rail, user convention 03:29); only the opening
+        // moves, same +16 capsule pages already have.
+        return topBlankHeight(topSafeInset: topSafeInset) + 16
     }
 
     public init(usableWidth: CGFloat) {
@@ -952,6 +963,8 @@ public final class C001ProbeStore {
     public static let shared = C001ProbeStore()
     public var capsule = C001CapsuleProbe()
     public var searchField: CGRect = .zero
+    public var firstCard: CGRect = .zero // build79: profile first card global frame
+    public var frostFrame: CGRect = .zero // build79: actual frost global frame
     private init() {}
 }
 
@@ -1908,6 +1921,9 @@ public struct C001TopGradientFrost: View {
             )
             .frame(maxWidth: .infinity)
             .frame(height: height)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if C001ProbeStore.shared.frostFrame != frame { C001ProbeStore.shared.frostFrame = frame } // build79 probe, non-observed
+            }
             .ignoresSafeArea(.container, edges: [.top, .trailing])
             .allowsHitTesting(false)
     }
