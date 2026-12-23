@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true // build78 probe: replies/coolpic floating capsule unify
+    private static let probeEnabled = false // build80 formal: probe off, code retained
 
     public init() {}
 
