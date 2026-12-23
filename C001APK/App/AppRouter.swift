@@ -361,6 +361,17 @@ public enum C001LayoutForm: String, Sendable {
             - columnTrailingExtra(usableWidth: usableWidth, trailingInset: trailingInset))
     }
 
+    /// Deck stage width = feed card width (build63: iPad landscape
+    /// stage was column 928 vs card 896). Non-rail: column - 32
+    /// (iPad landscape 896, portrait 724, Duo portrait 637,
+    /// landscape 750). Outer rail keeps stage 360 (382 - 11 - 11).
+    public static func deckStageWidth(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        let deck = deckWidth(usableWidth: usableWidth, trailingInset: trailingInset)
+        return railAvoidance(trailingInset: trailingInset) > 0 && usableWidth < columnWidth(usableWidth: usableWidth)
+            ? max(180, deck - 22)
+            : max(180, deck - 32)
+    }
+
     /// Duo landscape only (wide + right rail): asymmetric column
     /// extras. Trailing extra 4 puts the card right margin at
     /// 16 + 4 = 20 from the safe area; leading extra takes the

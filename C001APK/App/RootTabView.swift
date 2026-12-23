@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true // build62 probe: secondary-page tab bar hide
+    private static let probeEnabled = true // build63 probe: banner stage width
 
     public init() {}
 

@@ -121,6 +121,7 @@ struct BannerCarouselView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var deckPhase: CGFloat = 0
@@ -180,8 +181,9 @@ struct BannerCarouselView: View {
             // build61: deck width = central deckWidth truth (stage
             // equals feed card width: iPad portrait 724, landscape
             // 896); measured-width cache deleted, no drift.
-            let effectiveAvailableWidth = C001LayoutForm.deckWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-            let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
+            let _ = readableWidthEnv // build63 invalidation when readable lands
+            let stageWidth = C001LayoutForm.deckStageWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            let effectiveAvailableWidth = stageWidth + leftInset + rightInset
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 184
             let centerSlot = Int((deckPhase + dragProgress).rounded())
@@ -449,6 +451,7 @@ public struct IconLinksScrollView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var detectedRatios: [String: CGFloat] = [:]
@@ -610,6 +613,7 @@ struct ImageTextSectionsView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001ReadableWidth) private var readableWidthEnv
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var deckPhase: CGFloat = 0
     @State private var dragProgress: CGFloat = 0
@@ -667,8 +671,9 @@ struct ImageTextSectionsView: View {
             // build61: deck width = central deckWidth truth (stage
             // equals feed card width: iPad portrait 724, landscape
             // 896); measured-width cache deleted, no drift.
-            let effectiveAvailableWidth = C001LayoutForm.deckWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-            let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
+            let _ = readableWidthEnv // build63 invalidation when readable lands
+            let stageWidth = C001LayoutForm.deckStageWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+            let effectiveAvailableWidth = stageWidth + leftInset + rightInset
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 176
             let centerSlot = Int((deckPhase + dragProgress).rounded())
