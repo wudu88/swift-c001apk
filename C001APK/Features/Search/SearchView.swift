@@ -93,8 +93,7 @@ public struct SearchView: View {
             } action: { _, frame in
                 C001ProbeStore.shared.searchField = frame
             }
-            .padding(.leading, searchFieldLeading)
-            .padding(.vertical, 6)
+            .padding(.leading, searchFieldLeading) // build76: no vertical padding, field top flush on capsule datum (82 portrait), reservation 40 not 52
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onSubmit(of: .search) {
@@ -388,7 +387,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52))) // build48: field bottom, reservation deducted
+        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 40))) // build48: field bottom, 40pt field reservation deducted
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -502,7 +501,7 @@ public struct SearchView: View {
 
     private func suggestionsList(query: String, suggestions: [String]) -> some View {
         SearchSuggestionsListView(
-            topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52),
+            topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 40),
             query: query,
             suggestions: suggestions,
             onSearchCurrent: {
@@ -601,7 +600,7 @@ public struct SearchView: View {
                 .padding(.bottom, 16)
                 .c001ScrollPreserveBinder(isActive: cat == viewModel.category) // build67
         }
-        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 52
+        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 40), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 40
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge

@@ -3703,7 +3703,7 @@ public struct PageFeedView: View {
             // Frost below the floating strip (build28), not over it;
             // height = strip bottom + tail per form, central口径
             // when there is no strip.
-            .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build48: to capsule bottom
+            .c001TopGradientFrost(height: subTabs.isEmpty ? C001LayoutForm.topBlankFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build76: no strip (看看号) -> blank frost, not capsule bottom
             .c001NativeTopBar(frost: false)
             .overlay(alignment: .top) {
                 if !subTabs.isEmpty {
@@ -3888,7 +3888,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("page-top-\(tabID)")
+                        Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topBlankHeight(topSafeInset: topSafeInset, containerTopInset: containerTopInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("page-top-\(tabID)") // build76: no capsule strip -> content tight at blank (82 portrait), was capsule opening 138
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)
@@ -3935,7 +3935,7 @@ public struct PageFeedView: View {
     private func configVariantsScrollView() -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: 0) // build49: extra top 10 deleted
+                Color.clear.frame(height: subTabs.isEmpty ? C001LayoutForm.topBlankHeight(topSafeInset: topSafeInset, containerTopInset: containerTopInset) : C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)) // build76: same top datum as singlePageScrollView
                 LazyVStack(spacing: 10) {
                     ForEach(Array(configVariants.enumerated()), id: \.offset) { _, variant in
                         Button {
