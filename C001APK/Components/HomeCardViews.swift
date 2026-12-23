@@ -353,7 +353,7 @@ struct BannerCarouselView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset + 2 : maxCardHeight)
+            .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset : maxCardHeight) // build50: no extra 2 under the deck (bottomInset is the rear-layer peek)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: activeCardSize)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: maxCardHeight)
             .onGeometryChange(for: CGFloat.self) { proxy in
@@ -377,7 +377,6 @@ struct BannerCarouselView: View {
                 key: C001BannerWidthPreferenceKey.self,
                 value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
             )
-            .padding(.vertical, 2)
         }
     }
 
@@ -885,7 +884,7 @@ struct ImageTextSectionsView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset + 2 : maxCardHeight)
+            .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset : maxCardHeight) // build50: no extra 2 under the deck (bottomInset is the rear-layer peek)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: activeCardSize)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: maxCardHeight)
             .onGeometryChange(for: CGFloat.self) { proxy in
@@ -909,7 +908,6 @@ struct ImageTextSectionsView: View {
                 key: C001BannerWidthPreferenceKey.self,
                 value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
             )
-            .padding(.vertical, 2)
         }
     }
 

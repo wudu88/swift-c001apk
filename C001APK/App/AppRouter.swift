@@ -407,32 +407,39 @@ public enum C001LayoutForm: String, Sendable {
         trailingInset + contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
-    // MARK: - Top region rule (build48定版, build49上移1+删卡片间距)
+    // MARK: - Top region rule (build48定版, build49上移1, build50胶囊下恢复间距)
     //
     // One truth for every page's top, replacing per-page seeds:
     // - Capsule pages: capsule glass top offset is 25 in the rail
     //   forms (outer = landscape; build48 up 2pt to 26, build49
     //   up 1pt more) and topSafe + 47 in top-bar forms (inner
-    //   portrait capsule top 129). Capsule height 40, so capsule
-    //   bottom is 65 rail / 169 portrait. A second category row
-    //   extends the region by 46 (8 gap + 38 row): bottom
-    //   111 / 215.
+    //   portrait capsule top 109, build50 datum -20). Capsule
+    //   height 40, so capsule bottom is 65 rail / 149 portrait.
+    //   A second category row extends the region by 46 (8 gap
+    //   + 38 row): bottom 111 / 195.
     // - Frost (gradient glass) height = region bottom on capsule
     //   pages (to the capsule bottom, or second-row bottom) -- no
-    //   extra tail. Content opening = region bottom exactly
-    //   (build49: the +16 card gap deleted, content tight under
-    //   the region); scrolled content passes under the frost.
+    //   extra tail. Content opening = region bottom + 16 normal
+    //   card gap (build49 deleted it, content tight under the
+    //   capsule looked wrong, build50 restored on capsule pages
+    //   only); scrolled content passes under the frost.
     // - No-capsule pages: top blank = the blank above the capsule
     //   (25 rail; top-bar forms use the toolbar-button row bottom
-    //   topSafe + 44 as the datum, portrait 126). Frost height =
-    //   that blank, content opening = blank exactly (25 rail /
-    //   126 portrait).
+    //   as the datum, Duo portrait topSafe + 24 = 106 build50).
+    //   Frost height = that blank, content opening = blank
+    //   exactly (25 rail / 106 portrait).
     public static let topCapsuleHeight: CGFloat = 40
     public static let topSecondRowExtension: CGFloat = 46
 
-    /// Capsule glass top (global y) for the form.
+    /// Capsule glass top (global y) for the form. Duo inner
+    /// portrait (topSafe 82, the only topSafe > 70 form) datum
+    /// was ~20 too low (build50 user report: extra ~20 below
+    /// the capsule and atop no-capsule pages): button-row
+    /// reservation 44 -> 24 there. Ordinary iPhone (59) and
+    /// iPad (~24) keep the 44 row; rail forms unchanged.
     public static func topCapsuleTop(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? topSafeInset + 47 : 25
+        if topSafeInset > 70 { return topSafeInset + 27 }
+        return topSafeInset > 0 ? topSafeInset + 47 : 25
     }
 
     /// Top region bottom: capsule bottom, extended to the
@@ -463,16 +470,18 @@ public enum C001LayoutForm: String, Sendable {
         return topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow)
     }
 
-    /// Content opening on capsule pages = region bottom exactly
-    /// (build49: no card gap below the region).
+    /// Content opening on capsule pages = region bottom + 16
+    /// normal card gap (build50; no-capsule pages stay tight
+    /// under the blank, see topContentMargin).
     public static func topContentOpening(topSafeInset: CGFloat, hasSecondRow: Bool = false) -> CGFloat {
-        topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow)
+        topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow) + 16
     }
 
     /// No-capsule top blank = blank above the capsule; top-bar
     /// forms datum is the toolbar-button row bottom.
     public static func topBlankHeight(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? topSafeInset + 44 : 25
+        if topSafeInset > 70 { return topSafeInset + 24 } // build50: Duo portrait datum -20
+        return topSafeInset > 0 ? topSafeInset + 44 : 25
     }
 
     /// Frost height on no-capsule pages = the top blank.
