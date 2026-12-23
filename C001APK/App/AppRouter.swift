@@ -406,6 +406,21 @@ public enum C001LayoutForm: String, Sendable {
         trailingInset + contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
+    /// Opening top content margin for scroll frames that ignore the
+    /// top safe area (build44: no top band, content scrolls under
+    /// the frost/toolbar). Ignoring the inset moved the frame to
+    /// the window top, so without this the first content sat under
+    /// the status bar + toolbar row in forms with a top bar (inner
+    /// portrait 82 + 44, ordinary iPhone 59 + 44 — build46 report:
+    /// 我的/设置 top content covered). Rail forms have topSafe 0
+    /// and the toolbar lives in the right rail, so margin 0 and
+    /// their opening layout is unchanged. Pages with a floating
+    /// capsule strip already size their opening spacer from the
+    /// measured strip bottom and must NOT add this on top.
+    public static func topContentMargin(topSafeInset: CGFloat) -> CGFloat {
+        topSafeInset > 0 ? topSafeInset + 44 : 0
+    }
+
     public init(usableWidth: CGFloat) {
         switch usableWidth {
         case ..<500: self = .compact
@@ -433,6 +448,7 @@ public struct C001RailListExpansion: ViewModifier {
     public let enabled: Bool
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     public init(railInset: CGFloat, enabled: Bool = true) {
         self.railInset = railInset
         self.enabled = enabled
@@ -458,6 +474,9 @@ public struct C001RailListExpansion: ViewModifier {
             : 16
         return content
             .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom]) // no top/bottom bands (build44)
+            // Opening content below status bar + toolbar row in
+            // top-bar forms; rail forms margin 0 (build46).
+            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             // Indicator at the screen right edge, not inset by the
@@ -476,6 +495,7 @@ public struct C001RailScrollExpansion: ViewModifier {
     public let columnPads: Bool
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     public init(railInset: CGFloat, columnPads: Bool = true) {
         self.railInset = railInset
         self.columnPads = columnPads
@@ -493,7 +513,16 @@ public struct C001RailScrollExpansion: ViewModifier {
             ? C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             : railInset
         return content
-            .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
+            // No top/bottom bands (build44). Sheets (columnPads
+            // false) keep the top safe area: their own nav bar sits
+            // there and the root top inset does not apply inside a
+            // sheet (build46).
+            .ignoresSafeArea(.container, edges: columnPads
+                ? (railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
+                : (railInset > 0 ? [.trailing, .bottom] : [.bottom]))
+            // Opening content below status bar + toolbar row in
+            // top-bar forms; rail forms margin 0 (build46).
+            .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset) : 0, for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators)

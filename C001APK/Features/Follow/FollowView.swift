@@ -109,6 +109,7 @@ public struct FollowView: View {
 
 public struct FollowSegmentPageView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     let viewModel: FollowViewModel
     let seg: FollowSegment
     var trailingRailInset: CGFloat = 0
@@ -233,6 +234,7 @@ public struct FollowSegmentPageView: View {
                 onScrollDelta?(oldMetrics.offset, newMetrics.offset)
             }
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
+            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent) // strip lives in toolbar; opening below status+toolbar in top-bar forms (build46)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge (build44)
             .refreshable {
                 await viewModel.loadInitial(segment: seg, appState: appState, force: true)

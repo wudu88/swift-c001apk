@@ -11,6 +11,7 @@ public struct FeedDetailView: View {
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     /// Extra side margin centering the 669 column in landscape usable width.
     @State private var viewModel: FeedDetailViewModel
@@ -528,6 +529,7 @@ public struct FeedDetailView: View {
             }
             .listStyle(.plain)
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
+            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent) // opening below status+toolbar in top-bar forms (build46)
             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -594,8 +596,12 @@ public struct FeedDetailView: View {
                 // inner landscape (wide) aligned, unchanged
                 // window-40; inner portrait (regular, no rail) too
                 // close to the edge, 18pt left, trailing 8 -> 26.
+                // build46 (his check of build45): outer 2pt more
+                // right (window-36), landscape 4pt right
+                // (window-40 -> window-36); portrait trailing 26
+                // unchanged.
                 .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : (C001LayoutForm(usableWidth: usableWidth) == .regular ? 26 : 8))
-                .offset(x: railInset > 0 ? (C001LayoutForm(usableWidth: usableWidth) == .compact ? 10 : 8) : 0)
+                .offset(x: railInset > 0 ? 12 : 0)
                 .padding(.bottom, 12)
         }
     }

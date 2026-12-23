@@ -82,6 +82,7 @@ public struct PartitionHubView: View {
     @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     /// Grid width single truth: usable minus card margins (outer
     /// 14/0 -> 368, build35). Landscape cap follows the 750 content
@@ -243,7 +244,7 @@ public struct PartitionHubView: View {
                     // old pad stack (leading slack + trailing rail) made the
                     // content wider than the viewport on inner portrait and
                     // the wall sat left-skewed (probe grid 669 eff 500).
-                    widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: geo.size)
+                    widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: CGSize(width: geo.size.width, height: geo.size.height - C001LayoutForm.topContentMargin(topSafeInset: topSafeInset))) // wall budget excludes top-bar margin below (build46)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 12)
                         .padding(.bottom, 20)
@@ -260,6 +261,7 @@ public struct PartitionHubView: View {
             resetInteractionState()
         }
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
+        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent) // opening below status+toolbar in top-bar forms (build46)
         // Center the wall in the USABLE area, not the full window: the
         // full-width frame (scrollbar at edge) centered it in 466 on the
         // outer screen, pushing the right edge under the rail. Content
