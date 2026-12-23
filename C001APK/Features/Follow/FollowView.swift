@@ -8,7 +8,6 @@ public struct FollowView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
-    @State private var capsuleBottom: CGFloat = 112
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
@@ -28,7 +27,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: contentLeadingPad, railInset: railInset, topSpacerHeight: max(capsuleBottom, topSafeInset > 0 ? topSafeInset + 88 : 112) + 16)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: contentLeadingPad, railInset: railInset, topSpacerHeight: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
                             } else {
                                 Color.clear
                             }
@@ -54,7 +53,7 @@ public struct FollowView: View {
             // content sliding under it. Independent overlay strip:
             // landscape full width 20/20, portrait below the top
             // safe area, content spacer sized from its bottom.
-            .c001TopGradientFrost(height: max(capsuleBottom, topSafeInset > 0 ? topSafeInset + 88 : 112) + 44)
+            .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build48: to capsule bottom
             .overlay(alignment: .top) {
                 ToolbarCategoryStrip(
                     items: FollowSegment.allCases,
@@ -74,16 +73,9 @@ public struct FollowView: View {
                 )
                 .frame(height: 38, alignment: .leading)
                 .c001CapsuleGlass()
-                .onGeometryChange(for: CGRect.self) { geo in
-                    geo.frame(in: .global)
-                } action: { _, frame in
-                    if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
-                        capsuleBottom = frame.maxY
-                    }
-                }
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, 6)
+                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail up 2pt
             }
             .toolbar {
 

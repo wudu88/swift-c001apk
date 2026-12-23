@@ -8,6 +8,7 @@ public struct HomeView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 750 card shifted right (97/20, build35) via leading extra.
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
@@ -52,8 +53,7 @@ public struct HomeView: View {
     // Pager geometry in a non-observed box: @State here re-rendered the
     // whole home pager/feed on every horizontal scroll frame (build21).
     @State private var pagerBox = HomePagerBox()
-    /// Capsule glass bottom (global y), guarded: only form switches move it.
-    @State private var capsuleBottom: CGFloat = 68
+    // build48: capsule position from central top rule, no measured seed.
     /// Forms in which the Duo right rail has been seen (build33).
     /// Form switch / foreground return can transiently report a zero
     /// trailing inset; flipping the avatar toolbar placement on that
@@ -147,7 +147,7 @@ public struct HomeView: View {
             // content passes under the glass.
             // Top gradient frost BELOW the capsule overlay (build28):
             // central口径 applied outside HomeView blurred the capsule.
-            .c001TopGradientFrost(height: capsuleBottom + (showsSecondRow ? 46 : 0) + 44) // strip bottom + tail, per form (build28)
+            .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset, hasSecondRow: showsSecondRow)) // build48: frost to capsule/second-row bottom, no tail
             .overlay(alignment: .top) {
                 // Floating category capsule: hug-content capsule background,
                 // selected title has no background block. Fixed overlay
@@ -173,9 +173,6 @@ public struct HomeView: View {
                         geo.frame(in: .global)
                     } action: { _, frame in
                         C001ProbeStore.shared.capsule.glass = frame
-                        if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
-                            capsuleBottom = frame.maxY
-                        }
                     }
 
                     // Second-level groups (follow segments and every
@@ -197,7 +194,7 @@ public struct HomeView: View {
                 // with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, 6)
+                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail capsule up 2pt
             }
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -844,7 +841,7 @@ public struct HomeView: View {
                 trailingRailInset: contentTrailingPad,
                 leadingExtra: contentLeadingPad,
                 railInset: railInset,
-                topSpacerHeight: capsuleBottom + 14 + 46,
+                topSpacerHeight: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, hasSecondRow: true),
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -863,7 +860,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: capsuleBottom + 16 + (tab != .topic && (viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1 ? 46 : 0)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, hasSecondRow: tab != .topic && (viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
@@ -970,7 +967,7 @@ public struct HomeView: View {
         let items = viewModel.subCategoriesByTab[.topic] ?? []
         let selection = viewModel.selectedSubCategoryByTab[.topic]
         VStack(spacing: 0) {
-            Color.clear.frame(height: capsuleBottom + 16)
+            Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 2) {
@@ -1019,7 +1016,7 @@ public struct HomeView: View {
 
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: capsuleBottom + 16).id("home-top-\(HomeDisplayTab.server(tab).id)")
+                Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset)).id("home-top-\(HomeDisplayTab.server(tab).id)")
                 LazyVStack(spacing: 10) {
                     if isLoading && rows.isEmpty {
                         ProgressView()

@@ -2879,6 +2879,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
     @Environment(AppState.self) private var appState
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001TopSafeInset) private var topSafeInset
 
     public init(
         coordinator: EntityHeaderScrollCoordinator<TabKey>,
@@ -2944,6 +2945,7 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                     }
             }
         }
+        .offset(y: topSafeInset > 0 ? 0 : -2) // build48: rail capsule up 2pt, same as floating strips
         .onGeometryChange(for: CGRect.self) { geo in
             geo.frame(in: .global)
         } action: { _, frame in

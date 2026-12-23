@@ -220,7 +220,7 @@ public struct PartitionHubView: View {
 
         GeometryReader { geo in
         ScrollView {
-            VStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .center, spacing: 0) { // build48: opening from central top margin only
                 Color.clear.frame(height: 0).frame(maxWidth: .infinity)
                 if visiblePlaced.isEmpty {
                     ContentUnavailableView {
@@ -244,9 +244,8 @@ public struct PartitionHubView: View {
                     // old pad stack (leading slack + trailing rail) made the
                     // content wider than the viewport on inner portrait and
                     // the wall sat left-skewed (probe grid 669 eff 500).
-                    widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: CGSize(width: geo.size.width, height: geo.size.height - C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))) // wall budget excludes top-bar margin below (build46)
+                    widgetGrid(placed: visiblePlaced, catalogByID: map, availSize: CGSize(width: geo.size.width, height: geo.size.height - C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))) // wall budget excludes central top margin below (build48)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 12)
                         .padding(.bottom, 20)
                 }
             }
@@ -261,7 +260,7 @@ public struct PartitionHubView: View {
             resetInteractionState()
         }
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
-        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // opening below status+toolbar in top-bar forms (build46)
+        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // build48 top rule opening: blank + card gap
         // Center the wall in the USABLE area, not the full window: the
         // full-width frame (scrollbar at edge) centered it in 466 on the
         // outer screen, pushing the right edge under the rail. Content

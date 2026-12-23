@@ -165,7 +165,7 @@ public struct UserDetailView: View {
                 }
 
                 // Frost below the pinned strip (build28).
-                C001TopGradientFrost(height: (headerScroll.overlayBottomCurrent > 1 ? headerScroll.overlayBottomCurrent : topSafeInset + 96) + 44) // build40 no-title seed
+                C001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build48: frost to capsule bottom
 
                 PinnedEntityHeaderOverlay(
                     coordinator: headerScroll,
@@ -375,7 +375,7 @@ public struct UserDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: max(0, headerScroll.topSpacerHeight(hasHeader: false, hasStrip: true)))
+                    .frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8) // build48: header card top = capsule bottom + 16
                     .id("user-top-\(item.rawValue)")
                 headerCard
                     .padding(.horizontal, 12)

@@ -51,7 +51,7 @@ public struct SearchView: View {
         }
         .c001PageBackground()
         // Frost below the glass search field (build28).
-        .c001TopGradientFrost(height: topSafeInset + 96) // field bottom + tail (build28)
+        .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build48: frost to search-field bottom datum
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
@@ -380,7 +380,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(C001RailListExpansion(railInset: railInset))
+        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52))) // build48: field bottom + 16, reservation deducted
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -494,6 +494,7 @@ public struct SearchView: View {
 
     private func suggestionsList(query: String, suggestions: [String]) -> some View {
         SearchSuggestionsListView(
+            topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52),
             query: query,
             suggestions: suggestions,
             onSearchCurrent: {
@@ -589,7 +590,7 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
-        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // search field safeAreaInset reserves its own 52; this clears status+toolbar (build46)
+        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52), for: .scrollContent) // build48: opening = field bottom + 16, safeAreaInset already reserves 52
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -986,6 +987,8 @@ private struct SearchStageContainer<Landing: View, Suggestions: View, Results: V
 private struct SearchSuggestionsListView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
+    var topMarginOverride: CGFloat? = nil
     let query: String
     let suggestions: [String]
     let onSearchCurrent: () -> Void
@@ -1022,7 +1025,8 @@ private struct SearchSuggestionsListView: View {
         }
         .listStyle(.insetGrouped)
         .modifier(C001RailListExpansion(
-            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset)
+            railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset),
+            topMarginOverride: topMarginOverride
         ))
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)

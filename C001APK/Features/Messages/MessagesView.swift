@@ -8,12 +8,11 @@ public struct MessagesView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
     @State private var transitionSeed = UUID().uuidString
-    /// Floating capsule bottom (global y), guarded (build37).
-    @State private var capsuleBottom: CGFloat = 68
 
     public init() {}
 
@@ -43,7 +42,7 @@ public struct MessagesView: View {
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
         // Gradient frost below the floating capsule (build37,
         // same口径 as home; route uses frost:false).
-        .c001TopGradientFrost(height: capsuleBottom + 44)
+        .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build48: to capsule bottom
         .overlay(alignment: .top) {
             // Segment capsule floating like home/secondary pages
             // (build37): was squeezed into the leading toolbar
@@ -94,16 +93,9 @@ public struct MessagesView: View {
                 }
             }
             .frame(width: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)))
-            .onGeometryChange(for: CGRect.self) { geo in
-                geo.frame(in: .global)
-            } action: { _, frame in
-                if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
-                    capsuleBottom = frame.maxY
-                }
-            }
             .frame(width: usableWidth, alignment: .center)
             .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-            .padding(.top, 6)
+            .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build48: rail up 2pt
         }
         .c001PageBackground()
         .c001MinimalBackButton(isActive: true)
@@ -154,7 +146,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: capsuleBottom + 14)
+                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
                         LazyVStack(spacing: 10) {
                             ForEach(Array(viewModel.threads.enumerated()), id: \.element.id) { index, thread in
                                 let tid = "msg-chat-\(transitionSeed)-\(thread.id)"
@@ -319,7 +311,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: capsuleBottom + 14)
+                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
                         LazyVStack(spacing: 10) {
                             ForEach(Array(notifications.enumerated()), id: \.element.id) { index, item in
                                 let tid = "msg-\(seg.rawValue)-\(transitionSeed)-\(item.id)"

@@ -1,6 +1,7 @@
 import CoolapkKit
 import Foundation
 import SwiftUI
+import UIKit
 
 private struct ZoomNamespaceKey: EnvironmentKey {
     static let defaultValue: Namespace.ID? = nil
@@ -406,28 +407,97 @@ public enum C001LayoutForm: String, Sendable {
         trailingInset + contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingInset) - 12
     }
 
-    /// Opening top content margin for scroll frames that ignore the
-    /// top safe area (build44: no top band, content scrolls under
-    /// the frost/toolbar). Ignoring the inset moved the frame to
-    /// the window top, so without this the first content sat under
-    /// the status bar + toolbar row in forms with a top bar (inner
-    /// portrait 82 + 44, ordinary iPhone 59 + 44 — build46 report:
-    /// 我的/设置 top content covered). Inner landscape (wide rail
-    /// form, topSafe 0) opening sat flush at the window top
-    /// (build47 report: same pages too靠顶 in landscape); it takes
-    /// the nav-row bottom the capsule pages already derive from
-    /// (DiscoverViews expectedNavBottom: rail overlay top sits 24
-    /// down + 44 nav row = 68; capsule strip bottom 112, capsule
-    /// content opening 128) — the same nav-bottom口径 as the
-    /// portrait formula, minus the strip this page does not have.
-    /// Outer (compact rail) opening is confirmed correct at 0 and
-    /// stays. Pages with a floating capsule strip already size
-    /// their opening spacer from the measured strip bottom and
-    /// must NOT add this on top.
+    // MARK: - Top region rule (build48, user定版固定规则)
+    //
+    // One truth for every page's top, replacing per-page seeds:
+    // - Capsule pages: capsule glass top offset is 26 in the rail
+    //   forms (outer = landscape, build47 capsule moved up 2pt from
+    //   the old 28/68 bottom) and topSafe + 48 in top-bar forms
+    //   (status bar + 44 toolbar-button row + 4 gap; inner portrait
+    //   capsule top 130). Capsule height 40, so capsule bottom is
+    //   66 rail / 170 portrait. A second category row extends the
+    //   region by 46 (8 gap + 38 row): bottom 112 / 216.
+    // - Frost (gradient glass) height = region bottom on capsule
+    //   pages (to the capsule bottom, or second-row bottom) -- no
+    //   extra tail. Content opening = region bottom + 16 basic
+    //   card gap; scrolled content passes under the frost.
+    // - No-capsule pages: top blank = the blank above the capsule
+    //   (26 rail; top-bar forms use the toolbar-button row bottom
+    //   topSafe + 44 as the datum, portrait 126). Frost height =
+    //   that blank, content opening = blank + 16 (42 rail /
+    //   142 portrait).
+    public static let topCardGap: CGFloat = 16
+    public static let topCapsuleHeight: CGFloat = 40
+    public static let topSecondRowExtension: CGFloat = 46
+
+    /// Capsule glass top (global y) for the form.
+    public static func topCapsuleTop(topSafeInset: CGFloat) -> CGFloat {
+        topSafeInset > 0 ? topSafeInset + 48 : 26
+    }
+
+    /// Top region bottom: capsule bottom, extended to the
+    /// second-row bottom when a second category row shows.
+    public static func topRegionBottom(topSafeInset: CGFloat, hasSecondRow: Bool = false) -> CGFloat {
+        topCapsuleTop(topSafeInset: topSafeInset) + topCapsuleHeight
+            + (hasSecondRow ? topSecondRowExtension : 0)
+    }
+
+    /// iPad / ordinary iPhone (build48追加): top safe area is
+    /// enough -- no frost gradient, no extra top blank. Duo inner
+    /// portrait is NOT this: usable 669 with topSafe 82 (regular
+    /// form) keeps the Duo rule. Ordinary iPhone portrait is
+    /// compact usable (<500) with a top safe inset; ordinary
+    /// landscape has side insets <60 (Duo rail is 84). iPad by
+    /// idiom in every form.
+    public static func isSafeAreaTopDevice(topSafeInset: CGFloat, usableWidth: CGFloat, trailingInset: CGFloat) -> Bool {
+        if UIDevice.current.userInterfaceIdiom == .pad { return true }
+        if topSafeInset > 0, usableWidth > 0, usableWidth < 500 { return true }
+        if topSafeInset == 0, trailingInset > 0, trailingInset < 60 { return true }
+        return false
+    }
+
+    /// Frost height on capsule pages = region bottom (build48:
+    /// no +44 tail). iPad / ordinary iPhone: no frost at all.
+    public static func topFrostHeight(topSafeInset: CGFloat, usableWidth: CGFloat = 0, trailingInset: CGFloat = 0, hasSecondRow: Bool = false) -> CGFloat {
+        if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) { return 0 }
+        return topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow)
+    }
+
+    /// Content opening on capsule pages = region bottom + card gap.
+    public static func topContentOpening(topSafeInset: CGFloat, hasSecondRow: Bool = false) -> CGFloat {
+        topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow) + topCardGap
+    }
+
+    /// No-capsule top blank = blank above the capsule; top-bar
+    /// forms datum is the toolbar-button row bottom.
+    public static func topBlankHeight(topSafeInset: CGFloat) -> CGFloat {
+        topSafeInset > 0 ? topSafeInset + 44 : 26
+    }
+
+    /// Frost height on no-capsule pages = the top blank.
+    public static func topBlankFrostHeight(topSafeInset: CGFloat, usableWidth: CGFloat = 0, trailingInset: CGFloat = 0) -> CGFloat {
+        if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) { return 0 }
+        return topBlankHeight(topSafeInset: topSafeInset)
+    }
+
+    /// Overlay top padding for floating capsule strips: rail forms
+    /// moved up 2pt in build48 (6 -> 4, capsule bottom 68 -> 66);
+    /// top-bar forms keep 6 under the button row.
+    public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
+        topSafeInset > 0 ? 6 : 4
+    }
+
+    /// Opening top content margin for no-capsule scroll pages that
+    /// ignore the top safe area: top blank + basic card gap
+    /// (42 rail / 142 inner portrait). Capsule pages use
+    /// topContentOpening for their spacer and must NOT add this.
     public static func topContentMargin(topSafeInset: CGFloat, usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        if topSafeInset > 0 { return topSafeInset + 44 }
-        if C001LayoutForm(usableWidth: usableWidth) == .wide, trailingInset > 0 { return 68 }
-        return 0
+        // iPad / ordinary iPhone: content tight under the safe
+        // area + basic card gap, nothing extra (build48追加).
+        if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) {
+            return topSafeInset + topCardGap
+        }
+        return topBlankHeight(topSafeInset: topSafeInset) + topCardGap
     }
 
     public init(usableWidth: CGFloat) {
@@ -455,12 +525,21 @@ public extension EnvironmentValues {
 public struct C001RailListExpansion: ViewModifier {
     public let railInset: CGFloat
     public let enabled: Bool
+    /// Reservation already made above the scroll frame (search
+    /// field safeAreaInset 52), deducted so the opening lands on
+    /// the central top rule instead of double-counting.
+    public let topMarginDeduction: CGFloat
+    /// Explicit opening margin instead of the no-capsule rule
+    /// (search landing: field bottom + card gap - reservation).
+    public let topMarginOverride: CGFloat?
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
-    public init(railInset: CGFloat, enabled: Bool = true) {
+    public init(railInset: CGFloat, enabled: Bool = true, topMarginDeduction: CGFloat = 0, topMarginOverride: CGFloat? = nil) {
         self.railInset = railInset
         self.enabled = enabled
+        self.topMarginDeduction = topMarginDeduction
+        self.topMarginOverride = topMarginOverride
     }
     @ViewBuilder
     public func body(content: Content) -> some View {
@@ -483,9 +562,9 @@ public struct C001RailListExpansion: ViewModifier {
             : 16
         return content
             .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom]) // no top/bottom bands (build44)
-            // Opening content below status bar + toolbar row in
-            // top-bar forms; wide rail 68, outer 0 (build46/47).
-            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
+            // Opening per build48 top rule: blank + card gap
+            // (42 rail / 142 portrait), minus any reservation.
+            .contentMargins(.top, topMarginOverride ?? max(0, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) - topMarginDeduction), for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             // Indicator at the screen right edge, not inset by the
@@ -529,8 +608,8 @@ public struct C001RailScrollExpansion: ViewModifier {
             .ignoresSafeArea(.container, edges: columnPads
                 ? (railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                 : (railInset > 0 ? [.trailing, .bottom] : [.bottom]))
-            // Opening content below status bar + toolbar row in
-            // top-bar forms; wide rail 68, outer 0 (build46/47).
+            // Opening per build48 top rule: blank + card gap
+            // (42 rail / 142 portrait), minus any reservation.
             .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : 0, for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
@@ -1589,11 +1668,15 @@ public enum ComposeMode: Identifiable, Sendable {
 }
 
 
-/// Central frost height口径: topSafe + 44 nav + 44 tail (build28).
+/// Central frost height for no-capsule pages (build48 rule):
+/// the top blank above where a capsule would sit (26 rail /
+/// toolbar-button row bottom in top-bar forms).
 private struct C001CentralTopFrostModifier: ViewModifier {
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     func body(content: Content) -> some View {
-        content.c001TopGradientFrost(height: topSafeInset + 88)
+        content.c001TopGradientFrost(height: C001LayoutForm.topBlankFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))
     }
 }
 
