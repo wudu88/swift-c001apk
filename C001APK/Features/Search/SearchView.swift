@@ -23,6 +23,7 @@ public struct SearchView: View {
     }
     @State private var viewModel = SearchViewModel()
     @State private var scrolledCategory: SearchCategory? = .all
+    @State private var pagerAligner = HorizontalPagerAligner<SearchCategory>() // build67
     @State private var frozenSuggestionQuery = ""
     @State private var frozenSuggestions: [String] = []
 
@@ -530,6 +531,7 @@ public struct SearchView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledCategory)
+        .c001PagerResizeRealign(aligner: pagerAligner, ids: SearchCategory.allCases, active: viewModel.category, scrolled: $scrolledCategory)
         .clipped()
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -539,12 +541,13 @@ public struct SearchView: View {
             }
         }
         .onChange(of: scrolledCategory) { _, newCat in
+            guard !pagerAligner.shouldIgnoreScrolledChange(newCat) else { return }
             if let newCat, newCat != viewModel.category {
                 viewModel.category = newCat
             }
         }
         .onChange(of: viewModel.category) { _, newCat in
-            if scrolledCategory != newCat {
+            if scrolledCategory != newCat, pagerAligner.pendingTabID == nil {
                 withAnimation(.snappy(duration: 0.24)) {
                     scrolledCategory = newCat
                 }
@@ -596,6 +599,7 @@ public struct SearchView: View {
                     }
                 }
                 .padding(.bottom, 16)
+                .c001ScrollPreserveBinder(isActive: cat == viewModel.category) // build67
         }
         .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 52
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -634,6 +638,7 @@ public struct ScopedSearchView: View {
     @Environment(AppState.self) private var appState
     @State private var viewModel: ScopedSearchViewModel
     @State private var scrolledFilter: SearchFeedFilter? = .all
+    @State private var pagerAligner = HorizontalPagerAligner<SearchFeedFilter>() // build67
     @State private var frozenSuggestionQuery = ""
     @State private var frozenSuggestions: [String] = []
 
@@ -881,6 +886,7 @@ public struct ScopedSearchView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledFilter)
+        .c001PagerResizeRealign(aligner: pagerAligner, ids: availableFilters, active: viewModel.feedFilter, scrolled: $scrolledFilter)
         .clipped()
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
@@ -889,12 +895,13 @@ public struct ScopedSearchView: View {
             }
         }
         .onChange(of: scrolledFilter) { _, newFilter in
+            guard !pagerAligner.shouldIgnoreScrolledChange(newFilter) else { return }
             if let newFilter, newFilter != viewModel.feedFilter {
                 viewModel.feedFilter = newFilter
             }
         }
         .onChange(of: viewModel.feedFilter) { _, newFilter in
-            if scrolledFilter != newFilter {
+            if scrolledFilter != newFilter, pagerAligner.pendingTabID == nil {
                 withAnimation(.snappy(duration: 0.24)) {
                     scrolledFilter = newFilter
                 }
@@ -935,6 +942,7 @@ public struct ScopedSearchView: View {
                     }
                 }
                 .padding(.bottom, 16)
+                .c001ScrollPreserveBinder(isActive: filter == viewModel.feedFilter) // build67
             }
             .refreshable {
                 await viewModel.submitSearch(viewModel.submittedKeyword, filter: filter, appState: appState, force: true)

@@ -25,6 +25,7 @@ public struct UserDetailView: View {
     @State private var scrolledTab: UserTab? = .home
     @State private var pendingInitialTab: UserTab?
     @State private var didAttemptInitialTabResync = false
+    @State private var lastPagerWidth: CGFloat = 0 // build67 resize detection
     @State private var tabErrors: [UserTab: String] = [:]
     @State private var loadedTabs: Set<UserTab> = []
     @State private var pageByTab: [UserTab: Int] = [:]
@@ -281,7 +282,7 @@ public struct UserDetailView: View {
                     pendingInitialTab = nil
                 }
                 headerScroll.switchToTab(nextTab)
-                if scrolledTab != nextTab {
+                if scrolledTab != nextTab, pendingInitialTab == nil {
                     withAnimation(.snappy(duration: 0.24)) {
                         scrolledTab = nextTab
                     }
@@ -323,6 +324,15 @@ public struct UserDetailView: View {
         userTabs: [UserTab],
         proxy: ScrollViewProxy
     ) {
+        // build67: resize re-align to active tab (see Home).
+        if pagerGeo.containerWidth > 0 {
+            if lastPagerWidth > 0, abs(pagerGeo.containerWidth - lastPagerWidth) > 1,
+               userTabs.contains(tab) {
+                pendingInitialTab = tab
+                didAttemptInitialTabResync = false
+            }
+            lastPagerWidth = pagerGeo.containerWidth
+        }
         guard let targetTab = pendingInitialTab,
               pagerGeo.containerWidth > 0,
               let targetIndex = userTabs.firstIndex(of: targetTab) else { return }

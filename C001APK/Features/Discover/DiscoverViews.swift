@@ -65,7 +65,7 @@ public struct TopicDetailView: View {
     @State private var hasMoreByTab: [String: Bool] = [:]
     @State private var isTogglingFollow = false
     @State private var headerScroll = EntityHeaderScrollCoordinator<String>(initialHeaderHeight: 100, initialStripHeight: 52)
-    @State private var pagerAligner = HorizontalPagerAligner()
+    @State private var pagerAligner = HorizontalPagerAligner<String>()
     @State private var hasInitialized = false
     @State private var didResolveTopicMetadata = false
 
@@ -786,7 +786,7 @@ public struct ProductDetailView: View {
     @State private var isLoadingHeader = true
     @State private var isTogglingFollow = false
     @State private var headerScroll = EntityHeaderScrollCoordinator<String>(initialHeaderHeight: 112, initialStripHeight: 52)
-    @State private var pagerAligner = HorizontalPagerAligner()
+    @State private var pagerAligner = HorizontalPagerAligner<String>()
     @State private var hasInitialized = false
     @State private var didResolveProductTabs = false
 
@@ -2481,6 +2481,7 @@ public struct CollectionDetailView: View {
     @State private var isTogglingFollow = false
     @State private var headerScroll = EntityHeaderScrollCoordinator<String>(initialHeaderHeight: 96, initialStripHeight: 52)
     @State private var selectedTabID: String = CollectionFilterTab.all.rawValue
+    @State private var pagerAligner = HorizontalPagerAligner<String>() // build67 collection
     @State private var scrolledTabID: String? = CollectionFilterTab.all.rawValue
 
     private static let defaultFallbackTabs: [CollectionDynamicTab] = CollectionFilterTab.allCases.map {
@@ -2755,6 +2756,7 @@ public struct CollectionDetailView: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledTabID)
+                .c001PagerResizeRealign(aligner: pagerAligner, ids: activeTabs.map(\.id), active: selectedTabID, scrolled: $scrolledTabID)
                 .clipped() // adjacent pager page must not leak outside the centered column
                 .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
 
@@ -2781,13 +2783,14 @@ public struct CollectionDetailView: View {
                 }
             }
             .onChange(of: scrolledTabID) { _, next in
+                guard !pagerAligner.shouldIgnoreScrolledChange(next) else { return }
                 if let next, next != selectedTabID {
                     selectedTabID = next
                 }
             }
             .onChange(of: selectedTabID) { _, next in
                 headerScroll.switchToTab(next)
-                if scrolledTabID != next {
+                if scrolledTabID != next, pagerAligner.pendingTabID == nil {
                     withAnimation(.snappy(duration: 0.24)) {
                         scrolledTabID = next
                     }
@@ -3542,7 +3545,7 @@ public struct PageFeedView: View {
     @State private var loadingMoreTabs: Set<String> = []
     @State private var pageByTab: [String: Int] = [:]
     @State private var hasMoreByTab: [String: Bool] = [:]
-    @State private var pagerAligner = HorizontalPagerAligner()
+    @State private var pagerAligner = HorizontalPagerAligner<String>()
     @State private var hasInitialized = false
     @State private var didResolveInitialLayout = false
     @State private var configVariants: [ProductConfigVariant] = []
@@ -4272,6 +4275,7 @@ public struct CoolPicView: View {
     @Environment(AppState.self) private var appState
     @State private var sortType = "recommend"
     @State private var scrolledSort: String? = "recommend"
+    @State private var pagerAligner = HorizontalPagerAligner<String>() // build67 coolpic
     @State private var rowsBySort: [String: [HomeFeedRow]] = [:]
     @State private var loadedSorts: Set<String> = []
     @State private var loadingSorts: Set<String> = []
@@ -4308,6 +4312,7 @@ public struct CoolPicView: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledSort)
+            .c001PagerResizeRealign(aligner: pagerAligner, ids: sortOptions.map(\.id), active: sortType, scrolled: $scrolledSort)
             .clipped() // adjacent pager page must not leak outside the centered column
             .c001PageBackground()
             .c001MinimalBackButton(isActive: true)
@@ -4348,13 +4353,14 @@ public struct CoolPicView: View {
                 }
             }
             .onChange(of: scrolledSort) { _, newValue in
+                guard !pagerAligner.shouldIgnoreScrolledChange(newValue) else { return }
                 if let newValue, newValue != sortType {
                     sortType = newValue
                 }
             }
             .onChange(of: sortType) { _, newValue in
                 appState.pageTabSelections["coolpic-\(initialTag)"] = newValue
-                if scrolledSort != newValue {
+                if scrolledSort != newValue, pagerAligner.pendingTabID == nil {
                     withAnimation(.snappy(duration: 0.24)) {
                         scrolledSort = newValue
                     }
@@ -4416,6 +4422,7 @@ public struct CoolPicView: View {
                         }
                     }
                     .padding(.bottom, 16)
+                    .c001ScrollPreserveBinder(isActive: sort == sortType) // build67
                 }
             }
             .refreshable {
@@ -4733,6 +4740,7 @@ public struct ProductCategoryBrowserView: View {
     @State private var groups: [ProductCategoryGroup]
     @State private var selectedGroupID: String
     @State private var scrolledGroupID: String?
+    @State private var pagerAligner = HorizontalPagerAligner<String>() // build67 group
     @State private var searchText = ""
     @State private var isLoading: Bool
     @State private var didRedirectChild = false
@@ -4932,6 +4940,7 @@ public struct ProductCategoryBrowserView: View {
                                             }
                                         }
                                         .padding(.bottom, 26) // build49: extra top 10 deleted
+                                        .c001ScrollPreserveBinder(isActive: grp.id == selectedGroupID) // build67
                                     }
                                     .contentShape(Rectangle())
                                     .simultaneousGesture(
@@ -4952,6 +4961,7 @@ public struct ProductCategoryBrowserView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrolledGroupID)
+                    .c001PagerResizeRealign(aligner: pagerAligner, ids: groups.map(\.id), active: selectedGroupID, scrolled: $scrolledGroupID)
                     .clipped() // adjacent pager page must not leak outside the centered column
                 }
             }
@@ -4992,12 +5002,13 @@ public struct ProductCategoryBrowserView: View {
             )
             .searchPresentationToolbarBehavior(.avoidHidingContent)
             .onChange(of: scrolledGroupID) { _, next in
+                guard !pagerAligner.shouldIgnoreScrolledChange(next) else { return }
                 if let next, next != selectedGroupID {
                     selectedGroupID = next
                 }
             }
             .onChange(of: selectedGroupID) { _, next in
-                if scrolledGroupID != next {
+                if scrolledGroupID != next, pagerAligner.pendingTabID == nil {
                     withAnimation(.snappy(duration: 0.24)) {
                         scrolledGroupID = next
                     }

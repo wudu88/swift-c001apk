@@ -393,7 +393,7 @@ public struct HomeView: View {
                     appState.homeSelectedTab = builtin
                 }
                 fabState.syncForActivePage(pageID: pageID(for: newTab))
-                if scrolledDisplayTab != newTab {
+                if scrolledDisplayTab != newTab, pendingAlignmentTab == nil {
                     withAnimation(.snappy(duration: 0.24)) {
                         scrolledDisplayTab = newTab
                     }
@@ -1145,6 +1145,19 @@ public struct HomeView: View {
         displayTabs: [HomeDisplayTab],
         proxy: ScrollViewProxy
     ) {
+        // build67: rotate/fold changes page width while offset
+        // stays in points -> two pages overlap (home 我的关注
+        // screenshot). Active tab is the truth: mark it pending
+        // and let the existing sync re-align by identity.
+        if pagerGeo.containerWidth > 0 {
+            if pagerBox.lastSettledWidth > 0,
+               abs(pagerGeo.containerWidth - pagerBox.lastSettledWidth) > 1,
+               let active = selectedDisplayTab, displayTabs.contains(active) {
+                pendingAlignmentTab = active
+                didAttemptInitialTabResync = false
+            }
+            pagerBox.lastSettledWidth = pagerGeo.containerWidth
+        }
         guard let targetTab = pendingAlignmentTab,
               pagerGeo.containerWidth > 0,
               let targetIndex = displayTabs.firstIndex(of: targetTab) else { return }
@@ -1597,6 +1610,7 @@ extension HomeView {
 private final class HomePagerBox {
     var offsetX: CGFloat = 0
     var containerWidth: CGFloat = 0
+    var lastSettledWidth: CGFloat = 0 // build67 resize detection
 }
 
 /// Card-column probe geometry: x/width only, stable while scrolling.

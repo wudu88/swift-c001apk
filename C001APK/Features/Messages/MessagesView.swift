@@ -13,6 +13,7 @@ public struct MessagesView: View {
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
+    @State private var pagerAligner = HorizontalPagerAligner<MessagesSegment>() // build67
     @State private var transitionSeed = UUID().uuidString
 
     public init() {}
@@ -36,6 +37,7 @@ public struct MessagesView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledSegment)
+        .c001PagerResizeRealign(aligner: pagerAligner, ids: MessagesSegment.allCases, active: viewModel.segment, scrolled: $scrolledSegment)
         .clipped()
         // Bottom too (build39): tab bar is hidden on this route,
         // so the pager stopping at the bottom safe area left a
@@ -101,12 +103,13 @@ public struct MessagesView: View {
         .c001PageBackground()
         .c001MinimalBackButton(isActive: true)
         .onChange(of: scrolledSegment) { _, newSeg in
+            guard !pagerAligner.shouldIgnoreScrolledChange(newSeg) else { return }
             if let newSeg, newSeg != viewModel.segment {
                 viewModel.segment = newSeg
             }
         }
         .onChange(of: viewModel.segment) { _, newSeg in
-            if scrolledSegment != newSeg {
+            if scrolledSegment != newSeg, pagerAligner.pendingTabID == nil {
                 withAnimation(.snappy(duration: 0.22)) {
                     scrolledSegment = newSeg
                 }
@@ -281,6 +284,7 @@ public struct MessagesView: View {
                             }
                         }
                         .padding(.bottom, 16)
+                        .c001ScrollPreserveBinder(isActive: seg == viewModel.segment) // build67
                     }
                 }
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
@@ -443,6 +447,7 @@ public struct MessagesView: View {
                             }
                         }
                         .padding(.bottom, 16)
+                        .c001ScrollPreserveBinder(isActive: seg == viewModel.segment) // build67
                     }
                 }
                 .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)

@@ -1558,6 +1558,7 @@ public struct UserRepliesListView: View {
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var activeTab: ReplyBoxTab = .sent
     @State private var scrolledTab: ReplyBoxTab? = .sent
+    @State private var pagerAligner = HorizontalPagerAligner<ReplyBoxTab>() // build67
 
     public init() {}
 
@@ -1581,6 +1582,7 @@ public struct UserRepliesListView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledTab)
+        .c001PagerResizeRealign(aligner: pagerAligner, ids: ReplyBoxTab.allCases, active: activeTab, scrolled: $scrolledTab)
         .clipped()
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
         .c001PageBackground()
@@ -1602,10 +1604,11 @@ public struct UserRepliesListView: View {
             .c001HorizontalOnly() // category strip stays in top bar (build44)
         }
         .onChange(of: scrolledTab) { _, next in
+            guard !pagerAligner.shouldIgnoreScrolledChange(next) else { return }
             if let next, next != activeTab { activeTab = next }
         }
         .onChange(of: activeTab) { _, next in
-            if scrolledTab != next {
+            if scrolledTab != next, pagerAligner.pendingTabID == nil {
                 withAnimation(.snappy(duration: 0.22)) { scrolledTab = next }
             }
         }
@@ -1686,6 +1689,7 @@ private struct LoggedInPagedActivityPage: View {
                         }
                     }
                     .padding(.bottom, 16) // build49: extra top 10 deleted
+                    .c001ScrollPreserveBinder(isActive: true) // build67
                 }
                 .refreshable {
                     await reload(force: true)

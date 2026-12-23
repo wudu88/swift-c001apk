@@ -20,6 +20,7 @@ public struct MediaViewerView: View {
 
     @State private var currentIndex: Int
     @State private var scrolledIndex: Int?
+    @State private var pagerAligner = HorizontalPagerAligner<Int>() // build67
     @State private var showControls = true
     @State private var loopLivePhoto = false
     @State private var replayLiveToken = 0
@@ -110,11 +111,13 @@ public struct MediaViewerView: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledIndex)
+                .c001PagerResizeRealign(aligner: pagerAligner, ids: Array(presentation.items.indices), active: currentIndex, scrolled: $scrolledIndex)
                 .ignoresSafeArea(.all)
                 // Follow-finger shrink while swipe-down dismissing.
                 .scaleEffect(1 - min(dismissDragOffset / 900, 0.22))
                 .offset(y: dismissDragOffset)
                 .onChange(of: scrolledIndex) { _, newValue in
+                    guard !pagerAligner.shouldIgnoreScrolledChange(newValue) else { return }
                     if let newValue, (0..<presentation.items.count).contains(newValue), newValue != currentIndex {
                         currentIndex = newValue
                         currentZoomScale = 1

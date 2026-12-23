@@ -2979,8 +2979,8 @@ public struct HorizontalPagerGeometry: Equatable, Sendable {
 /// default tab back to index 0 on first layout, and aligns the pager immediately without animation.
 @MainActor
 @Observable
-public final class HorizontalPagerAligner {
-    public var pendingTabID: String?
+public final class HorizontalPagerAligner<ID: Hashable> {
+    public var pendingTabID: ID?
     @ObservationIgnored
     private var didAttemptResync = false
     /// Last settled container width (build65). A form switch
@@ -2996,7 +2996,7 @@ public final class HorizontalPagerAligner {
 
     public init() {}
 
-    public func expectInitialTab(_ targetID: String?, firstTabID: String?) {
+    public func expectInitialTab(_ targetID: ID?, firstTabID: ID?) {
         if let targetID, let firstTabID, targetID != firstTabID {
             pendingTabID = targetID
             didAttemptResync = false
@@ -3011,7 +3011,7 @@ public final class HorizontalPagerAligner {
         didAttemptResync = false
     }
 
-    public func shouldIgnoreScrolledChange(_ newID: String?) -> Bool {
+    public func shouldIgnoreScrolledChange(_ newID: ID?) -> Bool {
         if let pending = pendingTabID, newID != pending {
             return true
         }
@@ -3021,10 +3021,10 @@ public final class HorizontalPagerAligner {
 
     public func syncIfNeeded(
         geometry: HorizontalPagerGeometry,
-        tabIDs: [String],
-        activeTabID: String? = nil,
+        tabIDs: [ID],
+        activeTabID: ID? = nil,
         proxy: ScrollViewProxy,
-        setScrolledID: @escaping @MainActor (String?) -> Void
+        setScrolledID: @escaping @MainActor (ID?) -> Void
     ) {
         if geometry.containerWidth > 0 {
             if lastContainerWidth > 0, abs(geometry.containerWidth - lastContainerWidth) > 1,
@@ -3077,6 +3077,48 @@ public final class HorizontalPagerAligner {
             if self.pendingTabID == targetID {
                 self.pendingTabID = nil
             }
+        }
+    }
+}
+
+/// build67: central resize-realign for every horizontal pager.
+/// Container width change (rotate/fold/unfold) re-aligns to the
+/// active page identity; point offset is never kept. Apply to
+/// the pager ScrollView; pair with shouldIgnoreScrolledChange
+/// in the scrolled onChange and pendingTabID gate in the
+/// selection onChange.
+public extension View {
+    func c001PagerResizeRealign<ID: Hashable>(
+        aligner: HorizontalPagerAligner<ID>,
+        ids: [ID],
+        active: ID,
+        scrolled: Binding<ID?>
+    ) -> some View {
+        ScrollViewReader { proxy in
+            self.onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in
+                HorizontalPagerGeometry(
+                    containerWidth: geo.containerSize.width,
+                    contentWidth: geo.contentSize.width,
+                    offsetX: geo.contentOffset.x + geo.contentInsets.leading
+                )
+            } action: { _, pagerGeo in
+                aligner.syncIfNeeded(
+                    geometry: pagerGeo,
+                    tabIDs: ids,
+                    activeTabID: active,
+                    proxy: proxy
+                ) { scrolled.wrappedValue = $0 }
+            }
+        }
+    }
+
+    /// build67: vertical scroll-position preservation across
+    /// form switch for a pager page's inner ScrollView content.
+    func c001ScrollPreserveBinder(isActive: Bool) -> some View {
+        background {
+            ActiveContentScrollViewBinder(isActive: isActive)
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
         }
     }
 }
