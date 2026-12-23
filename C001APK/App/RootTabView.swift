@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = false // build61 formal: probe off, code retained
+    private static let probeEnabled = true // build62 probe: secondary-page tab bar hide
 
     public init() {}
 
@@ -218,7 +218,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build60-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
+                        Text("build62-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
                         Text("measure \(probeLastMeasure) glassY=\(fmt(C001ProbeStore.shared.capsule.glass.minY)) glassH=\(fmt(C001ProbeStore.shared.capsule.glass.height))")
                         Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
@@ -391,7 +391,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build60-probe iPad 顶部/宽度探针",
+            "都安 build62-probe iPad 顶部/宽度探针",
             "idiom: \(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab: \(appState.selectedTab.rawValue) containerTopInset: \(fmt(containerTopInset)) readable: \(fmt(readableContentWidth)) staticReadable: \(fmt(C001LayoutForm.measuredReadableWidth))",
             "capsuleTop: \(fmt(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening2row: \(fmt(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true))) column: \(fmt(C001LayoutForm.columnWidth(usableWidth: usableWidth)))",
             "lastMeasure: \(probeLastMeasure)",
@@ -413,7 +413,7 @@ public struct RootTabView: View {
             "note: 在详情评论区多图评论可见时导出；replyCard.w 应等于 expectCard，replyDeck.container 应等于卡内列宽。",
         ] + Self.hierarchyProbeLines()
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build60-ipad-probe.txt")
+            .appendingPathComponent("duan-build62-ipad-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -617,7 +617,6 @@ public struct AppRouteDestinationView: View {
             // (left edge, rightward).
             FeedDetailView(feedID: id, initialFeed: initial, scrollToComments: scrollToComments)
                 .c001NativeTopBar()
-                .modifier(TabBarHiddenRouteModifier())
                 .applyZoomTransition(
                     sourceID: appState.settings.enableZoomTransition ? transitionID : nil,
                     in: zoomNamespace
@@ -682,11 +681,9 @@ public struct AppRouteDestinationView: View {
         case .messages:
             MessagesView()
                 .c001NativeTopBar(frost: false) // frost inside, below capsule (build37)
-                .modifier(TabBarHiddenRouteModifier())
         case let .chat(ukey, uid, username, avatar, transitionID):
             ChatThreadView(ukey: ukey, peerUID: uid, peerName: username, peerAvatar: avatar)
                 .c001NativeTopBar()
-                .modifier(TabBarHiddenRouteModifier())
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .history(transitionID):
             HistoryListView()
@@ -743,7 +740,6 @@ public struct AppRouteDestinationView: View {
         case let .web(url, transitionID):
             InAppWebView(url: url)
                 .c001NativeTopBar()
-                .modifier(TabBarHiddenRouteModifier())
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         }
         }
@@ -753,6 +749,7 @@ public struct AppRouteDestinationView: View {
         // outer 14/0 card 368, portrait 16/16 card 637), indicator at
         // the screen right edge. Previously capped in the readable
         // column with system 20 margins and an in-column scrollbar.
+        .modifier(TabBarHiddenRouteModifier(shouldHide: route.requiresHiddenTabBar))
         .modifier(C001RailListExpansion(
             railInset: C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset),
             enabled: route.isSettingsFamily
@@ -808,6 +805,13 @@ private extension AppRoute {
 }
 
 private struct TabBarHiddenRouteModifier: ViewModifier {
+    // build62: applied centrally to every destination; gate keeps
+    // Duo/iPhone behavior (only messages/chat/web/feed hide) while
+    // iPad hides the top tab bar on every pushed page so the system
+    // nav row (back + buttons) is the top row. build61 only flipped
+    // requiresHiddenTabBar but the modifier was still attached to
+    // just 4 routes, so secondary pages kept tab bar + nav row.
+    let shouldHide: Bool
     @Environment(AppState.self) private var appState
     @State private var routeSeed = UUID().uuidString
     @State private var observedTab: RootTab?
@@ -821,9 +825,10 @@ private struct TabBarHiddenRouteModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
-            .background {
-                TabBarRouteLifecycleObserver(
+        if shouldHide {
+            content
+                .background {
+                    TabBarRouteLifecycleObserver(
                     shouldStayHiddenOnChildPush: {
                         activeTopKeepsTabBarHidden
                     },
@@ -866,11 +871,14 @@ private struct TabBarHiddenRouteModifier: ViewModifier {
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
             }
-            .onAppear {
-                let tab = appState.selectedTab
-                observedTab = tab
-                appState.setTabBarHidden(seed: routeSeed, tab: tab)
-            }
+                .onAppear {
+                    let tab = appState.selectedTab
+                    observedTab = tab
+                    appState.setTabBarHidden(seed: routeSeed, tab: tab)
+                }
+        } else {
+            content
+        }
     }
 }
 
