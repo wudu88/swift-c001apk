@@ -345,6 +345,22 @@ public enum C001LayoutForm: String, Sendable {
             : readableColumnWidth
     }
 
+    /// Home deck row width (build61): the banner/sections stage
+    /// must equal the feed card width below it in every form.
+    /// Derived from the same column extras as the cards -- iPad
+    /// portrait usable 756 -> deck 756 (stage/card 724, was the
+    /// Duo 669 column cap making the banner narrow), iPad
+    /// landscape 1158 -> 928 (stage/card 896), Duo portrait 669,
+    /// landscape 782, outer 382. No measured cache: the width is
+    /// a pure function of the current usable width, so it cannot
+    /// drift across rotation/tab switches.
+    public static func deckWidth(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        guard usableWidth > 0 else { return readableColumnWidth }
+        return max(180, usableWidth
+            - columnLeadingExtra(usableWidth: usableWidth, trailingInset: trailingInset)
+            - columnTrailingExtra(usableWidth: usableWidth, trailingInset: trailingInset))
+    }
+
     /// Duo landscape only (wide + right rail): asymmetric column
     /// extras. Trailing extra 4 puts the card right margin at
     /// 16 + 4 = 20 from the safe area; leading extra takes the

@@ -119,17 +119,14 @@ public struct HomeRowRenderer: View {
 struct BannerCarouselView: View {
     let banners: [HomeBanner]
     @Environment(AppState.self) private var appState
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var transitionSeed = UUID().uuidString
     @State private var deckPhase: CGFloat = 0
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
     @State private var lastDragEndedAt: Date = .distantPast
-    @State private var availableWidth: CGFloat = 360
     @State private var detectedRatios: [Int: CGFloat] = [:]
 
     private var currentNearestIndex: Int {
@@ -180,13 +177,10 @@ struct BannerCarouselView: View {
             let leftInset: CGFloat = isOuterRailForm ? 11 : 16
             let rightInset: CGFloat = isOuterRailForm ? 11 : 16 // build35: outer card left margin 14, stage width unchanged
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            // Cached measured width goes stale across fold/unfold and background
-            // return (geometry events may not re-fire), and the old form cap
-            // (compact 500) was above the outer usable width (382), so a stale
-            // inner width passed the clamp and cropped the banner. Single truth:
-            // clamp to the root-measured current usable width (readable column cap).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
-            let effectiveAvailableWidth = usableWidth > 0 ? currentWidthCap : min(availableWidth, currentWidthCap) // build55: central column truth; measured cache stayed at the 360 seed on iPad portrait (banner narrow centered)
+            // build61: deck width = central deckWidth truth (stage
+            // equals feed card width: iPad portrait 724, landscape
+            // 896); measured-width cache deleted, no drift.
+            let effectiveAvailableWidth = C001LayoutForm.deckWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 184
@@ -356,26 +350,9 @@ struct BannerCarouselView: View {
             .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset : maxCardHeight) // build50: no extra 2 under the deck (bottomInset is the rear-layer peek)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: activeCardSize)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: maxCardHeight)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { _, newWidth in
-                if newWidth > 80, abs(newWidth - availableWidth) > 2 {
-                    availableWidth = newWidth
-                }
-            }
-            .onChange(of: layoutForm) { _, _ in
-                availableWidth = 360
-            }
-            .onChange(of: scenePhase) { _, phase in
-                // Returning from background after a fold: force re-measure from
-                // the current usable width instead of trusting the cached value.
-                if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth))
-                }
-            }
             .preference(
                 key: C001BannerWidthPreferenceKey.self,
-                value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
+                value: C001BannerProbeWidths(available: effectiveAvailableWidth, effective: effectiveAvailableWidth)
             )
         }
     }
@@ -631,16 +608,14 @@ public struct IconLinksScrollView: View {
 struct ImageTextSectionsView: View {
     let sections: [HomeSection]
     @Environment(AppState.self) private var appState
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.zoomNamespace) private var zoomNamespace
     @State private var deckPhase: CGFloat = 0
     @State private var dragProgress: CGFloat = 0
     @State private var isHorizontalDragging = false
     @State private var lastDragEndedAt: Date = .distantPast
     @State private var transitionSeed = UUID().uuidString
-    @State private var availableWidth: CGFloat = 360
     @State private var detectedRatios: [Int: CGFloat] = [:]
 
     private var currentNearestIndex: Int {
@@ -689,13 +664,10 @@ struct ImageTextSectionsView: View {
             let leftInset: CGFloat = 20
             let rightInset: CGFloat = 12
             let bottomInset: CGFloat = visibleLayers > 1 ? 15 : 0
-            // Cached measured width goes stale across fold/unfold and background
-            // return (geometry events may not re-fire), and the old form cap
-            // (compact 500) was above the outer usable width (382), so a stale
-            // inner width passed the clamp and cropped the banner. Single truth:
-            // clamp to the root-measured current usable width (readable column cap).
-            let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
-            let effectiveAvailableWidth = usableWidth > 0 ? currentWidthCap : min(availableWidth, currentWidthCap) // build55: central column truth; measured cache stayed at the 360 seed on iPad portrait (banner narrow centered)
+            // build61: deck width = central deckWidth truth (stage
+            // equals feed card width: iPad portrait 724, landscape
+            // 896); measured-width cache deleted, no drift.
+            let effectiveAvailableWidth = C001LayoutForm.deckWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 176
@@ -892,26 +864,9 @@ struct ImageTextSectionsView: View {
             .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset : maxCardHeight) // build50: no extra 2 under the deck (bottomInset is the rear-layer peek)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: activeCardSize)
             .animation(.interpolatingSpring(stiffness: 220, damping: 24), value: maxCardHeight)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { _, newWidth in
-                if newWidth > 80, abs(newWidth - availableWidth) > 2 {
-                    availableWidth = newWidth
-                }
-            }
-            .onChange(of: layoutForm) { _, _ in
-                availableWidth = 360
-            }
-            .onChange(of: scenePhase) { _, phase in
-                // Returning from background after a fold: force re-measure from
-                // the current usable width instead of trusting the cached value.
-                if phase == .active, usableWidth > 80 {
-                    availableWidth = min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth))
-                }
-            }
             .preference(
                 key: C001BannerWidthPreferenceKey.self,
-                value: C001BannerProbeWidths(available: availableWidth, effective: effectiveAvailableWidth)
+                value: C001BannerProbeWidths(available: effectiveAvailableWidth, effective: effectiveAvailableWidth)
             )
         }
     }
