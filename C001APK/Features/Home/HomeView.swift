@@ -235,6 +235,12 @@ public struct HomeView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                // build68: form changed in background -> offset kept
+                // old-form points (probe portrait off1902 expect1338).
+                pendingAlignmentTab = activeDisplayTab
+                didAttemptInitialTabResync = false
+                pagerBox.alignGeneration += 1
+                pagerBox.lastSettledWidth = 0 // build68: width latch polluted in background
                 // Force avatar toolbar item recreation so the system
                 // re-places it in the rail (build36, see toolbar id).
                 // Single delayed bump (build37): immediate+delayed
@@ -353,6 +359,12 @@ public struct HomeView: View {
             }
             .onChange(of: railInset) { _, inset in
                 if inset > 0 { latchRailForm(layoutForm) }
+            }
+            .onChange(of: usableWidth) { _, _ in
+                // build68: rotate/fold/background form change.
+                pendingAlignmentTab = activeDisplayTab
+                didAttemptInitialTabResync = false
+                pagerBox.alignGeneration += 1
             }
             .onChange(of: layoutForm) { _, form in
                 if railInset > 0 { latchRailForm(form) }
@@ -544,7 +556,7 @@ public struct HomeView: View {
                 }
                 .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
+            .scrollTargetBehavior(.viewAligned) // build68: slot width = window (951) incl rail, container usable 867; paging snapped by container and drifted 84/page
             .scrollPosition(id: $scrolledDisplayTab)
             // No scrollEdgeEffectHidden on the pager (build24): hiding the
             // pager's top edge also suppressed the inner vertical feeds'
@@ -562,6 +574,7 @@ public struct HomeView: View {
             )
             .onScrollGeometryChange(for: HomePagerGeometry.self) { geo in
                 HomePagerGeometry(
+                    pageWidth: pagerGeo.size.width,
                     containerWidth: geo.containerSize.width,
                     contentWidth: geo.contentSize.width,
                     offsetX: geo.contentOffset.x + geo.contentInsets.leading
@@ -1135,6 +1148,7 @@ public struct HomeView: View {
     }
 
     private struct HomePagerGeometry: Equatable {
+        let pageWidth: CGFloat
         let containerWidth: CGFloat
         let contentWidth: CGFloat
         let offsetX: CGFloat
@@ -1149,20 +1163,34 @@ public struct HomeView: View {
         // stays in points -> two pages overlap (home 我的关注
         // screenshot). Active tab is the truth: mark it pending
         // and let the existing sync re-align by identity.
-        if pagerGeo.containerWidth > 0 {
+        if pagerGeo.pageWidth > 0 {
             if pagerBox.lastSettledWidth > 0,
-               abs(pagerGeo.containerWidth - pagerBox.lastSettledWidth) > 1,
+               abs(pagerGeo.pageWidth - pagerBox.lastSettledWidth) > 1,
                let active = selectedDisplayTab, displayTabs.contains(active) {
                 pendingAlignmentTab = active
                 didAttemptInitialTabResync = false
+                pagerBox.alignGeneration += 1
             }
-            pagerBox.lastSettledWidth = pagerGeo.containerWidth
+            pagerBox.lastSettledWidth = pagerGeo.pageWidth
+        }
+        // build68 self-heal: settled on active tab but offset
+        // misaligned (background-return state pollution: stale
+        // pending-clear task / width latch) -> re-arm every time,
+        // not one-shot. During a user swipe scrolled != selected
+        // or offset is moving toward the neighbour, so no fight.
+        if pendingAlignmentTab == nil, pagerGeo.pageWidth > 0,
+           let active = selectedDisplayTab, scrolledDisplayTab == active,
+           let idx = displayTabs.firstIndex(of: active),
+           abs(pagerGeo.offsetX - CGFloat(idx) * pagerGeo.pageWidth) > 2 {
+            pendingAlignmentTab = active
+            didAttemptInitialTabResync = false
+            pagerBox.alignGeneration += 1
         }
         guard let targetTab = pendingAlignmentTab,
-              pagerGeo.containerWidth > 0,
+              pagerGeo.pageWidth > 0,
               let targetIndex = displayTabs.firstIndex(of: targetTab) else { return }
-        let expectedX = CGFloat(targetIndex) * pagerGeo.containerWidth
-        guard pagerGeo.contentWidth >= expectedX + pagerGeo.containerWidth - 2 else { return }
+        let expectedX = CGFloat(targetIndex) * pagerGeo.pageWidth // build68: slot/window width, not usable container (probe off1734 vs expect1902)
+        guard pagerGeo.contentWidth >= expectedX + pagerGeo.pageWidth - 2 else { return }
         if abs(pagerGeo.offsetX - expectedX) <= 2 {
             pendingAlignmentTab = nil
             return
@@ -1174,6 +1202,7 @@ public struct HomeView: View {
         }
         guard !didAttemptInitialTabResync else { return }
         didAttemptInitialTabResync = true
+        let generation = pagerBox.alignGeneration
         Task { @MainActor in
             var resetTx = Transaction(animation: nil)
             resetTx.disablesAnimations = true
@@ -1191,7 +1220,10 @@ public struct HomeView: View {
                 proxy.scrollTo(targetTab, anchor: .leading)
             }
             try? await Task.sleep(for: .milliseconds(350))
-            if pendingAlignmentTab == targetTab {
+            // build68: only clear if no newer align was armed
+            // (background return then rotate re-arms same tab;
+            // the stale task clearing it left offset misaligned).
+            if pendingAlignmentTab == targetTab, pagerBox.alignGeneration == generation {
                 pendingAlignmentTab = nil
             }
         }
@@ -1611,6 +1643,7 @@ private final class HomePagerBox {
     var offsetX: CGFloat = 0
     var containerWidth: CGFloat = 0
     var lastSettledWidth: CGFloat = 0 // build67 resize detection
+    var alignGeneration: Int = 0 // build68: stale task must not clear new pending
 }
 
 /// Card-column probe geometry: x/width only, stable while scrolling.
