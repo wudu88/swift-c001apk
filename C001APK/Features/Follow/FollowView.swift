@@ -75,7 +75,7 @@ public struct FollowView: View {
                 .c001CapsuleGlass()
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build49: capsule up 1pt more
+                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build52: central capsule top offset
             }
             .toolbar {
 

@@ -490,10 +490,18 @@ public enum C001LayoutForm: String, Sendable {
         return topBlankHeight(topSafeInset: topSafeInset)
     }
 
-    /// Overlay top padding for floating capsule strips: build49
-    /// whole capsule up 1pt more (rail 4 -> 3, top-bar 6 -> 5).
+    /// Top offset from the overlay container origin to the capsule
+    /// glass top, ONE truth for floating strips (as padding) and
+    /// pinned entity strips (as offset) -- build52 audit: the two
+    /// container origins coincide (rail y24, Duo portrait
+    /// topSafe + 22), but floating used padding +3 while entity
+    /// used offset -3, so entity capsules (topic/product/
+    /// collection/user) sat 6pt above home (probe home glass
+    /// y27 vs collection ~y21, user screenshots 15:50). Rail
+    /// padding 3 -> 1 lands the glass on the rule top 25
+    /// (24 + 1); portrait 5 already lands on 109 (104 + 5).
     public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? 5 : 3
+        topSafeInset > 0 ? 5 : 1
     }
 
     /// Opening top content margin for no-capsule scroll pages that

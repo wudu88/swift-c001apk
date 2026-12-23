@@ -2945,7 +2945,10 @@ public struct PinnedEntityHeaderOverlay<TabKey: Hashable, Header: View, TabStrip
                     }
             }
         }
-        .offset(y: topSafeInset > 0 ? -1 : -3) // build49: capsule up 1pt more, same as floating strips
+        // Same central offset as floating strips (build52): the
+        // container origins coincide, so the sign must match --
+        // the old -3/-1 put entity capsules 6pt above home.
+        .offset(y: C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset))
         .onGeometryChange(for: CGRect.self) { geo in
             geo.frame(in: .global)
         } action: { _, frame in
