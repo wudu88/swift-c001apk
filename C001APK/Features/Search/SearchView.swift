@@ -589,7 +589,7 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
-        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent) // search field safeAreaInset reserves its own 52; this clears status+toolbar (build46)
+        .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // search field safeAreaInset reserves its own 52; this clears status+toolbar (build46)
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge

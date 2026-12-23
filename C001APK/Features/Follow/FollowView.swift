@@ -7,6 +7,8 @@ public struct FollowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001TopSafeInset) private var topSafeInset
+    @State private var capsuleBottom: CGFloat = 112
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
@@ -26,7 +28,7 @@ public struct FollowView: View {
                     ForEach(Array(allSegs.enumerated()), id: \.element.id) { segIdx, seg in
                         Group {
                             if abs(segIdx - activeSegIdx) <= 1 {
-                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: contentLeadingPad, railInset: railInset)
+                                FollowSegmentPageView(viewModel: viewModel, seg: seg, trailingRailInset: contentTrailingPad, leadingExtra: contentLeadingPad, railInset: railInset, topSpacerHeight: max(capsuleBottom, topSafeInset > 0 ? topSafeInset + 88 : 112) + 16)
                             } else {
                                 Color.clear
                             }
@@ -45,29 +47,45 @@ public struct FollowView: View {
             .c001PageBackground()
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar) // no nav band, like Home/Profile (build44)
             .c001MinimalBackButton(isActive: showsBackButton)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ToolbarCategoryStrip(
-                        items: FollowSegment.allCases,
-                        selection: viewModel.segment,
-                        titleProvider: { $0.rawValue },
-                        budget: ToolbarStripBudget(
-                            hasBackButton: showsBackButton,
-                            trailingIconCount: 1
-                        ),
-                        onSelect: { seg in
-                            withAnimation(.snappy(duration: 0.24)) {
-                                viewModel.segment = seg
-                            }
-                        },
-                        onReselect: { seg in
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("follow-top-\(seg.rawValue)", anchor: .top)
-                            }
+            // Floating capsule strip like Home/Messages (build47):
+            // as a topBarLeading toolbar item pinned horizontalOnly
+            // it vanished in inner portrait (toolbar overflow) and
+            // sat at half width in landscape (toolbar budget), with
+            // content sliding under it. Independent overlay strip:
+            // landscape full width 20/20, portrait below the top
+            // safe area, content spacer sized from its bottom.
+            .c001TopGradientFrost(height: max(capsuleBottom, topSafeInset > 0 ? topSafeInset + 88 : 112) + 44)
+            .overlay(alignment: .top) {
+                ToolbarCategoryStrip(
+                    items: FollowSegment.allCases,
+                    selection: viewModel.segment,
+                    titleProvider: { $0.rawValue },
+                    maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4),
+                    onSelect: { seg in
+                        withAnimation(.snappy(duration: 0.24)) {
+                            viewModel.segment = seg
                         }
-                    )
+                    },
+                    onReselect: { seg in
+                        withAnimation(.snappy) {
+                            proxy.scrollTo("follow-top-\(seg.rawValue)", anchor: .top)
+                        }
+                    }
+                )
+                .frame(height: 38, alignment: .leading)
+                .c001CapsuleGlass()
+                .onGeometryChange(for: CGRect.self) { geo in
+                    geo.frame(in: .global)
+                } action: { _, frame in
+                    if frame.height > 1, abs(frame.maxY - capsuleBottom) > 0.5 {
+                        capsuleBottom = frame.maxY
+                    }
                 }
-                .c001HorizontalOnly() // category strip stays in top bar (build44)
+                .frame(width: usableWidth, alignment: .center)
+                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
+                .padding(.top, 6)
+            }
+            .toolbar {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -109,7 +127,6 @@ public struct FollowView: View {
 
 public struct FollowSegmentPageView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.c001TopSafeInset) private var topSafeInset
     let viewModel: FollowViewModel
     let seg: FollowSegment
     var trailingRailInset: CGFloat = 0
@@ -234,7 +251,6 @@ public struct FollowSegmentPageView: View {
                 onScrollDelta?(oldMetrics.offset, newMetrics.offset)
             }
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
-            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent) // strip lives in toolbar; opening below status+toolbar in top-bar forms (build46)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge (build44)
             .refreshable {
                 await viewModel.loadInitial(segment: seg, appState: appState, force: true)

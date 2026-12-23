@@ -366,7 +366,7 @@ public struct RootTabView: View {
             case .follow:
                 NavigationStack(path: state.followNavigationPath) {
                     FollowView(showsBackButton: false)
-                        .c001NativeTopBar()
+                        .c001NativeTopBar(frost: false) // own frost below floating strip (build47)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .swipe:
@@ -548,7 +548,7 @@ public struct AppRouteDestinationView: View {
                 .c001NativeTopBar()
         case let .followFeed(transitionID):
             FollowView(showsBackButton: true)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // own frost below floating strip (build47)
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .productCategoryBrowser(initialCategory, transitionID):
             ProductCategoryBrowserView(initialCategory: initialCategory)

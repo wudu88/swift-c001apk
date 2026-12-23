@@ -412,13 +412,22 @@ public enum C001LayoutForm: String, Sendable {
     /// the window top, so without this the first content sat under
     /// the status bar + toolbar row in forms with a top bar (inner
     /// portrait 82 + 44, ordinary iPhone 59 + 44 — build46 report:
-    /// 我的/设置 top content covered). Rail forms have topSafe 0
-    /// and the toolbar lives in the right rail, so margin 0 and
-    /// their opening layout is unchanged. Pages with a floating
-    /// capsule strip already size their opening spacer from the
-    /// measured strip bottom and must NOT add this on top.
-    public static func topContentMargin(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? topSafeInset + 44 : 0
+    /// 我的/设置 top content covered). Inner landscape (wide rail
+    /// form, topSafe 0) opening sat flush at the window top
+    /// (build47 report: same pages too靠顶 in landscape); it takes
+    /// the nav-row bottom the capsule pages already derive from
+    /// (DiscoverViews expectedNavBottom: rail overlay top sits 24
+    /// down + 44 nav row = 68; capsule strip bottom 112, capsule
+    /// content opening 128) — the same nav-bottom口径 as the
+    /// portrait formula, minus the strip this page does not have.
+    /// Outer (compact rail) opening is confirmed correct at 0 and
+    /// stays. Pages with a floating capsule strip already size
+    /// their opening spacer from the measured strip bottom and
+    /// must NOT add this on top.
+    public static func topContentMargin(topSafeInset: CGFloat, usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        if topSafeInset > 0 { return topSafeInset + 44 }
+        if C001LayoutForm(usableWidth: usableWidth) == .wide, trailingInset > 0 { return 68 }
+        return 0
     }
 
     public init(usableWidth: CGFloat) {
@@ -475,8 +484,8 @@ public struct C001RailListExpansion: ViewModifier {
         return content
             .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom]) // no top/bottom bands (build44)
             // Opening content below status bar + toolbar row in
-            // top-bar forms; rail forms margin 0 (build46).
-            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset), for: .scrollContent)
+            // top-bar forms; wide rail 68, outer 0 (build46/47).
+            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             // Indicator at the screen right edge, not inset by the
@@ -521,8 +530,8 @@ public struct C001RailScrollExpansion: ViewModifier {
                 ? (railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                 : (railInset > 0 ? [.trailing, .bottom] : [.bottom]))
             // Opening content below status bar + toolbar row in
-            // top-bar forms; rail forms margin 0 (build46).
-            .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset) : 0, for: .scrollContent)
+            // top-bar forms; wide rail 68, outer 0 (build46/47).
+            .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : 0, for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators)
