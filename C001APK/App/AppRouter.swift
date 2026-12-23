@@ -592,27 +592,38 @@ public enum C001LayoutForm: String, Sendable {
     public struct CapsuleTopAnchorModifier: ViewModifier {
         public let topSafeInset: CGFloat
         public let pushed: Bool
-        @State private var correction: CGFloat
+        // build72: store only the measured origin; correction is
+        // derived in body from the CURRENT topSafeInset. Build71
+        // latched correction inside the geometry callback, whose
+        // closure kept the landscape topSafeInset (0 -> target 27)
+        // after rotating to portrait, dragging the capsule to
+        // glass y27 instead of rule top 111 (probe diff 84).
+        @State private var measuredOriginY: CGFloat?
         public init(topSafeInset: CGFloat, pushed: Bool = false) {
             self.topSafeInset = topSafeInset
             self.pushed = pushed
-            _correction = State(initialValue: C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: pushed))
         }
         public func body(content: Content) -> some View {
+            let target = C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset)
+            let correction = measuredOriginY.map { target - $0 }
+                ?? C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: pushed)
             ZStack(alignment: .top) {
                 Color.clear
                     .frame(height: 0)
                     .onGeometryChange(for: CGFloat.self) { geo in
                         geo.frame(in: .global).minY
                     } action: { _, originY in
-                        let target = C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset)
-                        let next = target - originY
-                        if abs(next - correction) > 0.5 {
-                            correction = next
+                        if measuredOriginY == nil || abs(originY - (measuredOriginY ?? 0)) > 0.5 {
+                            measuredOriginY = originY
                         }
                     }
                 content
                     .offset(y: correction)
+            }
+            // Form change: drop the old-form origin so the fallback
+            // padding for the new form applies until re-measured.
+            .onChange(of: topSafeInset) { _, _ in
+                measuredOriginY = nil
             }
         }
     }
