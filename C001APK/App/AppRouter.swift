@@ -475,7 +475,7 @@ public enum C001LayoutForm: String, Sendable {
 
     public static func topCapsuleTop(topSafeInset: CGFloat, containerTopInset: CGFloat = 0) -> CGFloat {
         if isPadIdiom {
-            return containerTopInset > 0 ? containerTopInset + 16 : topSafeInset + 66 // tab bar bottom + card gap (user 17:02)
+            return topSafeInset + 60 // build60: tab bar row bottom (safe+44) + 16 card gap; nav row hidden on iPad roots, buttons overlay tab bar row (custom, system merge never happened cTop150)
         }
         if topSafeInset > 70 { return topSafeInset + 29 } // build54: capsule whole down 1 more (portrait top 110->111, cumulative +2)
         return topSafeInset > 0 ? topSafeInset + 49 : 27 // build54: capsule whole down 1 more (rail top 26->27, cumulative +2)
@@ -523,7 +523,7 @@ public enum C001LayoutForm: String, Sendable {
         // + card gap (build55 user 17:05: profile top margin
         // follows the same iPad rule as home).
         if isPadIdiom {
-            return containerTopInset > 0 ? containerTopInset + 16 : topSafeInset + 66
+            return topSafeInset + 60 // build60: same iPad datum as capsule top
         }
         if topSafeInset > 70 { return topSafeInset + 26 } // build50 datum -20; build54 blank follows capsule +1 more
         return topSafeInset > 0 ? topSafeInset + 46 : 27 // build54: blank above capsule +1 more
@@ -546,7 +546,7 @@ public enum C001LayoutForm: String, Sendable {
     /// padding 3 -> 1 lands the glass on the rule top 25
     /// (24 + 1); portrait 5 already lands on 109 (104 + 5).
     public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
-        if isPadIdiom { return 16 } // tab bar bottom + card gap (build55 user 17:02)
+        if isPadIdiom { return -4 } // build60: overlay origin 96 (tab bar safe) -> glass 92
         return topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
     }
 

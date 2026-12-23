@@ -15,7 +15,7 @@ public struct RootTabView: View {
     @State private var topSafeInset: CGFloat = 0
     @State private var containerTopInset: CGFloat = 0 // build55 iPad top rule, measured at tab roots
     @State private var readableContentWidth: CGFloat = 0 // build55 iPad landscape system readable width
-    @State private var probeLastMeasure = "-" // build59-probe last measurer report
+    @State private var probeLastMeasure = "-" // build60-probe last measurer report
     @State private var usableWidth: CGFloat = 0
     /// Last root geometry seen, incl. while inactive (build38).
     @State private var lastRootGeometry: RootGeometry?
@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true // build59-probe: iPad top/width probe on
+    private static let probeEnabled = true // build60-probe: iPad top/width probe on
 
     public init() {}
 
@@ -67,7 +67,7 @@ public struct RootTabView: View {
                 }
             }
             .modifier(C001RootTabViewStyleModifier()) // build55: iPad sidebarAdaptable (toolbar buttons share the top tab bar row), Duo/iPhone tabBarOnly
-            .tabBarMinimizeBehavior(UIDevice.current.userInterfaceIdiom == .pad ? .never : (appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)) // build59-probe: minimize may keep iPad nav bar on its own row
+            .tabBarMinimizeBehavior(UIDevice.current.userInterfaceIdiom == .pad ? .never : (appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)) // build60-probe: minimize may keep iPad nav bar on its own row
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
             .environment(\.c001ZoomTransitionEnabled, appState.settings.enableZoomTransition)
@@ -218,7 +218,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build59-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
+                        Text("build60-probe iPad idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
                         Text("measure \(probeLastMeasure) glassY=\(fmt(C001ProbeStore.shared.capsule.glass.minY)) glassH=\(fmt(C001ProbeStore.shared.capsule.glass.height))")
                         Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
@@ -391,7 +391,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build59-probe iPad 顶部/宽度探针",
+            "都安 build60-probe iPad 顶部/宽度探针",
             "idiom: \(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab: \(appState.selectedTab.rawValue) containerTopInset: \(fmt(containerTopInset)) readable: \(fmt(readableContentWidth)) staticReadable: \(fmt(C001LayoutForm.measuredReadableWidth))",
             "capsuleTop: \(fmt(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening2row: \(fmt(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true))) column: \(fmt(C001LayoutForm.columnWidth(usableWidth: usableWidth)))",
             "lastMeasure: \(probeLastMeasure)",
@@ -413,7 +413,7 @@ public struct RootTabView: View {
             "note: 在详情评论区多图评论可见时导出；replyCard.w 应等于 expectCard，replyDeck.container 应等于卡内列宽。",
         ] + Self.hierarchyProbeLines()
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build59-ipad-probe.txt")
+            .appendingPathComponent("duan-build60-ipad-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -1229,7 +1229,7 @@ private struct RootGeometry: Equatable {
 private struct C001RootTabViewStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         if UIDevice.current.userInterfaceIdiom == .pad {
-            content.tabViewStyle(.sidebarAdaptable).defaultAdaptableTabBarPlacement(.tabBar) // build59-probe: explicit tab-bar placement so nav toolbar shares its row
+            content.tabViewStyle(.tabBarOnly) // build60: user 18:03 sidebar off (affects back gesture); top floating tab bar retained, buttons custom overlay
         } else {
             content.tabViewStyle(.tabBarOnly)
         }

@@ -269,9 +269,12 @@ public struct HomeView: View {
             // through under the glass (user定版). The earlier black band
             // was the pager scroll-edge darkening, now hidden above.
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build60 iPad custom overlay
+            .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }
             .navigationTitle("") // build58-probe: empty title placeholder, iPad merge trial (user hypothesis)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if UIDevice.current.userInterfaceIdiom != .pad {
                 // Duo rail forms (outer + inner landscape, trailing safe
                 // inset >= 60): avatar joins search/bell in the right rail
                 // under the signal (system trailing bar items). Leading
@@ -346,6 +349,7 @@ public struct HomeView: View {
                     .accessibilityLabel("消息")
                 }
                 .c001VerticalPreferred() // badge ZStack is a custom view (build44)
+                }
             }
             .onChange(of: railInset) { _, inset in
                 if inset > 0 { latchRailForm(layoutForm) }
@@ -686,6 +690,38 @@ public struct HomeView: View {
     }
 
     @ViewBuilder
+    // build60 iPad: system never merged nav toolbar into tab bar
+    // row (probe cTop150, nav y96-150 under tab y32-76, three
+    // system trials failed). Custom overlay on tab bar row,
+    // system glass circles; nav bar hidden at root only.
+    private var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            homeAvatarMenuButton
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular.interactive(), in: .circle)
+            Spacer()
+            if !appState.settings.rootTabConfig.visibleTabs.contains(.search) {
+                Button { appState.push(.search) } label: {
+                    Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+                }
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("搜索")
+            }
+            Button { appState.push(.messages) } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "envelope").frame(width: 44, height: 44)
+                    if appState.hasUnreadMessages {
+                        Circle().fill(.red).frame(width: 8, height: 8).offset(x: -6, y: 6)
+                    }
+                }
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("消息")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60) // overlay origin 96 -> tab row y36
+    }
+
     private var homeAvatarMenuButton: some View {
         Menu {
             Section("快捷功能") {

@@ -230,9 +230,12 @@ public struct ProfileTabView: View {
         .modifier(C001RailListExpansion(railInset: railInset))
         .scrollEdgeEffectStyle(.soft, for: .top) // gradient frosted above content, no black title band
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build60 iPad custom overlay
+        .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }
         .navigationTitle(UIDevice.current.userInterfaceIdiom == .pad ? "" : "") // build58-probe: empty title placeholder, iPad merge trial
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if UIDevice.current.userInterfaceIdiom != .pad {
             // Separate items + fixed spacer like Home (build44
             // user定版): a ToolbarItemGroup joins both icons into
             // one shared glass capsule; Home's are separate.
@@ -265,6 +268,7 @@ public struct ProfileTabView: View {
                 }
                 .accessibilityLabel("设置")
             }
+            }
         }
         .refreshable {
             await appState.refreshLoginAndBadge()
@@ -274,6 +278,30 @@ public struct ProfileTabView: View {
                 await appState.refreshLoginAndBadge()
             }
         }
+    }
+
+    // build60 iPad custom overlay on tab bar row (see HomeView).
+    private var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            Spacer()
+            Button { appState.push(.messages) } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "envelope").frame(width: 44, height: 44)
+                    if appState.hasUnreadMessages {
+                        Circle().fill(.red).frame(width: 8, height: 8).offset(x: -6, y: 6)
+                    }
+                }
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("消息")
+            Button { appState.push(.settings()) } label: {
+                Image(systemName: "gearshape").frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("设置")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60)
     }
 
     private func statCell(
