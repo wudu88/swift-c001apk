@@ -580,51 +580,29 @@ public enum C001LayoutForm: String, Sendable {
         return topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
     }
 
-    /// build71: capsule overlay origin is NOT stable across
-    /// outer-open -> unfold -> rotate (probe: portrait glass y89
-    /// vs rule top 111, origin 82 = topSafe instead of the usual
-    /// topSafe + 22; content spacer still sized from 111, so a
-    /// 22pt phantom gap opened under the capsule). Anchor the
-    /// strip to the rule top by measured origin instead of a
-    /// fixed padding: correction = ruleTop - measuredOrigin,
-    /// recomputed whenever the origin moves. Initial correction
-    /// is the old fixed padding, so the normal path is unchanged.
+    /// build73: capsule top is DETERMINISTIC, not measured.
+    /// Builds71-72 anchored by measured overlay origin, but the
+    /// origin itself moves without a geometry callback (cold
+    /// portrait open: origin 82 vs the usual 104; probe glass
+    /// y89 vs rule top 111, and after switching back to 111 the
+    /// poster gap stayed sized from the other datum). Every
+    /// capsule page in portrait showed it. One truth instead:
+    /// pad from the screen top by topCapsuleTop -- the same
+    /// formula the content opening spacer and frost derive
+    /// from, so capsule bottom + 16 == opening always.
+    /// ignoresSafeArea(.top) makes the padding count from the
+    /// window top regardless of nav-bar/safe-area origin drift.
     public struct CapsuleTopAnchorModifier: ViewModifier {
         public let topSafeInset: CGFloat
         public let pushed: Bool
-        // build72: store only the measured origin; correction is
-        // derived in body from the CURRENT topSafeInset. Build71
-        // latched correction inside the geometry callback, whose
-        // closure kept the landscape topSafeInset (0 -> target 27)
-        // after rotating to portrait, dragging the capsule to
-        // glass y27 instead of rule top 111 (probe diff 84).
-        @State private var measuredOriginY: CGFloat?
         public init(topSafeInset: CGFloat, pushed: Bool = false) {
             self.topSafeInset = topSafeInset
             self.pushed = pushed
         }
         public func body(content: Content) -> some View {
-            let target = C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset)
-            let correction = measuredOriginY.map { target - $0 }
-                ?? C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: pushed)
-            ZStack(alignment: .top) {
-                Color.clear
-                    .frame(height: 0)
-                    .onGeometryChange(for: CGFloat.self) { geo in
-                        geo.frame(in: .global).minY
-                    } action: { _, originY in
-                        if measuredOriginY == nil || abs(originY - (measuredOriginY ?? 0)) > 0.5 {
-                            measuredOriginY = originY
-                        }
-                    }
-                content
-                    .offset(y: correction)
-            }
-            // Form change: drop the old-form origin so the fallback
-            // padding for the new form applies until re-measured.
-            .onChange(of: topSafeInset) { _, _ in
-                measuredOriginY = nil
-            }
+            content
+                .padding(.top, C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset))
+                .ignoresSafeArea(.container, edges: .top)
         }
     }
 
