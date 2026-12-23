@@ -484,11 +484,17 @@ public struct AppRouteDestinationView: View {
     public var body: some View {
         Group {
         switch route {
-        case let .feed(id, initial, transitionID, scrollToComments):
+        case let .feed(id, initial, _, scrollToComments):
+            // No zoom transition on feed detail (build42 user定版):
+            // .navigationTransition(.zoom) replaces the system
+            // edge-swipe pop with a drag-to-shrink-to-source
+            // gesture -- pure right/down swipes got stolen by
+            // scrolling and the image deck, only a diagonal
+            // down-right drag returned reliably. Plain push keeps
+            // the system global swipe-back (left edge, rightward).
             FeedDetailView(feedID: id, initialFeed: initial, scrollToComments: scrollToComments)
                 .c001NativeTopBar()
                 .modifier(TabBarHiddenRouteModifier())
-                .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .user(uid, initialUsername, initialAvatar, transitionID, initialTab):
             UserDetailView(uid: uid, initialUsername: initialUsername, initialAvatar: initialAvatar, initialTab: initialTab)
                 .c001NativeTopBar(frost: false) // frost inside, below strip (build28)

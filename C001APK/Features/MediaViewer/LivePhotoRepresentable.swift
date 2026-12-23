@@ -233,6 +233,7 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
     public let onSingleTap: () -> Void
     public var onLiveReadyToDisplay: (() -> Void)? = nil
     public var onLivePlaybackEnded: (() -> Void)? = nil
+    public var onZoomScaleChanged: ((CGFloat) -> Void)? = nil
 
     public init(
         image: UIImage?,
@@ -244,7 +245,8 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
         isLoopingLivePhoto: Bool = false,
         onSingleTap: @escaping () -> Void,
         onLiveReadyToDisplay: (() -> Void)? = nil,
-        onLivePlaybackEnded: (() -> Void)? = nil
+        onLivePlaybackEnded: (() -> Void)? = nil,
+        onZoomScaleChanged: ((CGFloat) -> Void)? = nil
     ) {
         self.image = image
         self.animatedGIFData = animatedGIFData
@@ -256,13 +258,15 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
         self.onSingleTap = onSingleTap
         self.onLiveReadyToDisplay = onLiveReadyToDisplay
         self.onLivePlaybackEnded = onLivePlaybackEnded
+        self.onZoomScaleChanged = onZoomScaleChanged
     }
 
     public func makeCoordinator() -> Coordinator {
         Coordinator(
             onSingleTap: onSingleTap,
             onLiveReadyToDisplay: onLiveReadyToDisplay,
-            onLivePlaybackEnded: onLivePlaybackEnded
+            onLivePlaybackEnded: onLivePlaybackEnded,
+            onZoomScaleChanged: onZoomScaleChanged
         )
     }
 
@@ -322,6 +326,7 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
         context.coordinator.onSingleTap = onSingleTap
         context.coordinator.onLiveReadyToDisplay = onLiveReadyToDisplay
         context.coordinator.onLivePlaybackEnded = onLivePlaybackEnded
+        context.coordinator.onZoomScaleChanged = onZoomScaleChanged
         context.coordinator.imageView?.preferredImageDynamicRange = preferHDR ? .high : .standard
 
         if let animatedGIFData {
@@ -394,6 +399,7 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
         var onSingleTap: () -> Void
         var onLiveReadyToDisplay: (() -> Void)?
         var onLivePlaybackEnded: (() -> Void)?
+        var onZoomScaleChanged: ((CGFloat) -> Void)?
         var lastGIFDataHash: Int = 0
         var decodeTask: Task<Void, Never>?
 
@@ -409,11 +415,13 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
         init(
             onSingleTap: @escaping () -> Void,
             onLiveReadyToDisplay: (() -> Void)?,
-            onLivePlaybackEnded: (() -> Void)?
+            onLivePlaybackEnded: (() -> Void)?,
+            onZoomScaleChanged: ((CGFloat) -> Void)?
         ) {
             self.onSingleTap = onSingleTap
             self.onLiveReadyToDisplay = onLiveReadyToDisplay
             self.onLivePlaybackEnded = onLivePlaybackEnded
+            self.onZoomScaleChanged = onZoomScaleChanged
         }
 
         func syncLiveVideo(url: URL?, show: Bool, playTrigger: Int, isLooping: Bool) {
@@ -540,6 +548,11 @@ public struct ZoomableImageScrollView: UIViewRepresentable {
 
         public func scrollViewDidZoom(_ scrollView: UIScrollView) {
             scrollView.isScrollEnabled = scrollView.zoomScale > 1.01
+            onZoomScaleChanged?(scrollView.zoomScale)
+        }
+
+        public func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            onZoomScaleChanged?(scale)
         }
 
         @objc func handleSingleTap() {

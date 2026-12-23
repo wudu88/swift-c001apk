@@ -3,7 +3,6 @@ import SwiftUI
 
 public struct SearchView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
@@ -523,7 +522,6 @@ public struct SearchView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledCategory)
         .clipped()
-        .id(layoutForm) // form switch rebuilds pager (build37)
         .ignoresSafeArea(.container, edges: railInset > 0 ? .trailing : [])
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
@@ -624,7 +622,6 @@ public struct ScopedSearchView: View {
     public let context: ScopedSearchContext
 
     @Environment(AppState.self) private var appState
-    @Environment(\.c001LayoutForm) private var layoutForm
     @State private var viewModel: ScopedSearchViewModel
     @State private var scrolledFilter: SearchFeedFilter? = .all
     @State private var frozenSuggestionQuery = ""
@@ -874,7 +871,6 @@ public struct ScopedSearchView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledFilter)
         .clipped()
-        .id(layoutForm) // form switch rebuilds pager (build37)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             if scrolledFilter != viewModel.feedFilter {

@@ -653,7 +653,15 @@ struct ImageTextSectionsView: View {
             ?? 1.85
         let clamped = max(0.45, min(rawRatio, 2.8))
         let width = min(maxStageWidth, max(160, maxStageWidth))
-        let height = min(420, max(110, width / clamped))
+        // Height cap scales with stage width (build42): the fixed
+        // 420 cap was the inner-portrait stage height, so on the
+        // outer screen (stage ~350 vs inner ~637) the section kept
+        // inner height while the image shrank to a middle strip
+        // with empty space above/below. Cap = 420 at inner stage
+        // width, proportionally less on narrower stages; inner /
+        // landscape stages (>=637) keep the 420 cap unchanged.
+        let heightCap = min(420, maxStageWidth * (420.0 / 637.0))
+        let height = min(heightCap, max(min(110, heightCap), width / clamped))
         let adjustedWidth = min(maxStageWidth, height * clamped)
         return CGSize(width: adjustedWidth, height: height)
     }

@@ -5,7 +5,6 @@ import UIKit
 public struct MessagesView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.zoomNamespace) private var zoomNamespace
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
@@ -38,7 +37,6 @@ public struct MessagesView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledSegment)
         .clipped()
-        .id(layoutForm) // form switch rebuilds pager (build37): stale page width/offset displaced or blanked the page on rotation
         // Bottom too (build39): tab bar is hidden on this route,
         // so the pager stopping at the bottom safe area left a
         // visible bottom edge/band.

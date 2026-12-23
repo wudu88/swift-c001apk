@@ -236,15 +236,6 @@ public struct HomeView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background || phase == .inactive {
-                    // Snapshot the active feed's vertical offset before
-                    // leaving (build35: background return reset home to
-                    // the top; the pager re-align scrollTo below is
-                    // known to also reach the vertical feed).
-                    pagerBox.preservedVerticalOffset = fabState.offsetsByPageID[pageID(for: activeDisplayTab)] ?? 0
-                    pagerBox.preservedPageID = pageID(for: activeDisplayTab)
-                    return
-                }
                 guard phase == .active else { return }
                 // Force avatar toolbar item recreation so the system
                 // re-places it in the rail (build36, see toolbar id).
@@ -257,35 +248,19 @@ public struct HomeView: View {
                         avatarToolbarGeneration += 1
                     }
                 }
-                // Background return can leave the pager offset between pages
-                // (cards look enlarged/cropped). Re-align ONLY when the
-                // horizontal offset is actually misaligned: an unconditional
-                // scrollTo also reached the vertical feed and reset its
-                // scroll position to the top on every foreground return.
-                if pagerBox.containerWidth > 0 {
-                    let expectedX = CGFloat(activeDisplayIndex) * pagerBox.containerWidth
-                    if abs(pagerBox.offsetX - expectedX) > 2 {
-                        pendingAlignmentTab = activeDisplayTab
-                        didAttemptInitialTabResync = false
-                        var tx = Transaction(animation: nil)
-                        tx.disablesAnimations = true
-                        withTransaction(tx) {
-                            proxy.scrollTo(activeDisplayTab, anchor: .leading)
-                        }
-                    }
-                }
-                // Restore the preserved vertical position if the return
-                // reset the feed to the top (only while still near the
-                // top, so a user scroll right after return is never
-                // fought). Retries cover the re-align/layout settling.
-                let preserved = pagerBox.preservedVerticalOffset
-                guard preserved > 12, pagerBox.preservedPageID == pageID(for: activeDisplayTab) else { return }
-                Task { @MainActor in
-                    for delay in [50, 150, 400, 900] {
-                        try? await Task.sleep(for: .milliseconds(delay))
-                        Self.restoreFeedOffsetIfResetToTop(preserved)
-                    }
-                }
+                // No scroll snapshot/restore on background return
+                // (build42): scroll position has ONE truth -- the
+                // system scroll views themselves, whose identity is
+                // now stable across form switches (the build37
+                // .id(layoutForm) pager rebuild that destroyed the
+                // vertical feeds and reset them to the top is
+                // deleted). The build35 preserved-offset restore
+                // (snapshot on background, retry setContentOffset
+                // on return) and the pager re-align scrollTo were
+                // a second truth: after folding in the background
+                // they stuffed the old form's point offset into
+                // the new form's layout, so the page jumped a
+                // random segment on return. Both deleted.
             }
             .onDisappear {
                 holdReleaseTask?.cancel()
@@ -555,7 +530,6 @@ public struct HomeView: View {
                 }
                 .scrollTargetLayout()
             }
-            .id(layoutForm)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledDisplayTab)
             // No scrollEdgeEffectHidden on the pager (build24): hiding the
@@ -1576,44 +1550,6 @@ extension HomeView {
 private final class HomePagerBox {
     var offsetX: CGFloat = 0
     var containerWidth: CGFloat = 0
-    /// Vertical feed offset snapshot taken on backgrounding (build35).
-    var preservedVerticalOffset: CGFloat = 0
-    var preservedPageID: String?
-}
-
-extension HomeView {
-    /// If the visible vertical feed sits at the top but a preserved
-    /// offset exists, put it back (background-return reset, build35).
-    @MainActor
-    fileprivate static func restoreFeedOffsetIfResetToTop(_ preserved: CGFloat) {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let window = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow else { return }
-        var best: UIScrollView?
-        var bestDistance = CGFloat.greatestFiniteMagnitude
-        func walk(_ view: UIView) {
-            if let sv = view as? UIScrollView,
-               !sv.isHidden, sv.alpha > 0.1,
-               sv.bounds.height > 300,
-               sv.contentSize.height > sv.bounds.height + 100,
-               sv.contentSize.width <= sv.bounds.width + 2 {
-                let frame = sv.convert(sv.bounds, to: window)
-                let distance = abs(frame.midX - window.bounds.midX)
-                if frame.intersects(window.bounds), distance < bestDistance {
-                    bestDistance = distance
-                    best = sv
-                }
-            }
-            for subview in view.subviews where !subview.isHidden { walk(subview) }
-        }
-        walk(window)
-        guard let scrollView = best else { return }
-        let scrolled = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
-        guard scrolled < 12 else { return }
-        let maxY = max(-scrollView.adjustedContentInset.top,
-                       scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
-        let targetY = min(maxY, preserved - scrollView.adjustedContentInset.top)
-        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: targetY), animated: false)
-    }
 }
 
 /// Card-column probe geometry: x/width only, stable while scrolling.

@@ -16,7 +16,6 @@ public struct MediaViewerView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.zoomNamespace) private var zoomNamespace
 
     @State private var currentIndex: Int
     @State private var scrolledIndex: Int?
@@ -29,6 +28,11 @@ public struct MediaViewerView: View {
     @State private var livePlayingByIndex: [Int: Bool] = [:]
     @State private var sessionDisableHDR: Bool? = nil
     @State private var resolvedURLsByIndex: [Int: String] = [:]
+    // Swipe-down-to-dismiss (build42): direction-locked drag,
+    // only at fit zoom scale. See dismissDragGesture below.
+    @State private var dismissDragOffset: CGFloat = 0
+    @State private var dismissDragLockedVertical: Bool? = nil
+    @State private var currentZoomScale: CGFloat = 1
 
     public init(presentation: MediaViewerPresentation) {
         self.presentation = presentation
@@ -52,7 +56,9 @@ public struct MediaViewerView: View {
             let containerSize = CGSize(width: totalWidth, height: totalHeight)
 
             ZStack {
-                Color.black.ignoresSafeArea(.all)
+                Color.black
+                    .opacity(1 - min(dismissDragOffset / 420, 0.65))
+                    .ignoresSafeArea(.all)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 0) {
@@ -87,6 +93,11 @@ public struct MediaViewerView: View {
                                     if !resolved.isEmpty {
                                         resolvedURLsByIndex[index] = resolved
                                     }
+                                },
+                                onZoomScaleChanged: { scale in
+                                    if index == currentIndex {
+                                        currentZoomScale = scale
+                                    }
                                 }
                             )
                             .frame(width: containerSize.width, height: containerSize.height)
@@ -99,14 +110,19 @@ public struct MediaViewerView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledIndex)
                 .ignoresSafeArea(.all)
+                // Follow-finger shrink while swipe-down dismissing.
+                .scaleEffect(1 - min(dismissDragOffset / 900, 0.22))
+                .offset(y: dismissDragOffset)
                 .onChange(of: scrolledIndex) { _, newValue in
                     if let newValue, (0..<presentation.items.count).contains(newValue), newValue != currentIndex {
                         currentIndex = newValue
+                        currentZoomScale = 1
                     }
                 }
 
                 if showControls {
                     controlsOverlay(safeInsets: safeInsets)
+                        .opacity(1 - min(dismissDragOffset / 160, 1))
                 }
 
                 if let toast = appState.toastMessage {
@@ -128,6 +144,7 @@ public struct MediaViewerView: View {
             .animation(.snappy(duration: 0.22), value: appState.toastMessage)
             .frame(width: containerSize.width, height: containerSize.height)
             .ignoresSafeArea(.all)
+            .simultaneousGesture(dismissDragGesture)
         }
         .statusBarHidden(!showControls)
         .persistentSystemOverlays(showControls ? .automatic : .hidden)
@@ -136,7 +153,51 @@ public struct MediaViewerView: View {
                 loopLivePhoto = true
             }
         }
-        .applyZoomTransition(sourceID: presentation.sourceID(at: currentIndex), in: zoomNamespace)
+        // No zoom transition (build42): .navigationTransition(.zoom)
+        // on the cover made swipe-down shrink toward a source
+        // thumbnail whose id changed with the current index --
+        // after paging, that source often is not mounted, and the
+        // horizontal pager stole the gesture's horizontal part,
+        // so only a diagonal drag dismissed reliably. Dismissal
+        // is the direction-locked swipe-down below (Photos habit)
+        // plus the system glass close button in the overlay.
+    }
+
+    /// Swipe-down to dismiss, direction-locked so it never fights
+    /// horizontal paging: the first decisive movement picks the
+    /// axis for the whole drag; horizontal drags are ignored
+    /// (paging owns them), vertical-down drags follow the finger
+    /// with shrink + background fade. Inert while the current
+    /// image is zoomed in (the zoom scroll view owns panning).
+    private var dismissDragGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard currentZoomScale <= 1.01 else { return }
+                let dx = value.translation.width
+                let dy = value.translation.height
+                if dismissDragLockedVertical == nil {
+                    guard max(abs(dx), abs(dy)) > 14 else { return }
+                    dismissDragLockedVertical = abs(dy) > abs(dx) * 1.4 && dy > 0
+                }
+                guard dismissDragLockedVertical == true else { return }
+                dismissDragOffset = max(0, dy)
+            }
+            .onEnded { value in
+                let wasVertical = dismissDragLockedVertical == true
+                dismissDragLockedVertical = nil
+                guard wasVertical else {
+                    dismissDragOffset = 0
+                    return
+                }
+                if value.translation.height > 110
+                    || value.predictedEndTranslation.height > 240 {
+                    dismiss()
+                } else {
+                    withAnimation(.snappy(duration: 0.24)) {
+                        dismissDragOffset = 0
+                    }
+                }
+            }
     }
 
     private func controlsOverlay(safeInsets: EdgeInsets) -> some View {
@@ -511,6 +572,7 @@ private struct MediaPageItemView: View {
     let onMediaCapabilitiesDetected: (Bool, Bool) -> Void
     let onLivePlayingChanged: (Bool) -> Void
     let onResolvedURL: (String) -> Void
+    let onZoomScaleChanged: (CGFloat) -> Void
 
     @Environment(AppState.self) private var appState
     @State private var loadedResult: LoadedImageResult?
@@ -536,7 +598,8 @@ private struct MediaPageItemView: View {
         onContrastDetected: @escaping (MediaContrastState) -> Void,
         onMediaCapabilitiesDetected: @escaping (Bool, Bool) -> Void,
         onLivePlayingChanged: @escaping (Bool) -> Void,
-        onResolvedURL: @escaping (String) -> Void
+        onResolvedURL: @escaping (String) -> Void,
+        onZoomScaleChanged: @escaping (CGFloat) -> Void
     ) {
         self.item = item
         self.chatContext = chatContext
@@ -552,6 +615,7 @@ private struct MediaPageItemView: View {
         self.onMediaCapabilitiesDetected = onMediaCapabilitiesDetected
         self.onLivePlayingChanged = onLivePlayingChanged
         self.onResolvedURL = onResolvedURL
+        self.onZoomScaleChanged = onZoomScaleChanged
         let initialCached = chatContext == nil
             ? MediaContextMenuPreview.lookupCachedResult(for: item, disableHDR: disableHDR)
             : nil
@@ -569,7 +633,8 @@ private struct MediaPageItemView: View {
                     image: loadedResult?.image,
                     animatedGIFData: gifData,
                     preferHDR: false,
-                    onSingleTap: onToggleControls
+                    onSingleTap: onToggleControls,
+                    onZoomScaleChanged: onZoomScaleChanged
                 )
                 .ignoresSafeArea(.all)
             } else if let loadedResult {
@@ -589,7 +654,8 @@ private struct MediaPageItemView: View {
                         videoReadyForDisplay = false
                         showLiveVideo = false
                         onLivePlayingChanged(false)
-                    }
+                    },
+                    onZoomScaleChanged: onZoomScaleChanged
                 )
                 .ignoresSafeArea(.all)
             } else if didFail {

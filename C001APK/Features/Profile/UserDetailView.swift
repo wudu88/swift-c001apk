@@ -12,7 +12,6 @@ public struct UserDetailView: View {
     @Environment(\.zoomNamespace) private var zoomNamespace
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
@@ -152,7 +151,6 @@ public struct UserDetailView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrolledTab)
-                    .id(layoutForm) // form switch rebuilds pager (home口径)
                     .clipped()
                     .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // content under transparent top zone; soft scroll edge = gradient frosted
                     .onScrollGeometryChange(for: HorizontalPagerGeometry.self) { geo in

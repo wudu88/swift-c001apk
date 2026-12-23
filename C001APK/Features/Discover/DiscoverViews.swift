@@ -47,7 +47,6 @@ public struct TopicDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
@@ -167,7 +166,6 @@ public struct TopicDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
-                            .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
                             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                             .onAppear {
@@ -765,7 +763,6 @@ public struct ProductDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
@@ -912,7 +909,6 @@ public struct ProductDetailView: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $scrolledTabID)
-                            .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                             .clipped() // adjacent pager page must not leak outside the centered column
                             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
                             .onAppear {
@@ -2465,7 +2461,6 @@ public struct CollectionDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
-    @Environment(\.c001LayoutForm) private var layoutForm
     @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
@@ -2754,7 +2749,6 @@ public struct CollectionDetailView: View {
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $scrolledTabID)
-                .id(layoutForm) // form switch rebuilds pager (home口径), no stale page width/offset
                 .clipped() // adjacent pager page must not leak outside the centered column
                 .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom])
 
