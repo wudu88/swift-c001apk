@@ -186,13 +186,6 @@ public final class SettingsStore {
             }
         }
     }
-    /// Independent search tab (build40 user定版): only the search
-    /// tab may separate from the bar (system .search role); the
-    /// independent-publish option/button is deleted. Only takes
-    /// effect when 搜索 is in the configured bottom tabs.
-    public var independentSearchTab: Bool {
-        didSet { defaults.set(independentSearchTab, forKey: "settings.independentSearchTab") }
-    }
     public var hideHomePublishButton: Bool {
         didSet { defaults.set(hideHomePublishButton, forKey: "settings.hideHomePublishButton") }
     }
@@ -349,13 +342,6 @@ public final class SettingsStore {
             self.rootTabConfig = RootTabConfiguration()
         }
 
-        // Migrate build36-39 three-way setting: only 搜索 (1) carries
-        // over as the toggle on; 无/发布 become off.
-        if let savedIndependentSearch = defaults.object(forKey: "settings.independentSearchTab") as? Bool {
-            self.independentSearchTab = savedIndependentSearch
-        } else {
-            self.independentSearchTab = defaults.integer(forKey: "settings.rootTabIndependentButton") == 1
-        }
         self.hideHomePublishButton = defaults.bool(forKey: "settings.hideHomePublishButton")
         let savedScale = defaults.double(forKey: "settings.fontScale")
         self.fontScale = savedScale > 0 ? savedScale : 1.0

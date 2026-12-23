@@ -49,48 +49,25 @@ public struct RootTabView: View {
                 .ignoresSafeArea()
             TabView(selection: tabSelectionBinding) {
                 ForEach(visibleTabs, id: \.rawValue) { tab in
-                    // Independent search (build40 user定版): only
-                    // the search tab separates, via the system
-                    // .search role; independent publish is deleted
-                    // (it borrowed this role in build37 and never
-                    // separated, then floated as its own button in
-                    // build39). Total stays the configured count.
-                    if tab == .search && independentSearchActive {
-                        Tab(
-                            tab.title,
-                            systemImage: tab.systemImage,
-                            value: tab,
-                            role: .search
-                        ) {
-                            tabNavigationStack(for: tab, state: $state)
-                        }
-                    } else {
-                        Tab(
-                            tab.title,
-                            systemImage: tab.systemImage,
-                            value: tab
-                        ) {
-                            tabNavigationStack(for: tab, state: $state)
-                        }
+                    // Plain joined tabs only (build41 user定版):
+                    // the independent-search separation option is
+                    // deleted outright -- no .search role, no
+                    // floating publish button, no separation state.
+                    Tab(
+                        tab.title,
+                        systemImage: tab.systemImage,
+                        value: tab
+                    ) {
+                        tabNavigationStack(for: tab, state: $state)
                     }
                 }
             }
-            // Rebuild the tab bar when search separation toggles
-            // (build38 lesson): moving the system .search role
-            // in-place crashed UIKit's tab diffing. Navigation
-            // paths live in AppState, so stacks restore.
-            .id(independentSearchActive)
             .tabViewStyle(.tabBarOnly)
             .tabBarMinimizeBehavior(appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
             .environment(\.oledPureBlack, appState.settings.useOledPureBlackDarkMode)
             .onChange(of: appState.settings.rootTabConfig) { _, _ in
-                if !displayTabs.contains(appState.selectedTab) {
-                    appState.selectedTab = displayTabs.first ?? .home
-                }
-            }
-            .onChange(of: independentSearchActive) { _, _ in
                 if !displayTabs.contains(appState.selectedTab) {
                     appState.selectedTab = displayTabs.first ?? .home
                 }
@@ -179,14 +156,17 @@ public struct RootTabView: View {
                     usableWidth = rootGeo.usableWidth
                 }
             }
-            // Morph window (build37, 都阅口径): a true form change
-            // animates geometry 0.35s instead of a hard cut; same-
-            // form geometry settles without animation.
-            if form != layoutForm && usableWidth > 0 {
-                withAnimation(.easeInOut(duration: 0.35)) { applyGeometry() }
-            } else {
-                applyGeometry()
-            }
+            // No form-switch animation (build41 user定版): the
+            // build37 0.35s morph animated the old form's
+            // usableWidth/layoutForm inside the already-resized
+            // window, so after backgrounding in one form and
+            // returning in another the first frames rendered the
+            // old (larger) width full-screen and shrank inward
+            // to the settled column -- a layout that never
+            // existed at either settled form. Geometry truth
+            // must match the real window every frame: apply the
+            // settled geometry directly, no transition.
+            applyGeometry()
         }
         .onChange(of: scenePhase) { _, phase in
             // Re-apply the last geometry on becoming active
@@ -351,27 +331,12 @@ public struct RootTabView: View {
         }
     }
 
-    /// Independent search is active only when the switch is on AND
-    /// 搜索 is in the configured bottom tabs (build40 user定版):
-    /// without a search tab the switch is greyed out in settings
-    /// and inert here — it never injects search into the bar.
-    private var independentSearchActive: Bool {
-        appState.settings.independentSearchTab
-            && appState.settings.rootTabConfig.visibleTabs.contains(.search)
-    }
-
-    /// Configured tabs (max 5). When independent search is active,
-    /// 搜索 moves to the end where the system .search role renders
-    /// it separated; the total never changes.
+    /// Configured tabs (max 5), plain joined bar.
     private var displayTabs: [RootTab] {
         var tabs = appState.settings.rootTabConfig.visibleTabs
         // 隐藏发布按钮 (build37): remove the bottom 发布 tab too.
         if appState.settings.hideHomePublishButton {
             tabs.removeAll { $0 == .publish }
-        }
-        if independentSearchActive {
-            tabs.removeAll { $0 == .search }
-            tabs.append(.search)
         }
         return tabs
     }
