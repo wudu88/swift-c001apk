@@ -504,7 +504,7 @@ public enum C001LayoutForm: String, Sendable {
         if isPadIdiom {
             return topSafeInset + 60 // build60: tab bar row bottom (safe+44) + 16 card gap; nav row hidden on iPad roots, buttons overlay tab bar row (custom, system merge never happened cTop150)
         }
-        if topSafeInset > 70 { return topSafeInset + 16 } // build74: nav row bottom = topSafe (82), capsule one card gap below it (111->98); probe navBar y24 h58 bottom82 vs glass111 gap29 excess
+        if topSafeInset > 70 { return topSafeInset } // build75: user 02:56 remove the 16 too, capsule top 98->82 flush under nav row bottom (build74 was nav bottom + 16)
         return topSafeInset > 0 ? topSafeInset + 49 : 27 // build54: capsule whole down 1 more (rail top 26->27, cumulative +2)
     }
 
@@ -552,7 +552,7 @@ public enum C001LayoutForm: String, Sendable {
         if isPadIdiom {
             return topSafeInset + 60 // build60: same iPad datum as capsule top
         }
-        if topSafeInset > 70 { return topSafeInset + 16 } // build74: blank above capsule = capsule top 98, same datum
+        if topSafeInset > 70 { return topSafeInset } // build75: blank above capsule = capsule top 82, same datum
         return topSafeInset > 0 ? topSafeInset + 46 : 27 // build54: blank above capsule +1 more
     }
 
