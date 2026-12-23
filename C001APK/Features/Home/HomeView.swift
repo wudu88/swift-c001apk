@@ -9,6 +9,7 @@ public struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     /// Landscape: feed frame is full window (scrollbar/gesture at edge),
     /// 750 card shifted right (97/20, build35) via leading extra.
     private var contentLeadingPad: CGFloat { C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
@@ -841,7 +842,7 @@ public struct HomeView: View {
                 trailingRailInset: contentTrailingPad,
                 leadingExtra: contentLeadingPad,
                 railInset: railInset,
-                topSpacerHeight: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, hasSecondRow: true),
+                topSpacerHeight: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true),
                 isActivePage: HomeDisplayTab.builtin(.follow) == activeDisplayTab,
                 onScrollMetrics: { oldMetrics, newMetrics in
                     fabState.recordScroll(
@@ -860,7 +861,7 @@ public struct HomeView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, hasSecondRow: tab != .topic && (viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
+                    Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: tab != .topic && (viewModel.subCategoriesByTab[tab]?.count ?? 0) > 1)).id("home-top-\(HomeDisplayTab.builtin(tab).id)")
                     LazyVStack(spacing: 10) {
                         if (!hasLoaded || isLoading) && rows.isEmpty {
                             ProgressView()
@@ -967,7 +968,7 @@ public struct HomeView: View {
         let items = viewModel.subCategoriesByTab[.topic] ?? []
         let selection = viewModel.selectedSubCategoryByTab[.topic]
         VStack(spacing: 0) {
-            Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
+            Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset))
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 2) {
@@ -1016,7 +1017,7 @@ public struct HomeView: View {
 
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset)).id("home-top-\(HomeDisplayTab.server(tab).id)")
+                Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("home-top-\(HomeDisplayTab.server(tab).id)")
                 LazyVStack(spacing: 10) {
                     if isLoading && rows.isEmpty {
                         ProgressView()

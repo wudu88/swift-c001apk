@@ -12,6 +12,7 @@ public struct FeedDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     /// Extra side margin centering the 669 column in landscape usable width.
     @State private var viewModel: FeedDetailViewModel
@@ -529,7 +530,7 @@ public struct FeedDetailView: View {
             }
             .listStyle(.plain)
             .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
-            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // top rule opening: blank exactly (build49)
+            .contentMargins(.top, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, containerTopInset: containerTopInset, usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent) // top rule opening: blank exactly (build49)
             .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge

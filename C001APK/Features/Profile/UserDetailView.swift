@@ -13,6 +13,7 @@ public struct UserDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var transitionSeed = UUID().uuidString
     @State private var profile: UserProfile?
@@ -375,7 +376,7 @@ public struct UserDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8) // build48: header card top = capsule bottom
+                    .frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 8) // build48: header card top = capsule bottom
                     .id("user-top-\(item.rawValue)")
                 headerCard
                     .padding(.horizontal, 12)

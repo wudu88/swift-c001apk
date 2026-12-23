@@ -48,6 +48,7 @@ public struct TopicDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var topic: TopicItem?
     @State private var activeTabID = "lastupdate_desc"
@@ -475,7 +476,7 @@ public struct TopicDetailView: View {
         let hasFailed = failedTabs.contains(tabItem.id)
         let isCurrentTab = (tabItem.id == selectedTabItem.id)
 
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -765,6 +766,7 @@ public struct ProductDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var product: ProductItem?
     @State private var apiTabs: [HomeSection] = []
@@ -1126,7 +1128,7 @@ public struct ProductDetailView: View {
         let isSpecsTab = isConfigTab(id: chip.id, title: chip.title)
         let isCurrentTab = (chip.id == selectedChip.id)
 
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -2463,6 +2465,7 @@ public struct CollectionDetailView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var collection: CollectionItem?
     @State private var serverTabs: [CollectionDynamicTab] = []
@@ -2587,7 +2590,7 @@ public struct CollectionDetailView: View {
         let fallbackColor = CollectionCoverView.fallbackTint(hasCloud: hasCloudFolder)
 
         let hasHeader = !isLocalOnlyRoute || collection != nil || hasLocalFolder
-        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
+        let topInsetHeight = C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 8 // build48: header card top = capsule bottom (its own top padding is 8)
 
         let colTabs = activeTabs
         let activeColIdx = colTabs.firstIndex(where: { $0.id == selectedTabID }) ?? 0
@@ -3523,6 +3526,7 @@ public struct PageFeedView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var subTabs: [HomeSection] = []
     @State private var selectedTabID: String = ""
@@ -3878,7 +3882,7 @@ public struct PageFeedView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset)).id("page-top-\(tabID)")
+                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("page-top-\(tabID)")
                         LazyVStack(spacing: 10) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                                 HomeRowRenderer(row: row)

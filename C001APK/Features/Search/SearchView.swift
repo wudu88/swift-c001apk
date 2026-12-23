@@ -6,6 +6,7 @@ public struct SearchView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     @FocusState private var searchFieldFocused: Bool
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     /// Search field = post-card column (same edges as the landing List
@@ -380,7 +381,7 @@ public struct SearchView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52))) // build48: field bottom, reservation deducted
+        .modifier(C001RailListExpansion(railInset: railInset, topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52))) // build48: field bottom, reservation deducted
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .refreshable {
@@ -494,7 +495,7 @@ public struct SearchView: View {
 
     private func suggestionsList(query: String, suggestions: [String]) -> some View {
         SearchSuggestionsListView(
-            topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52),
+            topMarginOverride: max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52),
             query: query,
             suggestions: suggestions,
             onSearchCurrent: {
@@ -590,7 +591,7 @@ public struct SearchView: View {
                 }
                 .padding(.bottom, 16)
         }
-        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset) - 52), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 52
+        .contentMargins(.top, max(0, C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) - 52), for: .scrollContent) // build48: opening = field bottom, safeAreaInset already reserves 52
         .contentMargins(.leading, C001LayoutForm.leadingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset), for: .scrollContent)
         .contentMargins(.trailing, 0, for: .scrollIndicators) // scrollbar at screen right edge
@@ -988,6 +989,7 @@ private struct SearchSuggestionsListView: View {
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     var topMarginOverride: CGFloat? = nil
     let query: String
     let suggestions: [String]

@@ -13,6 +13,8 @@ public struct RootTabView: View {
     @State private var layoutForm: C001LayoutForm = .compact
     @State private var trailingSafeInset: CGFloat = 0
     @State private var topSafeInset: CGFloat = 0
+    @State private var containerTopInset: CGFloat = 0 // build55 iPad top rule, measured at tab roots
+    @State private var readableContentWidth: CGFloat = 0 // build55 iPad landscape system readable width
     @State private var usableWidth: CGFloat = 0
     /// Last root geometry seen, incl. while inactive (build38).
     @State private var lastRootGeometry: RootGeometry?
@@ -63,7 +65,7 @@ public struct RootTabView: View {
                     }
                 }
             }
-            .tabViewStyle(.tabBarOnly)
+            .modifier(C001RootTabViewStyleModifier()) // build55: iPad sidebarAdaptable (toolbar buttons share the top tab bar row), Duo/iPhone tabBarOnly
             .tabBarMinimizeBehavior(appState.settings.autoMinimizeTabBarOnScroll ? .onScrollDown : .never)
             .ignoresSafeArea(state.composeMode != nil ? .keyboard : [], edges: .bottom)
             .environment(\.zoomNamespace, appZoomNamespace)
@@ -112,6 +114,7 @@ public struct RootTabView: View {
         .environment(\.c001LayoutForm, layoutForm)
         .environment(\.c001TrailingSafeInset, trailingSafeInset)
         .environment(\.c001TopSafeInset, topSafeInset)
+        .environment(\.c001ContainerTopInset, containerTopInset)
         .environment(\.c001UsableWidth, usableWidth)
         .onGeometryChange(for: RootGeometry.self) { geo in
             // Root frame is already laid out inside the safe area (probe:
@@ -352,12 +355,33 @@ public struct RootTabView: View {
         return tabs
     }
 
+    /// Measures the capsule-overlay container origin (build55):
+    /// a tab root view's frame top + its safe-area top = directly
+    /// under the system top bar. On iPad that is under the top
+    /// tab bar row (toolbar buttons share it, sidebarAdaptable);
+    /// the central top rule derives capsule/content positions
+    /// from this measured origin instead of the window status
+    /// inset alone (build54 iPad capsule overlapped the banner).
+    private var containerTopMeasurer: some View {
+        C001TopMeasurerView { containerTop, readableWidth in
+            if containerTop > 0, abs(containerTop - containerTopInset) > 0.5 {
+                containerTopInset = containerTop
+            }
+            if readableWidth > 0, abs(readableWidth - readableContentWidth) > 0.5 {
+                readableContentWidth = readableWidth
+                C001LayoutForm.measuredReadableWidth = readableWidth
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
     private func tabNavigationStack(for tab: RootTab, state: Bindable<AppState>) -> some View {
         Group {
             switch tab {
             case .home:
                 NavigationStack(path: state.homeNavigationPath) {
                     HomeView()
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar(frost: false) // frost inside, below capsule (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -368,12 +392,14 @@ public struct RootTabView: View {
             case .partition:
                 NavigationStack(path: state.partitionNavigationPath) {
                     PartitionHubView()
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .follow:
                 NavigationStack(path: state.followNavigationPath) {
                     FollowView(showsBackButton: false)
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar(frost: false) // own frost below floating strip (build47)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -382,18 +408,21 @@ public struct RootTabView: View {
                     // Discover deck is fullscreen (build36 user定版):
                     // no readable column width wrapper.
                     SwipeDeckView()
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .profile:
                 NavigationStack(path: state.profileNavigationPath) {
                     ProfileTabView()
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar()
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
             case .search:
                 NavigationStack(path: state.searchNavigationPath) {
                     SearchView()
+                        .background { containerTopMeasurer }
                         .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
                 }
@@ -1107,4 +1136,71 @@ private struct RootGeometry: Equatable {
     let usableWidth: CGFloat
     let trailingInset: CGFloat
     let topInset: CGFloat
+}
+
+
+/// iPad top tab bar (build55): sidebarAdaptable puts the tab bar
+/// at the top on iPad and the navigation toolbar buttons share
+/// that row (avatar leading, search/envelope trailing, tabs
+/// center). tabBarOnly gave the tab bar its own row with the
+/// toolbar buttons on a second row below (user screenshots
+/// 16:57). Duo / iPhone keep tabBarOnly exactly as before.
+private struct C001RootTabViewStyleModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            content.tabViewStyle(.sidebarAdaptable)
+        } else {
+            content.tabViewStyle(.tabBarOnly)
+        }
+    }
+}
+
+
+/// Measures, at a tab root: (1) the capsule-overlay container
+/// origin = frame top + safe-area top (directly under the
+/// system top bar), (2) the system readableContentGuide width
+/// (iPad landscape column truth, build55 user 17:08).
+private struct C001TopMeasurerView: UIViewRepresentable {
+    let onMeasure: @MainActor (CGFloat, CGFloat) -> Void
+
+    func makeUIView(context: Context) -> MeasurerView {
+        let view = MeasurerView()
+        view.onMeasure = onMeasure
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: MeasurerView, context: Context) {
+        uiView.onMeasure = onMeasure
+        uiView.report()
+    }
+
+    final class MeasurerView: UIView {
+        var onMeasure: (@MainActor (CGFloat, CGFloat) -> Void)?
+        private var lastContainerTop: CGFloat = -1
+        private var lastReadableWidth: CGFloat = -1
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            report()
+        }
+
+        func report() {
+            guard bounds.width > 0, window != nil else { return }
+            let containerTop = convert(bounds.origin, to: nil).y + safeAreaInsets.top
+            let readableWidth = readableContentGuide.layoutFrame.width
+            guard abs(containerTop - lastContainerTop) > 0.5
+                    || abs(readableWidth - lastReadableWidth) > 0.5 else { return }
+            lastContainerTop = containerTop
+            lastReadableWidth = readableWidth
+            let callback = onMeasure
+            Task { @MainActor in callback?(containerTop, readableWidth) }
+        }
+    }
 }

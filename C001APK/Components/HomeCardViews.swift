@@ -186,7 +186,7 @@ struct BannerCarouselView: View {
             // inner width passed the clamp and cropped the banner. Single truth:
             // clamp to the root-measured current usable width (readable column cap).
             let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
-            let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
+            let effectiveAvailableWidth = usableWidth > 0 ? currentWidthCap : min(availableWidth, currentWidthCap) // build55: central column truth; measured cache stayed at the 360 seed on iPad portrait (banner narrow centered)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 184
@@ -519,11 +519,16 @@ public struct IconLinksScrollView: View {
                 return max(62, iconWidth) + 8
             }.max() ?? 70
             let form = C001LayoutForm(usableWidth: usableWidth)
-            let targetCount: Int? = switch form {
-            case .compact: 4
-            case .wide: 8
-            case .regular: nil
-            }
+            // iPad landscape: all 10 icons (build55 user定版,
+            // content column widened to card 980 there); Duo
+            // landscape 8, outer 4, portrait fit-count.
+            let targetCount: Int? = C001LayoutForm.isPadLandscape(usableWidth: usableWidth) ? 10 : {
+                switch form {
+                case .compact: return 4
+                case .wide: return 8
+                case .regular: return nil
+                }
+            }()
             let cellWidth = if let targetCount, links.count >= targetCount {
                 min(baseCellWidth, (innerWidth - 14 * CGFloat(targetCount - 1)) / CGFloat(targetCount))
             } else {
@@ -690,7 +695,7 @@ struct ImageTextSectionsView: View {
             // inner width passed the clamp and cropped the banner. Single truth:
             // clamp to the root-measured current usable width (readable column cap).
             let currentWidthCap = usableWidth > 0 ? min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)) : C001LayoutForm.columnWidth(usableWidth: usableWidth)
-            let effectiveAvailableWidth = min(availableWidth, currentWidthCap)
+            let effectiveAvailableWidth = usableWidth > 0 ? currentWidthCap : min(availableWidth, currentWidthCap) // build55: central column truth; measured cache stayed at the 360 seed on iPad portrait (banner narrow centered)
             let stageWidth = max(180, effectiveAvailableWidth - leftInset - rightInset)
             let activeCardSize = cardSize(at: activeIdx, maxStageWidth: stageWidth)
             let maxCardHeight = (0..<count).map { cardSize(at: $0, maxStageWidth: stageWidth).height }.max() ?? 176

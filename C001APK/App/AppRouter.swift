@@ -314,8 +314,31 @@ public enum C001LayoutForm: String, Sendable {
     /// unchanged). Portrait and outer keep the 669 column truth.
     public static let wideReadableColumnWidth: CGFloat = 782
 
+    /// iPad landscape only (build55 user定版): content wider so
+    /// the home icon rows show all 10 icons. Portrait iPad
+    /// (usable <= 1032) and Duo forms unchanged; landscape
+    /// usable >= 1133. Column cap 1012 = card 980, margins
+    /// 16/16 at the cap, centered extras absorb the rest.
+    public static func isPadLandscape(usableWidth: CGFloat) -> Bool {
+        isPadIdiom && usableWidth > 1050
+    }
+
+    /// Measured system readableContentGuide width (build55
+    /// user 17:08: adopt the system page width on iPad
+    /// landscape, centered -- not shifted to one side). Set by
+    /// the tab-root measurer; 0 until first measured.
+    nonisolated(unsafe) public static var measuredReadableWidth: CGFloat = 0
+
     public static func columnWidth(usableWidth: CGFloat) -> CGFloat {
-        C001LayoutForm(usableWidth: usableWidth) == .wide
+        if isPadLandscape(usableWidth: usableWidth) {
+            // Card = system readable width, column = card + 32,
+            // centered extras split evenly (never歪一边).
+            if measuredReadableWidth > 0 {
+                return min(usableWidth - 32, measuredReadableWidth + 32)
+            }
+            return min(usableWidth - 32, 1012)
+        }
+        return C001LayoutForm(usableWidth: usableWidth) == .wide
             ? wideReadableColumnWidth
             : readableColumnWidth
     }
@@ -327,13 +350,13 @@ public enum C001LayoutForm: String, Sendable {
     /// a rail stays centered (extras split evenly).
     public static func columnLeadingExtra(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         guard C001LayoutForm(usableWidth: usableWidth) == .wide else { return 0 }
-        let total = max(0, usableWidth - wideReadableColumnWidth)
+        let total = max(0, usableWidth - columnWidth(usableWidth: usableWidth))
         return railAvoidance(trailingInset: trailingInset) > 0 ? total : total / 2 // build39: content right 4 (101/16), capsule strip margins unchanged
     }
 
     public static func columnTrailingExtra(usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
         guard C001LayoutForm(usableWidth: usableWidth) == .wide else { return 0 }
-        let total = max(0, usableWidth - wideReadableColumnWidth)
+        let total = max(0, usableWidth - columnWidth(usableWidth: usableWidth))
         return railAvoidance(trailingInset: trailingInset) > 0 ? 0 : total / 2
     }
 
@@ -437,15 +460,29 @@ public enum C001LayoutForm: String, Sendable {
     /// the capsule and atop no-capsule pages): button-row
     /// reservation 44 -> 24 there. Ordinary iPhone (59) and
     /// iPad (~24) keep the 44 row; rail forms unchanged.
-    public static func topCapsuleTop(topSafeInset: CGFloat) -> CGFloat {
+    /// iPad (build55): the top tab bar row is part of the top
+    /// region -- with sidebarAdaptable the toolbar buttons share
+    /// that row, and the capsule overlay container origin sits
+    /// directly under it. That origin is measured at the tab
+    /// roots (c001ContainerTopInset), not derived from the
+    /// window status inset: build54 applied the ordinary-iPhone
+    /// topSafe + 49 formula, so the capsule (overlay, under the
+    /// tab + toolbar rows) sat ~60pt below where the content
+    /// spacer expected it and overlapped the banner.
+    public static var isPadIdiom: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    public static func topCapsuleTop(topSafeInset: CGFloat, containerTopInset: CGFloat = 0) -> CGFloat {
+        if isPadIdiom {
+            return containerTopInset > 0 ? containerTopInset + 16 : topSafeInset + 66 // tab bar bottom + card gap (user 17:02)
+        }
         if topSafeInset > 70 { return topSafeInset + 29 } // build54: capsule whole down 1 more (portrait top 110->111, cumulative +2)
         return topSafeInset > 0 ? topSafeInset + 49 : 27 // build54: capsule whole down 1 more (rail top 26->27, cumulative +2)
     }
 
     /// Top region bottom: capsule bottom, extended to the
     /// second-row bottom when a second category row shows.
-    public static func topRegionBottom(topSafeInset: CGFloat, hasSecondRow: Bool = false) -> CGFloat {
-        topCapsuleTop(topSafeInset: topSafeInset) + topCapsuleHeight
+    public static func topRegionBottom(topSafeInset: CGFloat, containerTopInset: CGFloat = 0, hasSecondRow: Bool = false) -> CGFloat {
+        topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset) + topCapsuleHeight
             + (hasSecondRow ? topSecondRowExtension : 0)
     }
 
@@ -457,7 +494,7 @@ public enum C001LayoutForm: String, Sendable {
     /// landscape has side insets <60 (Duo rail is 84). iPad by
     /// idiom in every form.
     public static func isSafeAreaTopDevice(topSafeInset: CGFloat, usableWidth: CGFloat, trailingInset: CGFloat) -> Bool {
-        if UIDevice.current.userInterfaceIdiom == .pad { return true }
+        if isPadIdiom { return true }
         if topSafeInset > 0, usableWidth > 0, usableWidth < 500 { return true }
         if topSafeInset == 0, trailingInset > 0, trailingInset < 60 { return true }
         return false
@@ -473,13 +510,19 @@ public enum C001LayoutForm: String, Sendable {
     /// Content opening on capsule pages = region bottom + 16
     /// normal card gap (build50; no-capsule pages stay tight
     /// under the blank, see topContentMargin).
-    public static func topContentOpening(topSafeInset: CGFloat, hasSecondRow: Bool = false) -> CGFloat {
-        topRegionBottom(topSafeInset: topSafeInset, hasSecondRow: hasSecondRow) + 16
+    public static func topContentOpening(topSafeInset: CGFloat, containerTopInset: CGFloat = 0, hasSecondRow: Bool = false) -> CGFloat {
+        topRegionBottom(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: hasSecondRow) + 16
     }
 
     /// No-capsule top blank = blank above the capsule; top-bar
     /// forms datum is the toolbar-button row bottom.
-    public static func topBlankHeight(topSafeInset: CGFloat) -> CGFloat {
+    public static func topBlankHeight(topSafeInset: CGFloat, containerTopInset: CGFloat = 0) -> CGFloat {
+        // iPad: blank = measured top-bar bottom (tab bar row)
+        // + card gap (build55 user 17:05: profile top margin
+        // follows the same iPad rule as home).
+        if isPadIdiom {
+            return containerTopInset > 0 ? containerTopInset + 16 : topSafeInset + 66
+        }
         if topSafeInset > 70 { return topSafeInset + 26 } // build50 datum -20; build54 blank follows capsule +1 more
         return topSafeInset > 0 ? topSafeInset + 46 : 27 // build54: blank above capsule +1 more
     }
@@ -501,16 +544,22 @@ public enum C001LayoutForm: String, Sendable {
     /// padding 3 -> 1 lands the glass on the rule top 25
     /// (24 + 1); portrait 5 already lands on 109 (104 + 5).
     public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
-        topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
+        if isPadIdiom { return 16 } // tab bar bottom + card gap (build55 user 17:02)
+        return topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
     }
 
     /// Opening top content margin for no-capsule scroll pages that
     /// ignore the top safe area: the top blank exactly (25 rail /
     /// 126 inner portrait, build49 no card gap). Capsule pages
     /// use topContentOpening for their spacer, must NOT add this.
-    public static func topContentMargin(topSafeInset: CGFloat, usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
-        // iPad / ordinary iPhone: content tight under the safe
-        // area, nothing extra (build48追加, build49 gap deleted).
+    public static func topContentMargin(topSafeInset: CGFloat, containerTopInset: CGFloat = 0, usableWidth: CGFloat, trailingInset: CGFloat) -> CGFloat {
+        // iPad: content tight under the measured top-bar bottom
+        // (build55; topSafe alone put it under the tab bar row).
+        if isPadIdiom {
+            return topBlankHeight(topSafeInset: topSafeInset, containerTopInset: containerTopInset)
+        }
+        // Ordinary iPhone: content tight under the safe area,
+        // nothing extra (build48追加, build49 gap deleted).
         if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) {
             return topSafeInset
         }
@@ -552,6 +601,7 @@ public struct C001RailListExpansion: ViewModifier {
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset
     public init(railInset: CGFloat, enabled: Bool = true, topMarginDeduction: CGFloat = 0, topMarginOverride: CGFloat? = nil) {
         self.railInset = railInset
         self.enabled = enabled
@@ -574,14 +624,18 @@ public struct C001RailListExpansion: ViewModifier {
         // + card right margin, minus the 5pt rail-avoidance already
         // inside railInset, plus 5 back = trailingSafeInset + margin.
         let leading = C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
+        // No-rail forms: trailing margin = central content
+        // margin (build55: fixed 16 shifted iPad landscape
+        // profile/settings right -- leading was the centered
+        // column margin ~100, trailing only 16).
         let trailing = trailingSafeInset > 0
             ? trailingSafeInset + C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
-            : 16
+            : C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)
         return content
             .ignoresSafeArea(.container, edges: [.top, .trailing, .bottom]) // no top/bottom bands (build44)
             // Opening per top rule: blank exactly (25 rail /
             // 126 portrait), minus any reservation.
-            .contentMargins(.top, topMarginOverride ?? max(0, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) - topMarginDeduction), for: .scrollContent)
+            .contentMargins(.top, topMarginOverride ?? max(0, C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, containerTopInset: containerTopInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) - topMarginDeduction), for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             // Indicator at the screen right edge, not inset by the
@@ -601,6 +655,7 @@ public struct C001RailScrollExpansion: ViewModifier {
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset
     public init(railInset: CGFloat, columnPads: Bool = true) {
         self.railInset = railInset
         self.columnPads = columnPads
@@ -627,7 +682,7 @@ public struct C001RailScrollExpansion: ViewModifier {
                 : (railInset > 0 ? [.trailing, .bottom] : [.bottom]))
             // Opening per top rule: blank exactly (25 rail /
             // 126 portrait), minus any reservation.
-            .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : 0, for: .scrollContent)
+            .contentMargins(.top, columnPads ? C001LayoutForm.topContentMargin(topSafeInset: topSafeInset, containerTopInset: containerTopInset, usableWidth: usableWidth, trailingInset: trailingSafeInset) : 0, for: .scrollContent)
             .contentMargins(.leading, leading, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
             .contentMargins(.trailing, 0, for: .scrollIndicators)
@@ -644,6 +699,23 @@ public extension EnvironmentValues {
     var c001TrailingSafeInset: CGFloat {
         get { self[C001TrailingSafeInsetKey.self] }
         set { self[C001TrailingSafeInsetKey.self] = newValue }
+    }
+}
+
+private struct C001ContainerTopInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+public extension EnvironmentValues {
+    /// Measured global y of the capsule-overlay container origin
+    /// at the tab roots (build55 iPad top rule): frame top +
+    /// safe-area top of a tab root view, i.e. directly under the
+    /// system top bar (iPad tab bar row with toolbar buttons).
+    /// 0 until first measured; central formula falls back to a
+    /// constant estimate for that first frame.
+    var c001ContainerTopInset: CGFloat {
+        get { self[C001ContainerTopInsetKey.self] }
+        set { self[C001ContainerTopInsetKey.self] = newValue }
     }
 }
 

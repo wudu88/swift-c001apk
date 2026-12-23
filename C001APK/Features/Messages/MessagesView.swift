@@ -9,6 +9,7 @@ public struct MessagesView: View {
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001ContainerTopInset) private var containerTopInset // build55 iPad top rule
     private var contentTrailingPad: CGFloat { C001LayoutForm.trailingContentPad(usableWidth: usableWidth, trailingInset: trailingSafeInset) }
     @State private var viewModel = MessagesViewModel()
     @State private var scrolledSegment: MessagesSegment? = .all
@@ -146,7 +147,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
+                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset))
                         LazyVStack(spacing: 10) {
                             ForEach(Array(viewModel.threads.enumerated()), id: \.element.id) { index, thread in
                                 let tid = "msg-chat-\(transitionSeed)-\(thread.id)"
@@ -311,7 +312,7 @@ public struct MessagesView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset))
+                        Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset))
                         LazyVStack(spacing: 10) {
                             ForEach(Array(notifications.enumerated()), id: \.element.id) { index, item in
                                 let tid = "msg-\(seg.rawValue)-\(transitionSeed)-\(item.id)"
