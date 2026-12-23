@@ -606,30 +606,6 @@ public enum C001LayoutForm: String, Sendable {
         }
     }
 
-    /// build77: toolbar-strip pages (strip inside the nav row,
-    /// e.g. 我的回复) -- content opens below the strip row + 16,
-    /// NOT at the no-capsule blank: replies ignored the top safe
-    /// area and opened at blank 27 outer while the strip sits
-    /// y29-67 (probe navBar y24 h58, strip y29 h38), so the
-    /// first card slid under the strip. Rail: strip bottom 67
-    /// + 16 = 83 (= capsule opening). Duo portrait: nav row
-    /// bottom = topSafe 82, + 16 = 98. iPad pushed: capsule
-    /// opening datum kept. Ordinary: safe + 16.
-    public static func topToolbarStripOpening(topSafeInset: CGFloat, containerTopInset: CGFloat = 0) -> CGFloat {
-        if isPadIdiom { return topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset) }
-        if topSafeInset > 70 { return topSafeInset + 16 }
-        return topSafeInset > 0 ? topSafeInset + 16 : 83
-    }
-
-    /// build77: frost on toolbar-strip pages runs to the strip
-    /// row bottom (opening - 16: 67 rail / 82 portrait), same
-    /// sync as capsule pages (frost = capsule bottom). The
-    /// central blank frost (27 rail) stopped above the strip.
-    public static func topToolbarStripFrostHeight(topSafeInset: CGFloat, usableWidth: CGFloat = 0, trailingInset: CGFloat = 0) -> CGFloat {
-        if isSafeAreaTopDevice(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingInset) { return 0 }
-        return topToolbarStripOpening(topSafeInset: topSafeInset) - 16
-    }
-
     /// Opening top content margin for no-capsule scroll pages that
     /// ignore the top safe area: the top blank exactly (25 rail /
     /// 126 inner portrait, build49 no card gap). Capsule pages
@@ -736,7 +712,7 @@ public struct C001RailScrollExpansion: ViewModifier {
     /// margin there instead of the window-derived column pads.
     public let columnPads: Bool
     /// Explicit opening margin instead of the no-capsule blank
-    /// (build77 toolbar-strip pages: strip row bottom + 16).
+    /// (build78 capsule pages: capsule bottom + 16).
     public let topMarginOverride: CGFloat?
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
@@ -1900,7 +1876,7 @@ public enum ComposeMode: Identifiable, Sendable {
 /// the top blank above where a capsule would sit (26 rail /
 /// toolbar-button row bottom in top-bar forms).
 private struct C001CentralTopFrostModifier: ViewModifier {
-    var heightOverride: CGFloat? = nil // build77 toolbar-strip pages
+    var heightOverride: CGFloat? = nil
     @Environment(\.c001TopSafeInset) private var topSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
     @Environment(\.c001ReadableWidth) private var readableWidthEnv // build56 invalidation

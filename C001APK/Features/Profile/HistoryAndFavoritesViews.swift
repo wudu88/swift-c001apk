@@ -1556,6 +1556,8 @@ public struct UserRepliesListView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001ContainerTopInset) private var containerTopInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var activeTab: ReplyBoxTab = .sent
     @State private var scrolledTab: ReplyBoxTab? = .sent
@@ -1570,10 +1572,11 @@ public struct UserRepliesListView: View {
                     LoggedInPagedActivityPage(
                         emptyTitle: "暂无\(tab.rawValue)",
                         emptyIcon: "bubble.left.and.bubble.right",
-                        // build77: strip lives in the nav row, content
-                        // opens below it + 16 (83 rail / 98 portrait),
-                        // not at the no-capsule blank 27/82.
-                        topOpeningOverride: C001LayoutForm.topToolbarStripOpening(topSafeInset: topSafeInset)
+                        // build78: floating capsule like home/messages
+                        // (user 03:25: replies top was system buttons,
+                        // not the unified capsule); content opens at
+                        // capsule bottom + 16 (83 rail / 138 portrait).
+                        topOpeningOverride: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)
                     ) { uid, page in
                         try await API.userReplies(uid: uid, received: tab == .received, page: page)
                     }
@@ -1595,24 +1598,32 @@ public struct UserRepliesListView: View {
         .c001PagerResizeRealign(aligner: pagerAligner, ids: ReplyBoxTab.allCases, active: activeTab, scrolled: $scrolledTab)
         .clipped()
         .ignoresSafeArea(.container, edges: railInset > 0 ? [.top, .trailing, .bottom] : [.top, .bottom]) // no top/bottom bands (build44)
+        // Frost below the floating capsule (build78, same口径
+        // as Messages; route uses frost:false).
+        .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))
+        .overlay(alignment: .top) {
+            // build78: unified floating capsule (central
+            // CapsuleTopAnchorModifier, same as home/messages/
+            // follow) instead of the system toolbar strip.
+            ToolbarCategoryStrip(
+                items: ReplyBoxTab.allCases,
+                selection: activeTab,
+                titleProvider: \.rawValue,
+                maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4),
+                onSelect: { tab in
+                    withAnimation(.snappy(duration: 0.24)) {
+                        activeTab = tab
+                    }
+                }
+            )
+            .frame(height: 38, alignment: .leading)
+            .c001CapsuleGlass()
+            .frame(width: usableWidth, alignment: .center)
+            .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
+            .modifier(C001LayoutForm.CapsuleTopAnchorModifier(topSafeInset: topSafeInset, pushed: true))
+        }
         .c001PageBackground()
         .c001MinimalBackButton(isActive: true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                ToolbarCategoryStrip(
-                    items: ReplyBoxTab.allCases,
-                    selection: activeTab,
-                    titleProvider: \.rawValue,
-                    budget: ToolbarStripBudget(hasBackButton: true),
-                    onSelect: { tab in
-                        withAnimation(.snappy(duration: 0.24)) {
-                            activeTab = tab
-                        }
-                    }
-                )
-            }
-            .c001HorizontalOnly() // category strip stays in top bar (build44)
-        }
         .onChange(of: scrolledTab) { _, next in
             guard !pagerAligner.shouldIgnoreScrolledChange(next) else { return }
             if let next, next != activeTab { activeTab = next }
@@ -1640,7 +1651,7 @@ private struct LoggedInPagedActivityView: View {
 private struct LoggedInPagedActivityPage: View {
     let emptyTitle: String
     let emptyIcon: String
-    var topOpeningOverride: CGFloat? = nil // build77 toolbar-strip pages
+    var topOpeningOverride: CGFloat? = nil // build78 capsule pages (replies)
     let loader: @Sendable (String, Int) async throws -> [HomeFeedRow]
 
     @Environment(AppState.self) private var appState

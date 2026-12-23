@@ -28,7 +28,7 @@ public struct RootTabView: View {
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = true // build77 probe: replies toolbar-strip top + width
+    private static let probeEnabled = true // build78 probe: replies/coolpic floating capsule unify
 
     public init() {}
 
@@ -218,7 +218,7 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build77-probe idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
+                        Text("build78-probe idiom=\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab=\(appState.selectedTab.rawValue) cTop=\(Int(containerTopInset)) readable=\(Int(readableContentWidth)) static=\(Int(C001LayoutForm.measuredReadableWidth)) capsuleTop=\(Int(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening=\(Int(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true)))")
                         Text("measure \(probeLastMeasure) glassY=\(fmt(C001ProbeStore.shared.capsule.glass.minY)) glassH=\(fmt(C001ProbeStore.shared.capsule.glass.height))")
                         Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
@@ -391,7 +391,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build77-probe 看看号/搜索顶部探针",
+            "都安 build78-probe 回复/酷图胶囊探针",
             "idiom: \(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone") tab: \(appState.selectedTab.rawValue) containerTopInset: \(fmt(containerTopInset)) readable: \(fmt(readableContentWidth)) staticReadable: \(fmt(C001LayoutForm.measuredReadableWidth))",
             "capsuleTop: \(fmt(C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset, containerTopInset: containerTopInset))) opening2row: \(fmt(C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset, hasSecondRow: true))) column: \(fmt(C001LayoutForm.columnWidth(usableWidth: usableWidth)))",
             "lastMeasure: \(probeLastMeasure)",
@@ -414,7 +414,7 @@ public struct RootTabView: View {
             "note: 旋转/展开合上后导出；homePager.off 应等于 expectOff（对齐当前页），不等即错位。",
         ] + Self.hierarchyProbeLines()
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build77-pager-probe.txt")
+            .appendingPathComponent("duan-build78-pager-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -676,7 +676,7 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .coolpic(tag, transitionID):
             CoolPicView(initialTag: tag)
-                .c001NativeTopBar()
+                .c001NativeTopBar(frost: false) // build78: frost inside, below floating capsule
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case .search:
             SearchView()
@@ -710,7 +710,7 @@ public struct AppRouteDestinationView: View {
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .myReplies(transitionID):
             UserRepliesListView()
-                .c001NativeTopBar(frostHeight: C001LayoutForm.topToolbarStripFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset)) // build77: frost to strip bottom 67/82, not blank 27
+                .c001NativeTopBar(frost: false) // build78: frost inside, below floating capsule
                 .applyZoomTransition(sourceID: transitionID, in: zoomNamespace)
         case let .accounts(transitionID):
             AccountsView()

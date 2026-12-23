@@ -129,7 +129,7 @@ public struct SearchView: View {
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
-                .c001HorizontalOnly() // category strip stays in top bar (build44)
+                .c001HorizontalOnly() // build78 audit: stays in top bar -- search field occupies the capsule datum, floating capsule would collide
             }
 
             ToolbarItem(placement: .topBarTrailing) {
@@ -714,7 +714,7 @@ public struct ScopedSearchView: View {
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
-                .c001HorizontalOnly() // category strip stays in top bar (build44)
+                .c001HorizontalOnly() // build78 audit: stays in top bar -- search field occupies the capsule datum, floating capsule would collide
             }
 
             ToolbarItem(placement: .topBarTrailing) {

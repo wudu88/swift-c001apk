@@ -4273,6 +4273,11 @@ public struct CoolPicView: View {
     public let initialTag: String
 
     @Environment(AppState.self) private var appState
+    @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001TopSafeInset) private var topSafeInset
+    @Environment(\.c001UsableWidth) private var usableWidth
+    @Environment(\.c001ContainerTopInset) private var containerTopInset
+    private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var sortType = "recommend"
     @State private var scrolledSort: String? = "recommend"
     @State private var pagerAligner = HorizontalPagerAligner<String>() // build67 coolpic
@@ -4314,29 +4319,39 @@ public struct CoolPicView: View {
             .scrollPosition(id: $scrolledSort)
             .c001PagerResizeRealign(aligner: pagerAligner, ids: sortOptions.map(\.id), active: sortType, scrolled: $scrolledSort)
             .clipped() // adjacent pager page must not leak outside the centered column
+            .ignoresSafeArea(.container, edges: [.top, .bottom]) // build78: content to top edge under floating capsule, no bands (trailing kept: route readable cap owns width)
+            // Frost below the floating capsule (build78, same
+            // 口径 as Messages; route uses frost:false).
+            .c001TopGradientFrost(height: C001LayoutForm.topFrostHeight(topSafeInset: topSafeInset, usableWidth: usableWidth, trailingInset: trailingSafeInset))
+            .overlay(alignment: .top) {
+                // build78: unified floating capsule (central
+                // CapsuleTopAnchorModifier, same as home/messages)
+                // instead of the system toolbar strip -- same
+                // disease as replies (user 03:25 audit).
+                ToolbarCategoryStrip(
+                    items: sortOptions,
+                    selection: selectedChoice,
+                    titleProvider: \.title,
+                    maxWidth: max(120, C001LayoutForm.stripWidth(usableWidth: usableWidth, trailingInset: trailingSafeInset) - 4),
+                    onSelect: { option in
+                        withAnimation(.snappy(duration: 0.24)) {
+                            sortType = option.id
+                        }
+                    },
+                    onReselect: { option in
+                        withAnimation(.snappy) {
+                            proxy.scrollTo("coolpic-top-\(option.id)", anchor: .top)
+                        }
+                    }
+                )
+                .frame(height: 38, alignment: .leading)
+                .c001CapsuleGlass()
+                .frame(width: usableWidth, alignment: .center)
+                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
+                .modifier(C001LayoutForm.CapsuleTopAnchorModifier(topSafeInset: topSafeInset, pushed: true))
+            }
             .c001PageBackground()
             .c001MinimalBackButton(isActive: true)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ToolbarCategoryStrip(
-                        items: sortOptions,
-                        selection: selectedChoice,
-                        titleProvider: \.title,
-                        budget: ToolbarStripBudget(hasBackButton: true),
-                        onSelect: { option in
-                            withAnimation(.snappy(duration: 0.24)) {
-                                sortType = option.id
-                            }
-                        },
-                        onReselect: { option in
-                            withAnimation(.snappy) {
-                                proxy.scrollTo("coolpic-top-\(option.id)", anchor: .top)
-                            }
-                        }
-                    )
-                }
-                .c001HorizontalOnly() // category strip stays in top bar (build44)
-            }
             .overlay(alignment: .bottomTrailing) {
                 if !appState.settings.hideHomePublishButton {
                     FloatingPublishButton(accessibilityLabel: "发布酷图") {
@@ -4411,7 +4426,7 @@ public struct CoolPicView: View {
         } else {
             ScrollView {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 0).id("coolpic-top-\(sort)") // build49: extra top 10 deleted
+                    Color.clear.frame(height: C001LayoutForm.topContentOpening(topSafeInset: topSafeInset, containerTopInset: containerTopInset)).id("coolpic-top-\(sort)") // build78: opening = capsule bottom + 16
                     LazyVStack(spacing: 10) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                             HomeRowRenderer(row: row)
@@ -4992,7 +5007,7 @@ public struct ProductCategoryBrowserView: View {
                         )
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     }
-                    .c001HorizontalOnly() // category strip stays in top bar (build44)
+                    .c001HorizontalOnly() // build78 audit: stays in top bar -- searchable drawer field occupies the capsule datum below, floating capsule would collide
                 }
             }
             .searchable(
