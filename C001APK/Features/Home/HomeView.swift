@@ -200,7 +200,7 @@ public struct HomeView: View {
                 // right 847->855, length unchanged; build69 +14 回退 6).
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2
                     + (layoutForm == .wide && railInset > 0 ? 8 : 0))
-                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build52: central capsule top offset
+                .modifier(C001LayoutForm.CapsuleTopAnchorModifier(topSafeInset: topSafeInset)) // build71: measured-origin anchor
             }
             .c001PageBackground()
             .ignoresSafeArea(.keyboard, edges: .bottom)

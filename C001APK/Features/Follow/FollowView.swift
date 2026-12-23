@@ -79,7 +79,7 @@ public struct FollowView: View {
                 .c001CapsuleGlass()
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: showsBackButton)) // build61: pushed capsule unified 92
+                .modifier(C001LayoutForm.CapsuleTopAnchorModifier(topSafeInset: topSafeInset, pushed: showsBackButton)) // build71: measured-origin anchor
             }
             .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad && !showsBackButton ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
             .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad && !showsBackButton { ipadTopRowButtons } }

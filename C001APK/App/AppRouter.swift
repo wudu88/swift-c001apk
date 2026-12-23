@@ -580,6 +580,43 @@ public enum C001LayoutForm: String, Sendable {
         return topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
     }
 
+    /// build71: capsule overlay origin is NOT stable across
+    /// outer-open -> unfold -> rotate (probe: portrait glass y89
+    /// vs rule top 111, origin 82 = topSafe instead of the usual
+    /// topSafe + 22; content spacer still sized from 111, so a
+    /// 22pt phantom gap opened under the capsule). Anchor the
+    /// strip to the rule top by measured origin instead of a
+    /// fixed padding: correction = ruleTop - measuredOrigin,
+    /// recomputed whenever the origin moves. Initial correction
+    /// is the old fixed padding, so the normal path is unchanged.
+    public struct CapsuleTopAnchorModifier: ViewModifier {
+        public let topSafeInset: CGFloat
+        public let pushed: Bool
+        @State private var correction: CGFloat
+        public init(topSafeInset: CGFloat, pushed: Bool = false) {
+            self.topSafeInset = topSafeInset
+            self.pushed = pushed
+            _correction = State(initialValue: C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: pushed))
+        }
+        public func body(content: Content) -> some View {
+            ZStack(alignment: .top) {
+                Color.clear
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { geo in
+                        geo.frame(in: .global).minY
+                    } action: { _, originY in
+                        let target = C001LayoutForm.topCapsuleTop(topSafeInset: topSafeInset)
+                        let next = target - originY
+                        if abs(next - correction) > 0.5 {
+                            correction = next
+                        }
+                    }
+                content
+                    .offset(y: correction)
+            }
+        }
+    }
+
     /// Opening top content margin for no-capsule scroll pages that
     /// ignore the top safe area: the top blank exactly (25 rail /
     /// 126 inner portrait, build49 no card gap). Capsule pages

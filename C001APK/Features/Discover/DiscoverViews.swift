@@ -3729,7 +3729,7 @@ public struct PageFeedView: View {
                     // Same top margin as home capsule (build28):
                     // overlay already sits below the nav bar, the old
                     // fixed 52 double-counted it per form.
-                    .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: true)) // build61: pushed capsule unified 92
+                    .modifier(C001LayoutForm.CapsuleTopAnchorModifier(topSafeInset: topSafeInset, pushed: true)) // build71: measured-origin anchor
                     // Center on the usable width, not the full window
                     // incl. the rail (home/TopCategoryStrip口径);
                     // full-window centering shifted the strip right.
