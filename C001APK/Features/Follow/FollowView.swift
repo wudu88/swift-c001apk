@@ -1,5 +1,6 @@
 import CoolapkKit
 import SwiftUI
+import UIKit
 
 public struct FollowView: View {
     public let showsBackButton: Bool
@@ -76,16 +77,19 @@ public struct FollowView: View {
                 .c001CapsuleGlass()
                 .frame(width: usableWidth, alignment: .center)
                 .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
-                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build52: central capsule top offset
+                .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset, pushed: showsBackButton)) // build61: pushed capsule unified 92
             }
+            .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad && !showsBackButton ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
+            .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad && !showsBackButton { ipadTopRowButtons } }
             .toolbar {
-
+                if UIDevice.current.userInterfaceIdiom != .pad || showsBackButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         appState.push(.localFollowList())
                     } label: {
                         Label("关注名单", systemImage: "person.badge.shield.checkmark")
                     }
+                }
                 }
             }
             .onChange(of: scrolledSegment) { _, newSeg in
@@ -116,6 +120,23 @@ public struct FollowView: View {
     }
 
 
+}
+
+extension FollowView {
+    // build61 iPad: same custom tab-bar-row overlay as Home.
+    fileprivate var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            Spacer()
+            Button { appState.push(.localFollowList()) } label: {
+                Image(systemName: "person.badge.shield.checkmark")
+                    .frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("关注名单")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60)
+    }
 }
 
 public struct FollowSegmentPageView: View {

@@ -561,8 +561,11 @@ public enum C001LayoutForm: String, Sendable {
     /// y27 vs collection ~y21, user screenshots 15:50). Rail
     /// padding 3 -> 1 lands the glass on the rule top 25
     /// (24 + 1); portrait 5 already lands on 109 (104 + 5).
-    public static func topCapsuleOverlayPadding(topSafeInset: CGFloat) -> CGFloat {
-        if isPadIdiom { return -4 } // build60: overlay origin 96 (tab bar safe) -> glass 92
+    public static func topCapsuleOverlayPadding(topSafeInset: CGFloat, pushed: Bool = false) -> CGFloat {
+        // build61 iPad: root overlay origin 96 (tab bar safe) -> glass
+        // 92; pushed pages hide the tab bar, nav row on top, origin
+        // 86 -> glass 92. Capsule position unified everywhere.
+        if isPadIdiom { return pushed ? 6 : -4 }
         return topSafeInset > 0 ? 7 : 3 // build54: capsule whole down 1 more
     }
 

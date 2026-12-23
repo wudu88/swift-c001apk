@@ -502,7 +502,7 @@ public struct RootTabView: View {
                 }
             case .search:
                 NavigationStack(path: state.searchNavigationPath) {
-                    SearchView()
+                    SearchView(isRootTab: true)
                         .background { containerTopMeasurer(tab: tab) }
                         .c001NativeTopBar(frost: false) // frost inside, below search field (build28)
                         .navigationDestination(for: AppRoute.self, destination: destinationView)
@@ -792,6 +792,12 @@ private extension AppRoute {
     }
 
     var requiresHiddenTabBar: Bool {
+        // build61 iPad: every pushed page hides the top tab bar so
+        // the system nav row (back + page buttons) sits on the top
+        // row like detail/messages already did; root tabs keep the
+        // tab bar and overlay their buttons onto its row (custom,
+        // system merge never happened). Duo/iPhone unchanged.
+        if UIDevice.current.userInterfaceIdiom == .pad { return true }
         switch self {
         case .messages, .chat, .web, .feed:
             return true

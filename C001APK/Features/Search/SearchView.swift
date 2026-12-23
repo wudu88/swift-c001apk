@@ -1,7 +1,9 @@
 import CoolapkKit
 import SwiftUI
+import UIKit
 
 public struct SearchView: View {
+    var isRootTab: Bool = false // build61 iPad root overlay vs pushed nav row
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
     @Environment(\.c001UsableWidth) private var usableWidth
@@ -104,7 +106,10 @@ public struct SearchView: View {
                 )
             }
         }
+        .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad && isRootTab ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
+        .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad && isRootTab { ipadTopRowButtons } }
         .toolbar {
+            if UIDevice.current.userInterfaceIdiom != .pad || !isRootTab {
             if isShowingResults {
                 ToolbarItem(placement: .topBarLeading) {
                     ToolbarCategoryStrip(
@@ -154,6 +159,7 @@ public struct SearchView: View {
                         .foregroundStyle(isFiltered ? Color.accentColor : Color.primary)
                 }
                 .accessibilityLabel("搜索类型与排序")
+            }
             }
         }
         .onAppear {
@@ -1033,5 +1039,55 @@ private struct SearchSuggestionsListView: View {
         .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+}
+
+
+extension SearchView {
+    // build61 iPad root: category strip + filter menu on tab bar row.
+    fileprivate var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            if isShowingResults {
+                ToolbarCategoryStrip(
+                    items: SearchCategory.allCases,
+                    selection: viewModel.category,
+                    titleProvider: { $0.label },
+                    budget: ToolbarStripBudget(hasBackButton: false, trailingIconCount: 1),
+                    onSelect: { cat in
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        withAnimation(.snappy(duration: 0.24)) { viewModel.category = cat }
+                    }
+                )
+            }
+            Spacer()
+            Menu {
+                Picker("搜索范围", selection: $viewModel.category) {
+                    ForEach(SearchCategory.allCases) { cat in
+                        Text(cat.label).tag(cat)
+                    }
+                }
+                if viewModel.category == .all {
+                    Picker("动态类型", selection: $viewModel.feedFilter) {
+                        ForEach(SearchFeedFilter.allCases) { filter in
+                            Text(filter.label).tag(filter)
+                        }
+                    }
+                    Picker("排序方式", selection: $viewModel.sortOrder) {
+                        ForEach(SearchSortOrder.allCases) { sort in
+                            Text(sort.label).tag(sort)
+                        }
+                    }
+                }
+            } label: {
+                let isFiltered = viewModel.feedFilter != .all || viewModel.category != .all || viewModel.sortOrder != .defaultOrder
+                Image(systemName: "line.3.horizontal.decrease")
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(isFiltered ? Color.accentColor : Color.primary)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("搜索类型与排序")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60)
     }
 }

@@ -273,7 +273,10 @@ public struct PartitionHubView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .c001PageBackground()
+        .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
+        .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }
         .toolbar {
+            if UIDevice.current.userInterfaceIdiom != .pad {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
                     showAddWidgetSheet = true
@@ -299,6 +302,7 @@ public struct PartitionHubView: View {
                 .accessibilityLabel(isEditing ? "完成编辑" : "编辑小组件")
             }
             .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
+            }
         }
         .sheet(isPresented: $showAddWidgetSheet) {
             PartitionWidgetPickerSheet(
@@ -326,6 +330,31 @@ public struct PartitionHubView: View {
                 }
             )
         }
+    }
+
+    // build61 iPad: same custom tab-bar-row overlay as Home.
+    private var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            Spacer()
+            Button { showAddWidgetSheet = true } label: {
+                Image(systemName: "plus").frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("添加小组件")
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    isEditing.toggle()
+                    if !isEditing { resetInteractionState() }
+                }
+            } label: {
+                Image(systemName: isEditing ? "checkmark" : "slider.horizontal.3")
+                    .frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel(isEditing ? "完成编辑" : "编辑小组件")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60)
     }
 
     private func resetInteractionState() {

@@ -219,10 +219,13 @@ public struct SwipeDeckView: View {
             }
         }
         .toolbarColorScheme(colorScheme, for: .navigationBar)
+        .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .pad ? .hidden : .automatic, for: .navigationBar) // build61 iPad overlay
+        .overlay(alignment: .top) { if UIDevice.current.userInterfaceIdiom == .pad { ipadTopRowButtons } }
         // build40 user定版: 筛选/上一条/换一批 are system toolbar
         // buttons in every form; the build39 self-drawn rail column
         // is deleted, position is the system's to place.
         .toolbar {
+            if UIDevice.current.userInterfaceIdiom != .pad {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
                     Picker("聚合范围", selection: $viewModel.sourceMode) {
@@ -271,6 +274,7 @@ public struct SwipeDeckView: View {
             }
             .sharedBackgroundVisibility(.hidden) // separate capsules, not joined (build44)
             .c001VerticalPreferred() // spinner ZStack is a custom view (build44)
+            }
         }
         .sheet(item: Binding(
             get: { shareFileURL.map { SwipeShareFileItem(url: $0) } },
@@ -290,6 +294,48 @@ public struct SwipeDeckView: View {
         .onChange(of: appState.swipeDoubleTapTrigger) { _, _ in
             Task { await reloadDeck(force: true) }
         }
+    }
+
+    // build61 iPad: same custom tab-bar-row overlay as Home
+    // (system never merges nav toolbar into the tab bar row).
+    private var ipadTopRowButtons: some View {
+        HStack(spacing: 12) {
+            Menu {
+                Picker("聚合范围", selection: $viewModel.sourceMode) {
+                    ForEach(SwipeDeckSourceMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+            } label: {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(viewModel.sourceMode != .all ? Color.accentColor : Color.primary)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("筛选聚合范围：\(viewModel.sourceMode.rawValue)")
+            Spacer()
+            Button { stepDeck(by: -1) } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .disabled(viewModel.currentIndex == 0)
+            .opacity(viewModel.currentIndex > 0 ? 1 : 0)
+            .accessibilityLabel("上一条")
+            Button { Task { await reloadDeck(force: true) } } label: {
+                ZStack {
+                    if viewModel.isLoading || viewModel.isLoadingMore {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "shuffle")
+                    }
+                }
+                .frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("换一批")
+        }
+        .padding(.horizontal, 14)
+        .offset(y: -60)
     }
 
     private func reloadDeck(force: Bool) async {
