@@ -195,7 +195,11 @@ public struct HomeView: View {
                 // full width 20/20, build36); first capsule flush
                 // with the glass left edge (build24).
                 .frame(width: usableWidth, alignment: .center)
-                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2)
+                // build69 user试: Duo landscape home only, capsule +
+                // second row shift right 14 as a whole (glass x20->34,
+                // right 847->861, length unchanged).
+                .offset(x: (C001LayoutForm.stripLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.stripTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)) / 2
+                    + (layoutForm == .wide && railInset > 0 ? 14 : 0))
                 .padding(.top, C001LayoutForm.topCapsuleOverlayPadding(topSafeInset: topSafeInset)) // build52: central capsule top offset
             }
             .c001PageBackground()
