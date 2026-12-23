@@ -1299,6 +1299,21 @@ public struct FeedDetailView: View {
             }
             .padding(14)
             .c001CardStyle(cornerRadius: 20)
+            .background {
+                // build51-probe: report this card's laid-out width +
+                // media count (width only, no y -- scroll-safe).
+                GeometryReader { geo in
+                    Color.clear.preference(
+                        key: C001ReplyDeckProbePreferenceKey.self,
+                        value: {
+                            var probe = C001ReplyDeckProbe()
+                            probe.cardWidth = geo.size.width
+                            probe.cardMediaCount = reply.mediaItems.count
+                            return probe
+                        }()
+                    )
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 20, style: .continuous))

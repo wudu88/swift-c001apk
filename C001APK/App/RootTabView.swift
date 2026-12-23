@@ -20,11 +20,12 @@ public struct RootTabView: View {
     @State private var probePartition = C001PartitionProbe()
     @State private var probeFeedSize: CGSize = .zero
     @State private var probeDeckWidths = C001BannerProbeWidths()
+    @State private var probeReplyDeck = C001ReplyDeckProbe()
     @State private var probePager = C001PagerProbe()
     @State private var probeExportURL: URL?
     @State private var showProbeExport = false
     /// Debug probe (build28-probe). Set false for formal builds; code retained.
-    private static let probeEnabled = false // formal build34: probe off, code retained
+    private static let probeEnabled = true // build51-probe: reply deck width; formal off, code retained
 
     public init() {}
 
@@ -198,6 +199,9 @@ public struct RootTabView: View {
         .onPreferenceChange(C001DeckWidthPreferenceKey.self) { widths in
             if widths != probeDeckWidths { probeDeckWidths = widths }
         }
+        .onPreferenceChange(C001ReplyDeckProbePreferenceKey.self) { probe in
+            if probe != probeReplyDeck { probeReplyDeck = probe }
+        }
         .onPreferenceChange(C001PagerPreferenceKey.self) { pager in
             // offsetX moves every paging frame; probe only needs page/index.
             if pager.index != probePager.index || pager.pageWidth != probePager.pageWidth {
@@ -209,16 +213,18 @@ public struct RootTabView: View {
                 GeometryReader { geo in
                     VStack(spacing: 2) {
                         Group {
-                        Text("build34-probe")
+                        Text("build51-probe \(trailingSafeInset >= 60 && layoutForm == .compact ? "外屏" : layoutForm == .wide ? "内屏横" : "内屏竖/其他")")
                         Text("win \(Int(geo.size.width))x\(Int(geo.size.height)) fullH \(Int(geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)) form \(layoutForm.rawValue) strip=row")
                         Text("safe T\(Int(geo.safeAreaInsets.top)) R\(Int(geo.safeAreaInsets.trailing)) B\(Int(geo.safeAreaInsets.bottom)) feed \(Int(probeFeedSize.width))x\(Int(probeFeedSize.height))")
                         Text("usable \(Int(usableWidth)) col \(Int(min(usableWidth, C001LayoutForm.columnWidth(usableWidth: usableWidth)))) banner avail \(Int(probeBannerWidths.available)) eff \(Int(probeBannerWidths.effective))")
                         Text("card \(Int(usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset))) partition grid \(Int(probePartition.gridWidth)) eff \(Int(probePartition.effectiveWidth)) wallH \(Int(probePartition.wallHeight))/availH \(Int(probePartition.availableHeight))")
                         Text("deck avail \(Int(probeDeckWidths.available)) eff \(Int(probeDeckWidths.effective)) pager off \(Int(probePager.offsetX)) page \(Int(probePager.pageWidth)) idx \(probePager.index)")
+                        Text("replyDeck imgs \(probeReplyDeck.imageCount) container \(fmt(probeReplyDeck.containerWidth)) cap \(fmt(probeReplyDeck.widthCap)) avail \(fmt(probeReplyDeck.available)) eff \(fmt(probeReplyDeck.effective))")
+                        Text("replyCard w \(fmt(probeReplyDeck.cardWidth)) media \(probeReplyDeck.cardMediaCount) expectCard \(fmt(usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)))")
                         Text("capsule glass L\(fmt(C001ProbeStore.shared.capsule.glass.minX)) R\(fmt(C001ProbeStore.shared.capsule.glass.maxX)) card L\(fmt(C001ProbeStore.shared.capsule.card.minX)) R\(fmt(C001ProbeStore.shared.capsule.card.maxX)) dL\(fmt(C001ProbeStore.shared.capsule.glass.minX - C001ProbeStore.shared.capsule.card.minX)) dR\(fmt(C001ProbeStore.shared.capsule.glass.maxX - C001ProbeStore.shared.capsule.card.maxX))")
                         }
                         .allowsHitTesting(false)
-                        Button("导出胶囊探针") {
+                        Button("导出探针") {
                             probeExportURL = writeCapsuleProbeFile(geo: geo)
                             showProbeExport = probeExportURL != nil
                         }
@@ -236,7 +242,7 @@ public struct RootTabView: View {
         }
         .sheet(isPresented: $showProbeExport) {
             VStack(spacing: 16) {
-                Text("胶囊探针文件").font(.headline)
+                Text("探针文件").font(.headline)
                 Text(probeExportURL?.lastPathComponent ?? "").font(.footnote).foregroundStyle(.secondary)
                 if let probeExportURL {
                     ShareLink(item: probeExportURL) {
@@ -309,7 +315,7 @@ public struct RootTabView: View {
             "x=\(fmt(r.minX)) y=\(fmt(r.minY)) w=\(fmt(r.width)) h=\(fmt(r.height)) left=\(fmt(r.minX)) right=\(fmt(r.maxX))"
         }
         let lines = [
-            "都安 build34-probe 胶囊探针",
+            "都安 build51-probe 评论多图卡宽度探针",
             "time: \(ISO8601DateFormatter().string(from: Date()))",
             "form: \(layoutForm.rawValue) usable: \(fmt(usableWidth)) trailingSafeInset: \(fmt(trailingSafeInset))",
             "window: \(fmt(geo.size.width))x\(fmt(geo.size.height)) safe T\(fmt(geo.safeAreaInsets.top)) R\(fmt(geo.safeAreaInsets.trailing)) B\(fmt(geo.safeAreaInsets.bottom))",
@@ -322,10 +328,12 @@ public struct RootTabView: View {
             "diff glass.width-card.width: \(fmt(g.width - c.width))",
             "searchField: x=\(fmt(C001ProbeStore.shared.searchField.minX)) w=\(fmt(C001ProbeStore.shared.searchField.width)) right=\(fmt(C001ProbeStore.shared.searchField.maxX))",
             "glassUnder: safeAreaInset=none contentScrollsUnderGlass=true feedIgnoresTopSafeArea=true pageBg=\(colorScheme == .dark ? (appState.settings.useOledPureBlackDarkMode ? "oledBlack" : "systemGroupedBackground-dark") : "systemGroupedBackground-light") navBarBg=hidden scrollEdgeTop=soft",
-            "note: 在首页信息流页（非关注页）静止时导出；胶囊全宽避右栏（不与卡列同宽），diff 仅供参考；首胶囊左-玻璃左应为 0。",
+            "replyDeck: imgs=\(probeReplyDeck.imageCount) container=\(fmt(probeReplyDeck.containerWidth)) cap=\(fmt(probeReplyDeck.widthCap)) avail=\(fmt(probeReplyDeck.available)) eff=\(fmt(probeReplyDeck.effective))",
+            "replyCard: w=\(fmt(probeReplyDeck.cardWidth)) media=\(probeReplyDeck.cardMediaCount) expectCard=\(fmt(usableWidth - C001LayoutForm.contentLeadingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset) - C001LayoutForm.contentTrailingMargin(usableWidth: usableWidth, trailingInset: trailingSafeInset)))",
+            "note: 在详情评论区多图评论可见时导出；replyCard.w 应等于 expectCard，replyDeck.container 应等于卡内列宽。",
         ]
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("duan-build34-capsule-probe.txt")
+            .appendingPathComponent("duan-build51-replydeck-probe.txt")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url

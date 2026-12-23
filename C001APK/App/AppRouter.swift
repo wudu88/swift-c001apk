@@ -715,6 +715,42 @@ public struct C001DeckWidthPreferenceKey: PreferenceKey {
     }
 }
 
+/// Reply multi-image deck width probe (build51-probe): a comment card
+/// with a photo stack rendered wider than the content column. Reports
+/// the deck's measured container, cap, cached available and effective
+/// widths plus image count; the reply row reports its card width and
+/// media count. Widths only (no y), so scrolling never churns state.
+public struct C001ReplyDeckProbe: Equatable, Sendable {
+    public var imageCount: Int = 0
+    public var containerWidth: CGFloat = 0
+    public var widthCap: CGFloat = 0
+    public var available: CGFloat = 0
+    public var effective: CGFloat = 0
+    public var cardWidth: CGFloat = 0
+    public var cardMediaCount: Int = 0
+    public init() {}
+}
+
+public struct C001ReplyDeckProbePreferenceKey: PreferenceKey {
+    public static let defaultValue = C001ReplyDeckProbe()
+    public static func reduce(value: inout C001ReplyDeckProbe, nextValue: () -> C001ReplyDeckProbe) {
+        let next = nextValue()
+        // Prefer the widest card / a multi-image deck: the suspect is
+        // the one exceeding the column, not whichever rendered last.
+        if next.cardWidth > value.cardWidth {
+            value.cardWidth = next.cardWidth
+            value.cardMediaCount = next.cardMediaCount
+        }
+        if next.imageCount > 1, next.containerWidth >= value.containerWidth {
+            value.imageCount = next.imageCount
+            value.containerWidth = next.containerWidth
+            value.widthCap = next.widthCap
+            value.available = next.available
+            value.effective = next.effective
+        }
+    }
+}
+
 public struct C001PagerProbe: Equatable, Sendable {
     public var offsetX: CGFloat = 0
     public var pageWidth: CGFloat = 0

@@ -21,6 +21,7 @@ public struct MediaGridView: View {
     @State private var transitionSeed = UUID().uuidString
     @State private var deckPhase: CGFloat = 0
     @State private var shareFileURL: URL?
+    @State private var singleContainerWidth: CGFloat = 0
 
     public init(items: [FeedMedia], onTapItem: ((Int) -> Void)? = nil) {
         self.items = items
@@ -121,7 +122,12 @@ public struct MediaGridView: View {
     private func singleImage(_ item: FeedMedia, index: Int) -> some View {
         let ratio = Self.inferredAspectRatio(from: item.thumbnailUrl) ?? 1.45
         let clampedRatio = max(0.45, min(ratio, 2.2))
-        let maxW: CGFloat = 310
+        // Clamp to the actual container (build51): a fixed 310 image
+        // inside a reply card (outer content column 294 after avatar
+        // + padding) stretched the whole comment card wider than the
+        // column. Container width is measured on the full-width frame
+        // below, never on the image itself.
+        let maxW: CGFloat = singleContainerWidth > 80 ? min(310, singleContainerWidth) : 310
         let targetWidth: CGFloat = clampedRatio >= 1.0 ? maxW : min(maxW, max(165, 240 * clampedRatio))
         let targetHeight: CGFloat = min(300, max(120, targetWidth / clampedRatio))
         let sourceID = onTapItem == nil ? "media-\(transitionSeed)-\(index)" : nil
@@ -153,6 +159,15 @@ public struct MediaGridView: View {
             }
 
             badgeStack(for: item, isLong: (ratio < 0.44))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { _, newWidth in
+            if newWidth > 80, abs(newWidth - singleContainerWidth) > 2 {
+                singleContainerWidth = newWidth
+            }
         }
     }
 
@@ -696,6 +711,7 @@ public struct PhotoStackCardView<MenuContent: View>: View {
     @State private var isPreviewLifted = false
     @State private var lastDragEndedAt: Date = .distantPast
     @State private var availableWidth: CGFloat
+    @State private var containerWidth: CGFloat = 0
     @State private var detectedRatios: [Int: CGFloat] = [:]
 
     public init(
@@ -909,7 +925,16 @@ public struct PhotoStackCardView<MenuContent: View>: View {
                 )
                 // Whole row (including empty space beside a narrower image)
                 // belongs to the deck gesture, not the category pager.
-                .frame(width: effectiveWidth, height: maxCardHeight + bottomInset)
+                // Width is NOT fixed to effectiveWidth (build51): inside a
+                // reply card the container column is narrower than the
+                // feed-card cap (outer 294 vs cap 322), and a fixed-width
+                // overlay forced the deck -- and the whole comment card --
+                // wider than the content column, under the right rail.
+                // Expanding to the proposal lets the outer maxWidth cap
+                // below take min(proposal, cap) and geometry measure the
+                // real container, so availableWidth can actually shrink.
+                .frame(maxWidth: .infinity)
+                .frame(height: maxCardHeight + bottomInset)
             }
 
             // Stationary floating controls anchored cleanly to the active front card size.
@@ -984,13 +1009,14 @@ public struct PhotoStackCardView<MenuContent: View>: View {
             .allowsHitTesting(showFloatingControls)
             .animation(.easeInOut(duration: 0.32), value: showFloatingControls)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: widthCap, alignment: .leading)
         .frame(height: visibleLayers > 1 ? maxCardHeight + bottomInset + 2 : maxCardHeight)
         .animation(adaptivePerItemAspect ? .interpolatingSpring(stiffness: 220, damping: 24) : nil, value: activeCardSize)
         .animation(adaptivePerItemAspect ? .interpolatingSpring(stiffness: 220, damping: 24) : nil, value: maxCardHeight)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { _, newWidth in
+            if abs(newWidth - containerWidth) > 2 { containerWidth = newWidth }
             // Never accept a width above the cap: that is the stale
             // self-forced width, not the container's proposal.
             let clamped = min(newWidth, widthCap)
@@ -1009,6 +1035,18 @@ public struct PhotoStackCardView<MenuContent: View>: View {
         .preference(
             key: C001DeckWidthPreferenceKey.self,
             value: C001BannerProbeWidths(available: availableWidth, effective: effectiveWidth)
+        )
+        .preference(
+            key: C001ReplyDeckProbePreferenceKey.self,
+            value: {
+                var probe = C001ReplyDeckProbe()
+                probe.imageCount = count
+                probe.containerWidth = containerWidth
+                probe.widthCap = widthCap
+                probe.available = availableWidth
+                probe.effective = effectiveWidth
+                return probe
+            }()
         )
         .task(id: "\(transitionSeed)-\(activeIdx)-\(appState.settings.alwaysLoadOriginalImages)") {
             // Keep adjacent cards in both directions pre-decoded in memory cache so swiping left or right
