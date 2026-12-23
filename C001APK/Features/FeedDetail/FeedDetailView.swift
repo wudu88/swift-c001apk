@@ -589,8 +589,13 @@ public struct FeedDetailView: View {
                 // (overlay alignment positions the padded frame, the
                 // extra negative padding was absorbed by layout).
                 // Offset shifts rendering and hit area together.
-                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : 8)
-                .offset(x: railInset > 0 ? 8 : 0)
+                // build45 (his device check of build44): outer
+                // (compact) 2pt further right, center window-38;
+                // inner landscape (wide) aligned, unchanged
+                // window-40; inner portrait (regular, no rail) too
+                // close to the edge, 18pt left, trailing 8 -> 26.
+                .padding(.trailing, railInset > 0 ? -(trailingSafeInset - 24) : (C001LayoutForm(usableWidth: usableWidth) == .regular ? 26 : 8))
+                .offset(x: railInset > 0 ? (C001LayoutForm(usableWidth: usableWidth) == .compact ? 10 : 8) : 0)
                 .padding(.bottom, 12)
         }
     }

@@ -319,6 +319,13 @@ public struct HomeView: View {
                         }
                         .accessibilityLabel("搜索")
                     }
+
+                    // Search and envelope separate capsules, not
+                    // joined in one shared glass (build45, same
+                    // spacer口径 as avatar/profile). Inside the
+                    // search-visible branch so hiding search does
+                    // not leave a double spacer before envelope.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
