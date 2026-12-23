@@ -1555,6 +1555,7 @@ public struct UserRepliesListView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.c001TrailingSafeInset) private var trailingSafeInset
+    @Environment(\.c001TopSafeInset) private var topSafeInset
     private var railInset: CGFloat { C001LayoutForm.railAvoidance(trailingInset: trailingSafeInset) }
     @State private var activeTab: ReplyBoxTab = .sent
     @State private var scrolledTab: ReplyBoxTab? = .sent
@@ -1568,11 +1569,20 @@ public struct UserRepliesListView: View {
                 ForEach(ReplyBoxTab.allCases) { tab in
                     LoggedInPagedActivityPage(
                         emptyTitle: "暂无\(tab.rawValue)",
-                        emptyIcon: "bubble.left.and.bubble.right"
+                        emptyIcon: "bubble.left.and.bubble.right",
+                        // build77: strip lives in the nav row, content
+                        // opens below it + 16 (83 rail / 98 portrait),
+                        // not at the no-capsule blank 27/82.
+                        topOpeningOverride: C001LayoutForm.topToolbarStripOpening(topSafeInset: topSafeInset)
                     ) { uid, page in
                         try await API.userReplies(uid: uid, received: tab == .received, page: page)
                     }
-                    .padding(.trailing, railInset)
+                    // build77: no trailing rail padding here -- the
+                    // inner RailScrollExpansion already margins the
+                    // column by the rail; padding the page slot too
+                    // double-deducted 79 and the card width jumped
+                    // when the trailing inset latched on background
+                    // return. One width truth: inner expansion.
                     .containerRelativeFrame(.horizontal)
                     .frame(maxHeight: .infinity)
                     .id(tab)
@@ -1630,6 +1640,7 @@ private struct LoggedInPagedActivityView: View {
 private struct LoggedInPagedActivityPage: View {
     let emptyTitle: String
     let emptyIcon: String
+    var topOpeningOverride: CGFloat? = nil // build77 toolbar-strip pages
     let loader: @Sendable (String, Int) async throws -> [HomeFeedRow]
 
     @Environment(AppState.self) private var appState
@@ -1695,7 +1706,7 @@ private struct LoggedInPagedActivityPage: View {
                     await reload(force: true)
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
-                .modifier(C001RailScrollExpansion(railInset: railInset))
+                .modifier(C001RailScrollExpansion(railInset: railInset, topMarginOverride: topOpeningOverride))
             }
         }
         .task(id: appState.sessionVersion) {
